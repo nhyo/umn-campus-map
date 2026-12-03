@@ -36,12 +36,15 @@ Gopher Way 入口之间加短距离地面连接，只有明确允许时才完全
 地图匹配和路线状态 Provider（API Key 由上层应用注入）。`CampusMap` 可以直接显示规划出的路线和设备位置，
 见[混合路线规划](#混合路线规划gopher-way-优先)。
 
+0.7.0 按项目规则调整路线数据：所有连接默认开放、双向；出入口通向所在建筑每一层；同一建筑楼层连通；
+5 m 内的断点连上；没有出入口的建筑从离道路最近处进入。所有 Gopher Way 建筑都能从室外到达。
+
 ## 安装组件
 
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.6.0/umn-campus-map-0.6.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.7.0/umn-campus-map-0.7.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。

@@ -46,13 +46,18 @@ when allowed. Outdoor routing, building search, map matching and route status pr
 (API keys are injected by the host app), and `CampusMap` can draw the planned route and the
 device position; see [Hybrid routing](#hybrid-routing-gopher-way-first).
 
+0.7.0 applies project rules to the routing data: every connection is open and two-way, entrances
+lead to every floor of their building, the floors of a building are connected, gaps under 5 m are
+joined, and buildings without an entrance are entered where they are closest to a way. Every
+Gopher Way building can now be reached from outside.
+
 ## Install the component
 
 The package is distributed as a tarball attached to a GitHub Release (it is not on the npm
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.6.0/umn-campus-map-0.6.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.7.0/umn-campus-map-0.7.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
