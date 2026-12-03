@@ -40,13 +40,19 @@ to the Gopher Way only at building entrances). Use it through the entry `umn-cam
 (`planRoute`); see [DATA_SOURCES.md](DATA_SOURCES.md#routing-data). The map now covers the whole Twin Cities campus,
 St. Paul included.
 
+0.6.0 adds **Gopher Way-first hybrid route planning** (`planHybridRoute`): a Gopher Way-only route
+first, then short outdoor connectors between Gopher Way entrances, and a fully outdoor route only
+when allowed. Outdoor routing, building search, map matching and route status providers plug in
+(API keys are injected by the host app), and `CampusMap` can draw the planned route and the
+device position; see [Hybrid routing](#hybrid-routing-gopher-way-first).
+
 ## Install the component
 
 The package is distributed as a tarball attached to a GitHub Release (it is not on the npm
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.5.0/umn-campus-map-0.5.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.6.0/umn-campus-map-0.6.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed

@@ -31,12 +31,17 @@
 建筑入口与 Gopher Way 相连）。通过入口 `umn-campus-map/routing` 使用（`planRoute`），详见
 [DATA_SOURCES.md](DATA_SOURCES.md#路线数据routing)。地图范围也扩大到整个双子城校区（含 St. Paul）。
 
+0.6.0 新增 **Gopher Way 优先的混合路线规划**（`planHybridRoute`）：先找纯 Gopher Way 路线，不行时在
+Gopher Way 入口之间加短距离地面连接，只有明确允许时才完全走室外；可接入外部地面路线、建筑搜索、
+地图匹配和路线状态 Provider（API Key 由上层应用注入）。`CampusMap` 可以直接显示规划出的路线和设备位置，
+见[混合路线规划](#混合路线规划gopher-way-优先)。
+
 ## 安装组件
 
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.5.0/umn-campus-map-0.5.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.6.0/umn-campus-map-0.6.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
