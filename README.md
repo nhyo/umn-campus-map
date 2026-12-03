@@ -25,9 +25,10 @@
 从 0.4.0 起还附带这些建筑的**基础信息**（正式名称、缩写、地址、类型、建成年份、无障碍类别、照片和
 官方详情页），来自 campusmaps.umn.edu 背后的 UMN 建筑图层，通过入口 `umn-campus-map/building-info` 使用。
 
-仓库中还新增了**路线数据层**（尚未发布新版本）：路线节点和连接、建筑入口、电梯/楼梯/楼层名称变化、
+从 0.5.0 起附带**路线数据和路线规划器**：路线节点和连接、建筑入口、电梯/楼梯/楼层名称变化、
 无障碍、门禁、方向、室内外、估算时间和路线状态，来自 UMN 官方 ArcGIS 图层，每条记录都标明来源以及
-连接是 official、inferred 还是 unknown。通过入口 `umn-campus-map/routing` 使用，详见
+连接是 official、inferred 还是 unknown；另附来自 OpenStreetMap 的室外路网（按项目规则不设限制，只在
+建筑入口与 Gopher Way 相连）。通过入口 `umn-campus-map/routing` 使用（`planRoute`），详见
 [DATA_SOURCES.md](DATA_SOURCES.md#路线数据routing)。地图范围也扩大到整个双子城校区（含 St. Paul）。
 
 ## 安装组件
@@ -35,7 +36,7 @@
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.4.0/umn-campus-map-0.4.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.5.0/umn-campus-map-0.5.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。

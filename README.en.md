@@ -31,12 +31,13 @@ abbreviation, address, type, year built, accessibility category, photo and offic
 from the UMN building layer behind campusmaps.umn.edu, through the entry
 `umn-campus-map/building-info`.
 
-The repository also has a new **routing data layer** (not released yet): route nodes and
-connections, building entrances, elevators / stairs / floor-name changes, accessibility, card
-access, direction, indoor/outdoor, estimated times and route status, built from official UMN
-ArcGIS layers. Every record names its source and whether a connection is official, inferred or
-unknown. Use it through the entry `umn-campus-map/routing`; see
-[DATA_SOURCES.md](DATA_SOURCES.md#routing-data). The map now covers the whole Twin Cities campus,
+Since 0.5.0 it ships **routing data and a route planner**: route nodes and connections,
+building entrances, elevators / stairs / floor-name changes, accessibility, card access,
+direction, indoor/outdoor, estimated times and route status, built from official UMN ArcGIS
+layers. Every record names its source and whether a connection is official, inferred or unknown.
+An outdoor walking network from OpenStreetMap is included (unrestricted by project rule, joined
+to the Gopher Way only at building entrances). Use it through the entry `umn-campus-map/routing`
+(`planRoute`); see [DATA_SOURCES.md](DATA_SOURCES.md#routing-data). The map now covers the whole Twin Cities campus,
 St. Paul included.
 
 ## Install the component
@@ -45,7 +46,7 @@ The package is distributed as a tarball attached to a GitHub Release (it is not 
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.4.0/umn-campus-map-0.4.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.5.0/umn-campus-map-0.5.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
