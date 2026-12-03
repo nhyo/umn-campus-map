@@ -1,3 +1,14 @@
 export { default as CampusMap } from './CampusMap.svelte';
 export type { CampusMapProps } from './CampusMap.svelte';
-export type { GopherWaySources, GopherWayStatus } from './types.js';
+export { floorLabel } from './gopher-way-index.js';
+export { UNSPECIFIED_FLOOR } from './types.js';
+export type {
+	CampusBuilding,
+	CampusFloor,
+	CampusMapIndex,
+	GopherWaySegment,
+	GopherWaySegmentLayer,
+	GopherWaySources,
+	GopherWayStatus,
+	MapPadding
+} from './types.js';

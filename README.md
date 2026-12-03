@@ -9,23 +9,29 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-types%20included-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Leaflet 1.9](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet&logoColor=white)](https://leafletjs.com/reference-1.9.4.html)
 
-一个 Svelte 5 组件：在 Leaflet 地图上显示明尼苏达大学双城校区（UMN Twin Cities），
-并提供可切换的 Gopher Way 图层（连通建筑、室内走廊、路线和跨楼层路段）及其图例。
+本仓库包含两部分：
 
-本包**不含任何地图数据**。四个 Gopher Way GeoJSON 文件由宿主应用提供，再把它们的 URL
-传给组件。
+- **`umn-campus-map` 组件库**：一个 Svelte 5 组件，在 Leaflet 地图上显示明尼苏达大学双城校区，
+  提供可切换的 Gopher Way 图层（连通建筑、室内走廊、路线和跨楼层路段），并可选择建筑、楼层和通道。
+- **UMN Campus Explorer 独立站**（`src/routes`）：基于该组件的公共地图首页，可以搜索建筑、
+  选择楼层、点选 Gopher Way 通道并查看详情，同时提供图例、覆盖范围、数据来源和官方地图链接。
 
-## 安装
+发布包**不含任何地图数据**。四个 Gopher Way GeoJSON 文件由宿主应用提供，再把 URL 传给组件。
+数据字段和覆盖情况见 [DATA_SOURCES.md](DATA_SOURCES.md)。
+
+## 安装组件
 
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.1.1/umn-campus-map-0.1.1.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.2.0/umn-campus-map-0.2.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
 
-## 用法
+## 组件用法
+
+### 基本用法（与 0.1.x 相同）
 
 ```svelte
 <script lang="ts">
@@ -46,39 +52,100 @@ npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.1.1/umn-
 </CampusMap>
 ```
 
+### 选择建筑、楼层和通道
+
+```svelte
+<script lang="ts">
+	import { CampusMap, type CampusMapIndex } from 'umn-campus-map';
+
+	let index = $state.raw<CampusMapIndex | null>(null);
+	let gopherWayMode = $state(false);
+	let selectedBuildingId = $state<string | null>(null);
+	let selectedFloor = $state<string | null>(null);
+	let selectedSegmentId = $state<string | null>(null);
+</script>
+
+<CampusMap
+	{gopherWaySources}
+	selectable
+	bind:gopherWayMode
+	bind:selectedBuildingId
+	bind:selectedFloor
+	bind:selectedSegmentId
+	onIndexReady={(value) => (index = value)}
+/>
+```
+
+`onIndexReady` 给出的 `CampusMapIndex` 列出所有建筑（名称、数据 ID、楼层、范围、是否在地图范围内）
+和所有通道（图层、OBJECTID、楼层、按几何计算的长度）。把 `selectedBuildingId` 设为某个建筑的 `id`，
+地图会移到该建筑并高亮它的默认楼层。
+
 ### 参数
 
-| 参数               | 类型               | 说明                                                                 |
-| ------------------ | ------------------ | -------------------------------------------------------------------- |
-| `gopherWaySources` | `GopherWaySources` | 必填。`buildings`、`hallways`、`routes`、`differentLevel` 四个 URL。 |
-| `toolbar`          | `Snippet`          | 可选的底部工具栏。传入后图例会上移，为工具栏留出空间。               |
-| `label`            | `string`           | 地图区域的无障碍标签。                                               |
+| 参数                 | 类型                              | 说明                                                                     |
+| -------------------- | --------------------------------- | ------------------------------------------------------------------------ |
+| `gopherWaySources`   | `GopherWaySources \| null`        | 四个 GeoJSON 的 URL。不传时只显示底图，Gopher Way 按钮不可用。           |
+| `toolbar`            | `Snippet`                         | 可选的底部工具栏。传入后图例会上移，为工具栏留出空间。                   |
+| `label`              | `string`                          | 地图区域的无障碍标签。                                                   |
+| `variant`            | `'card' \| 'fill'`                | `card`（默认）：30rem 以上显示为圆角卡片。`fill`：填满父元素。           |
+| `showLegend`         | `boolean`                         | 是否显示内置图例，默认 `true`。                                          |
+| `selectable`         | `boolean`                         | 是否允许点按建筑、走廊和路线进行选择，默认 `false`。                     |
+| `gopherWayMode`      | `boolean`（可绑定）               | Gopher Way 模式开关。                                                    |
+| `selectedBuildingId` | `string \| null`（可绑定）        | 当前建筑的 `CampusBuilding.id`。                                         |
+| `selectedFloor`      | `string \| null`（可绑定）        | 当前楼层代码，例如 `04`、`0B`。                                          |
+| `selectedSegmentId`  | `string \| null`（可绑定）        | 当前通道的 `GopherWaySegment.id`，例如 `routes:60`。                     |
+| `focusPadding`       | `MapPadding`                      | 地图移到选中项时需要避开的区域（像素），例如被底部面板遮挡的高度。       |
+| `onIndexReady`       | `(index: CampusMapIndex) => void` | 数据加载并建立索引后调用一次。                                           |
+| `onStatusChange`     | `(status: GopherWayStatus) => void` | 数据状态变化时调用：`unconfigured`、`loading`、`ready`、`error`。      |
 
-URL 只在组件挂载时读取一次。
+导出的类型：`CampusMapProps`、`GopherWaySources`、`GopherWayStatus`、`CampusMapIndex`、
+`CampusBuilding`、`CampusFloor`、`GopherWaySegment`、`GopherWaySegmentLayer`、`MapPadding`；
+另导出 `floorLabel()` 和常量 `UNSPECIFIED_FLOOR`。
 
 ### 行为
 
 - Leaflet 在组件挂载后才导入，因此组件可以安全地参与 SSR。
 - 先在加载画面后显示普通 OpenStreetMap 底图；四个 GeoJSON 文件并行请求，Gopher Way
-  图层在底图显示后才构建，之后每次切换都复用同一图层。
+  图层在底图显示后才构建，之后每次切换都复用同一图层。URL 只在挂载时读取一次。
+- 建筑、走廊和路线按 `SITE_BUILDING_FLOOR` 中的建筑和楼层代码关联；没有标准代码的要素按
+  `BLDG_NAME_LABEL` 关联。数据中没有路段之间的连接关系，组件不会推断连接。
+- `selectable` 时，路线上方叠加了较宽的透明点击区域，手机上也能点中细线。
+- 选中状态与图层开关相互独立，切换图层时高亮保留。
 - 组件自带 Leaflet 样式表，无需额外导入 CSS。
-- 窄屏下地图卡片高度为 `100dvh`；宽度达到 `30rem` 及以上时变为圆角卡片。
 
 底图瓦片来自 OpenStreetMap，请遵守
 [OSM 瓦片使用政策](https://operations.osmfoundation.org/policies/tiles/)。
 
-## 开发
+## 运行独立站
 
 ```sh
 npm install
-npm run dev        # 在 src/routes 中预览
+cp .env.example .env   # 设置 VITE_GOPHER_WAY_DATA_URL
+npm run dev
+```
+
+`VITE_GOPHER_WAY_DATA_URL` 是四个 GeoJSON 文件所在目录的 URL，在构建时写入。本地预览时可以把
+文件复制到 `static/data/gopher-way/`（已被 git 忽略，不会进入安装包），并设为 `/data/gopher-way`。
+不设置时，独立站只显示底图，并在页面上说明数据未配置、给出官方地图链接。
+
+独立站功能：
+
+- 搜索当前地图范围内的 Gopher Way 建筑（按名称或数据 ID）；
+- 选中建筑后移动视野、高亮建筑，并列出数据中有的楼层；
+- 选择楼层后查看建筑轮廓、走廊和该楼层的通道；没有楼层平面时会明确说明；
+- 在列表中或地图上点选通道，查看建筑、楼层、类型、长度和来源（文件、OBJECTID、原始代码）；
+- 手机上使用底部详情面板，宽屏使用侧栏；
+- 图例、覆盖范围、已知缺失项、数据来源和 UMN 官方地图链接。
+
+## 开发
+
+```sh
+npm run dev        # 独立站 / 组件预览
 npm run check      # svelte-check
+npm run build      # 构建独立站并打包组件
 npm run prepack    # svelte-package + publint -> dist/
 npm pack           # -> umn-campus-map-<version>.tgz
 ```
-
-如需在本地预览 Gopher Way 图层，请把 GeoJSON 文件复制到 `static/data/gopher-way/`。
-该目录已被 git 忽略，也不会被打进安装包。
 
 ## 发布
 
@@ -88,4 +155,4 @@ npm pack           # -> umn-campus-map-<version>.tgz
 
 ## 许可证
 
-[MIT](LICENSE)
+代码采用 [MIT](LICENSE) 许可。地图数据不在本仓库中，其使用条款见 [DATA_SOURCES.md](DATA_SOURCES.md)。

@@ -1,39 +1,95 @@
 <script module lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { GopherWaySources } from './types.js';
+	import type { CampusMapIndex, GopherWaySources, GopherWayStatus, MapPadding } from './types.js';
 
 	export interface CampusMapProps {
-		/** URLs of the four Gopher Way GeoJSON files, served by the host app. */
-		gopherWaySources: GopherWaySources;
+		/**
+		 * URLs of the four Gopher Way GeoJSON files, served by the host app. Without
+		 * them only the base map is shown and the Gopher Way toggle is disabled.
+		 */
+		gopherWaySources?: GopherWaySources | null;
 		/** Optional toolbar rendered at the bottom of the map card. */
 		toolbar?: Snippet;
 		/** Accessible label for the map region. */
 		label?: string;
+		/** `card` (default): rounded card from 30rem up. `fill`: fills its parent. */
+		variant?: 'card' | 'fill';
+		/** Show the built-in Gopher Way legend in Gopher Way mode. Default `true`. */
+		showLegend?: boolean;
+		/** Let users click buildings, hallways and routes to select them. Default `false`. */
+		selectable?: boolean;
+		/** Gopher Way mode on or off. Bindable. */
+		gopherWayMode?: boolean;
+		/** Selected building id (`CampusBuilding.id`). Bindable. */
+		selectedBuildingId?: string | null;
+		/** Selected floor code of the selected building. Bindable. */
+		selectedFloor?: string | null;
+		/** Selected segment id (`GopherWaySegment.id`). Bindable. */
+		selectedSegmentId?: string | null;
+		/** Space kept clear (px) when the map moves to a selection, e.g. under a panel. */
+		focusPadding?: MapPadding;
+		/** Called once the GeoJSON has loaded and been indexed. */
+		onIndexReady?: (index: CampusMapIndex) => void;
+		/** Called whenever the Gopher Way data status changes. */
+		onStatusChange?: (status: GopherWayStatus) => void;
 	}
 </script>
 
 <script lang="ts">
 	import 'leaflet/dist/leaflet.css';
 	import { Layers2, LoaderCircle, Map as MapIcon, Minus, Plus } from '@lucide/svelte';
-	import { onMount } from 'svelte';
-	import type { GeoJsonObject } from 'geojson';
-	import type { LayerGroup, Map, TileLayer } from 'leaflet';
-	import type { GopherWayStatus } from './types.js';
+	import { onMount, untrack } from 'svelte';
+	import type { Feature, GeoJsonObject } from 'geojson';
+	import type { LatLngBoundsExpression, LayerGroup, Map, PathOptions, TileLayer } from 'leaflet';
+	import { buildIndex, defaultFloor, type BuiltIndex } from './gopher-way-index.js';
+	import type { CampusBuilding, GopherWaySegment } from './types.js';
 
 	let {
-		gopherWaySources,
+		gopherWaySources = null,
 		toolbar,
-		label = 'UMN Twin Cities Gopher Way map'
+		label = 'UMN Twin Cities Gopher Way map',
+		variant = 'card',
+		showLegend = true,
+		selectable = false,
+		gopherWayMode = $bindable(false),
+		selectedBuildingId = $bindable(null),
+		selectedFloor = $bindable(null),
+		selectedSegmentId = $bindable(null),
+		focusPadding = {},
+		onIndexReady,
+		onStatusChange
 	}: CampusMapProps = $props();
 
+	const CAMPUS_SOUTH_WEST: [number, number] = [44.9665, -93.2495];
+	const CAMPUS_NORTH_EAST: [number, number] = [44.982, -93.2205];
+
+	const MAROON = '#7a0019';
+	const GOLD = '#ffcc33';
+
 	let mapElement: HTMLDivElement;
+	let L: typeof import('leaflet') | undefined;
 	let map: Map | undefined;
 	let baseLayer: TileLayer | undefined;
 	let gopherWayLayer: LayerGroup | undefined;
-	let gopherWayStatus = $state<GopherWayStatus>('loading');
+	let highlightLayer: LayerGroup | undefined;
+	let gopherWayStatus = $state<GopherWayStatus>(
+		untrack(() => (gopherWaySources ? 'loading' : 'unconfigured'))
+	);
 	let mapReady = $state(false);
 	let baseMapReady = $state(false);
-	let isGopherWayMode = $state(false);
+	let built = $state.raw<BuiltIndex | null>(null);
+
+	let buildingsById: globalThis.Map<string, CampusBuilding> = new globalThis.Map();
+	let segmentsById: globalThis.Map<string, GopherWaySegment> = new globalThis.Map();
+	let previous = { building: null as string | null, segment: null as string | null };
+	let skipNextFocus = false;
+
+	/** Map clicks select in place; the map only moves for selections made elsewhere. */
+	function selectWithoutMoving(apply: () => void) {
+		skipNextFocus = true;
+		apply();
+		window.setTimeout(() => (skipNextFocus = false), 0);
+	}
 
 	async function fetchGeoJson(url: string, signal: AbortSignal): Promise<GeoJsonObject> {
 		const response = await fetch(url, { signal });
@@ -53,17 +109,8 @@
 	}
 
 	function toggleMapMode() {
-		if (!map || !baseLayer || !gopherWayLayer) return;
-
-		isGopherWayMode = !isGopherWayMode;
-		baseLayer.setOpacity(isGopherWayMode ? 0.24 : 1);
-
-		// The layer group is built once and reused on every toggle.
-		if (isGopherWayMode) {
-			gopherWayLayer.addTo(map);
-		} else {
-			gopherWayLayer.removeFrom(map);
-		}
+		if (!map || !baseLayer || !gopherWayLayer || gopherWayStatus === 'unconfigured') return;
+		gopherWayMode = !gopherWayMode;
 	}
 
 	function waitForBrowserIdle(): Promise<void> {
@@ -80,31 +127,198 @@
 		});
 	}
 
+	function fitOptions() {
+		const padding = untrack(() => focusPadding);
+		return {
+			paddingTopLeft: [(padding.left ?? 0) + 24, (padding.top ?? 0) + 24] as [number, number],
+			paddingBottomRight: [(padding.right ?? 0) + 24, (padding.bottom ?? 0) + 24] as [
+				number,
+				number
+			],
+			maxZoom: 18
+		};
+	}
+
+	/** The part of the map not covered by `focusPadding`. */
+	function visibleBounds() {
+		if (!map || !L) return undefined;
+		const padding = untrack(() => focusPadding);
+		const size = map.getSize();
+		const topLeft = L.point(padding.left ?? 0, padding.top ?? 0);
+		const bottomRight = L.point(size.x - (padding.right ?? 0), size.y - (padding.bottom ?? 0));
+		return L.latLngBounds(
+			map.containerPointToLatLng(topLeft),
+			map.containerPointToLatLng(bottomRight)
+		);
+	}
+
+	/** Selects whatever a clicked map feature belongs to. */
+	function selectFeature(feature: Feature) {
+		const target = built?.featureLookup.get(feature);
+		if (!target) return;
+		selectWithoutMoving(() => {
+			selectedBuildingId = target.buildingId;
+			selectedFloor = target.floor;
+			selectedSegmentId = target.segmentId ?? null;
+		});
+	}
+
+	function drawHighlight(buildingId: string | null, floor: string | null, segmentId: string | null) {
+		if (!L || !highlightLayer || !built) return;
+		highlightLayer.clearLayers();
+		if (!buildingId || !floor) return;
+
+		const features = built.floorFeatures.get(buildingId)?.get(floor);
+		const building = buildingsById.get(buildingId);
+		const floorInfo = building?.floors.find((entry) => entry.code === floor);
+		const options = { pane: 'campusHighlight', interactive: false };
+
+		if (features?.outline.length) {
+			L.geoJSON(features.outline, {
+				...options,
+				style: { color: MAROON, weight: 3, fillColor: GOLD, fillOpacity: 0.55, opacity: 1 }
+			}).addTo(highlightLayer);
+		}
+
+		if (features?.hallways.length) {
+			L.geoJSON(features.hallways, {
+				...options,
+				style: { color: MAROON, weight: 1.5, fillColor: '#ffffff', fillOpacity: 1, opacity: 0.9 }
+			}).addTo(highlightLayer);
+		}
+
+		const selected = segmentId ? built.segmentFeatures.get(segmentId) : undefined;
+		if (selected) {
+			L.geoJSON(selected, {
+				...options,
+				style: { color: GOLD, weight: 14, opacity: 1, lineCap: 'round' }
+			}).addTo(highlightLayer);
+		}
+
+		for (const id of floorInfo?.segmentIds ?? []) {
+			const feature = built.segmentFeatures.get(id);
+			const segment = segmentsById.get(id);
+			if (!feature || !segment) continue;
+			const style: PathOptions = {
+				color: MAROON,
+				weight: id === segmentId ? 7 : 5,
+				opacity: 1,
+				dashArray: segment.layer === 'differentLevel' ? '6 8' : undefined
+			};
+			L.geoJSON(feature, { ...options, style }).addTo(highlightLayer);
+		}
+	}
+
+	// Keep the layer state in step with `gopherWayMode`, whoever changed it.
+	$effect(() => {
+		const on = gopherWayMode;
+		if (!mapReady || !map || !baseLayer || !gopherWayLayer) return;
+
+		if (on && gopherWayStatus === 'unconfigured') {
+			gopherWayMode = false;
+			return;
+		}
+
+		baseLayer.setOpacity(on ? 0.24 : 1);
+		// The layer group is built once and reused on every toggle.
+		if (on) {
+			gopherWayLayer.addTo(map);
+		} else {
+			gopherWayLayer.removeFrom(map);
+		}
+	});
+
+	$effect(() => {
+		onStatusChange?.(gopherWayStatus);
+	});
+
+	// Normalise the selection, draw its highlight and move the map to it.
+	$effect(() => {
+		if (!built || !mapReady) return;
+
+		let building = selectedBuildingId;
+		let floor = selectedFloor;
+		let segment = selectedSegmentId;
+
+		const segmentInfo = segment ? segmentsById.get(segment) : undefined;
+		if (segment && !segmentInfo) segment = null;
+
+		if (segmentInfo && segment !== previous.segment) {
+			// A newly selected segment decides the building and floor.
+			building = segmentInfo.buildingId;
+			floor = segmentInfo.floor;
+		} else if (segmentInfo && (building !== segmentInfo.buildingId || floor !== segmentInfo.floor)) {
+			// The building or floor changed away from the segment: drop the segment.
+			segment = null;
+		}
+
+		const buildingInfo = building ? buildingsById.get(building) : undefined;
+		if (!buildingInfo) {
+			building = null;
+			floor = null;
+			segment = null;
+		} else if (!floor || !buildingInfo.floors.some((entry) => entry.code === floor)) {
+			floor = defaultFloor(buildingInfo);
+		}
+
+		const buildingChanged = building !== previous.building;
+		const segmentChanged = segment !== previous.segment;
+		previous = { building, segment };
+
+		if (selectedBuildingId !== building) selectedBuildingId = building;
+		if (selectedFloor !== floor) selectedFloor = floor;
+		if (selectedSegmentId !== segment) selectedSegmentId = segment;
+
+		drawHighlight(building, floor, segment);
+
+		if (!map || skipNextFocus) return;
+
+		if (buildingChanged && buildingInfo) {
+			map.fitBounds(buildingInfo.bounds as LatLngBoundsExpression, fitOptions());
+		} else if (segmentChanged && segment) {
+			const bounds = segmentsById.get(segment)?.bounds;
+			if (bounds && !visibleBounds()?.contains(bounds as LatLngBoundsExpression)) {
+				map.fitBounds(bounds as LatLngBoundsExpression, fitOptions());
+			}
+		}
+	});
+
 	onMount(() => {
 		let disposed = false;
 		let baseMapFallback: number | undefined;
 		const abortController = new AbortController();
 		// Sources are read once on mount; remount the component to change them.
-		const sources = { ...gopherWaySources };
+		const sources = gopherWaySources ? { ...gopherWaySources } : null;
+		const resizeObserver = new ResizeObserver(() => map?.invalidateSize());
+		resizeObserver.observe(mapElement);
 
 		async function initializeMap() {
 			try {
 				// Leaflet touches `window`, so it is only imported in the browser.
-				const L = await import('leaflet');
+				const leaflet = await import('leaflet');
 
 				if (disposed) return;
+				L = leaflet;
 
-				const campusBounds = L.latLngBounds([44.9665, -93.2495], [44.982, -93.2205]);
+				const campusBounds = leaflet.latLngBounds(CAMPUS_SOUTH_WEST, CAMPUS_NORTH_EAST);
 
-				map = L.map(mapElement, {
-					maxBounds: campusBounds,
-					maxBoundsViscosity: 1,
-					minZoom: 15,
-					maxZoom: 19,
-					zoomControl: false
-				}).setView([44.974, -93.234], 16);
+				map = leaflet
+					.map(mapElement, {
+						maxBounds: campusBounds,
+						maxBoundsViscosity: 1,
+						minZoom: 15,
+						maxZoom: 19,
+						zoomControl: false
+					})
+					.setView([44.974, -93.234], 16);
 
-				baseLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+				// Gopher Way layers live in their own panes so a re-added layer never
+				// covers the selection highlight.
+				map.createPane('campusGopherWay').style.zIndex = '410';
+				map.createPane('campusHighlight').style.zIndex = '420';
+				map.createPane('campusHitArea').style.zIndex = '430';
+
+				baseLayer = leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 					attribution: '&copy; OpenStreetMap contributors',
 					bounds: campusBounds,
 					maxZoom: 19,
@@ -127,8 +341,27 @@
 
 				baseLayer.addTo(map);
 
-				gopherWayLayer = L.layerGroup();
+				gopherWayLayer = leaflet.layerGroup();
+				highlightLayer = leaflet.layerGroup().addTo(map);
+
+				if (selectable) {
+					map.on('click', () => {
+						selectWithoutMoving(() => {
+							if (selectedSegmentId) {
+								selectedSegmentId = null;
+							} else {
+								selectedBuildingId = null;
+							}
+						});
+					});
+				}
+
 				mapReady = true;
+
+				if (!sources) {
+					await baseMapLoaded;
+					return;
+				}
 
 				// Start all four requests in parallel while the base map loads.
 				const [gopherWayBuildings, gopherWayHallways, differentLevelRoutes, gopherWayRoutes] =
@@ -145,44 +378,95 @@
 
 				if (disposed || !gopherWayLayer) return;
 
-				L.geoJSON(gopherWayBuildings, {
-					style: {
-						color: '#f5a800',
-						fillColor: '#ffcc33',
-						fillOpacity: 0.3,
-						opacity: 0.9,
-						weight: 1.5
-					}
-				}).addTo(gopherWayLayer);
+				const index = buildIndex(
+					{
+						buildings: gopherWayBuildings,
+						hallways: gopherWayHallways,
+						routes: gopherWayRoutes,
+						differentLevel: differentLevelRoutes
+					},
+					(bounds) => campusBounds.contains(leaflet.latLngBounds(bounds).getCenter())
+				);
 
-				L.geoJSON(gopherWayHallways, {
-					style: {
-						color: '#8f8587',
-						fillColor: '#ffffff',
-						fillOpacity: 0.96,
-						opacity: 0.9,
-						weight: 1
+				const featureOptions = {
+					pane: 'campusGopherWay',
+					interactive: selectable,
+					bubblingMouseEvents: false,
+					onEachFeature: (feature: Feature, layer: import('leaflet').Layer) => {
+						if (selectable) layer.on('click', () => selectFeature(feature));
 					}
-				}).addTo(gopherWayLayer);
+				};
 
-				L.geoJSON(gopherWayRoutes, {
-					style: {
-						color: '#7a0019',
-						opacity: 0.95,
-						weight: 4
+				leaflet
+					.geoJSON(gopherWayBuildings, {
+						...featureOptions,
+						style: {
+							color: '#f5a800',
+							fillColor: GOLD,
+							fillOpacity: 0.3,
+							opacity: 0.9,
+							weight: 1.5
+						}
+					})
+					.addTo(gopherWayLayer);
+
+				leaflet
+					.geoJSON(gopherWayHallways, {
+						...featureOptions,
+						style: {
+							color: '#8f8587',
+							fillColor: '#ffffff',
+							fillOpacity: 0.96,
+							opacity: 0.9,
+							weight: 1
+						}
+					})
+					.addTo(gopherWayLayer);
+
+				leaflet
+					.geoJSON(gopherWayRoutes, {
+						...featureOptions,
+						interactive: false,
+						style: {
+							color: MAROON,
+							opacity: 0.95,
+							weight: 4
+						}
+					})
+					.addTo(gopherWayLayer);
+
+				leaflet
+					.geoJSON(differentLevelRoutes, {
+						...featureOptions,
+						interactive: false,
+						style: {
+							color: MAROON,
+							dashArray: '4 7',
+							opacity: 0.95,
+							weight: 4
+						}
+					})
+					.addTo(gopherWayLayer);
+
+				if (selectable) {
+					// Wide invisible copies of the lines make thin routes easy to tap.
+					const hitStyle = { color: '#000000', opacity: 0, weight: 24, lineCap: 'round' as const };
+					for (const lines of [gopherWayRoutes, differentLevelRoutes]) {
+						leaflet
+							.geoJSON(lines, { ...featureOptions, pane: 'campusHitArea', style: hitStyle })
+							.addTo(gopherWayLayer);
 					}
-				}).addTo(gopherWayLayer);
+				}
 
-				L.geoJSON(differentLevelRoutes, {
-					style: {
-						color: '#7a0019',
-						dashArray: '4 7',
-						opacity: 0.95,
-						weight: 4
-					}
-				}).addTo(gopherWayLayer);
-
+				buildingsById = new globalThis.Map(
+					index.index.buildings.map((building) => [building.id, building])
+				);
+				segmentsById = new globalThis.Map(
+					index.index.segments.map((segment) => [segment.id, segment])
+				);
+				built = index;
 				gopherWayStatus = 'ready';
+				onIndexReady?.(index.index);
 			} catch (error) {
 				if (disposed) return;
 				console.error('Unable to load the campus map.', error);
@@ -195,16 +479,23 @@
 		return () => {
 			disposed = true;
 			abortController.abort();
+			resizeObserver.disconnect();
 			if (baseMapFallback !== undefined) window.clearTimeout(baseMapFallback);
 			map?.remove();
 			map = undefined;
 			baseLayer = undefined;
 			gopherWayLayer = undefined;
+			highlightLayer = undefined;
 		};
 	});
 </script>
 
-<section class="map-card" class:has-toolbar={!!toolbar} aria-label={label}>
+<section
+	class="map-card"
+	class:fill={variant === 'fill'}
+	class:has-toolbar={!!toolbar}
+	aria-label={label}
+>
 	<div class="map" bind:this={mapElement}></div>
 	<div class:loaded={baseMapReady} class="map-loading" aria-hidden={baseMapReady}>
 		<span class="loading-icon" aria-hidden="true">
@@ -237,14 +528,18 @@
 	<div class="control-stack layer-controls" aria-label="Map mode">
 		<button
 			type="button"
-			class:active={isGopherWayMode}
+			class:active={gopherWayMode}
 			onclick={toggleMapMode}
-			disabled={!mapReady}
-			aria-label={isGopherWayMode ? 'Show campus map' : 'Show Gopher Way map'}
-			aria-pressed={isGopherWayMode}
-			title={isGopherWayMode ? 'Show campus map' : 'Show Gopher Way map'}
+			disabled={!mapReady || gopherWayStatus === 'unconfigured'}
+			aria-label={gopherWayMode ? 'Show campus map' : 'Show Gopher Way map'}
+			aria-pressed={gopherWayMode}
+			title={gopherWayStatus === 'unconfigured'
+				? 'Gopher Way data is not configured'
+				: gopherWayMode
+					? 'Show campus map'
+					: 'Show Gopher Way map'}
 		>
-			{#if isGopherWayMode}
+			{#if gopherWayMode}
 				<MapIcon size={23} strokeWidth={2.35} />
 			{:else}
 				<Layers2 size={23} strokeWidth={2.35} />
@@ -258,19 +553,21 @@
 		</div>
 	{/if}
 
-	{#if isGopherWayMode}
+	{#if gopherWayMode}
 		<p class="mode-label">Gopher Way mode</p>
 
-		<div class="legend" aria-label="Gopher Way map legend">
-			<span class="legend-area"></span>
-			<span>Connected buildings</span>
-			<span class="legend-hallway"></span>
-			<span>Indoor hallways</span>
-			<span class="legend-line"></span>
-			<span>Gopher Way route</span>
-			<span class="legend-line legend-line-dashed"></span>
-			<span>Different floor</span>
-		</div>
+		{#if showLegend}
+			<div class="legend" aria-label="Gopher Way map legend">
+				<span class="legend-area"></span>
+				<span>Connected buildings</span>
+				<span class="legend-hallway"></span>
+				<span>Indoor hallways</span>
+				<span class="legend-line"></span>
+				<span>Gopher Way route</span>
+				<span class="legend-line legend-line-dashed"></span>
+				<span>Different floor</span>
+			</div>
+		{/if}
 
 		{#if gopherWayStatus === 'loading'}
 			<p class="status" aria-live="polite">Loading Gopher Way map...</p>
@@ -290,6 +587,11 @@
 		border-radius: 0;
 		background: #e9e6e2;
 		box-shadow: none;
+	}
+
+	.map-card.fill {
+		min-height: 18rem;
+		height: 100%;
 	}
 
 	.map {
@@ -496,7 +798,7 @@
 	}
 
 	@media (min-width: 30rem) {
-		.map-card {
+		.map-card:not(.fill) {
 			height: calc(100dvh - 2rem);
 			border: 1px solid #d8d2d3;
 			border-radius: 1.25rem;

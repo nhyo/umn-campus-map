@@ -8,6 +8,11 @@ declare global {
 		// interface PageState {}
 		// interface Platform {}
 	}
+
+	interface ImportMetaEnv {
+		/** Base URL of the Gopher Way GeoJSON files for the standalone site. */
+		readonly VITE_GOPHER_WAY_DATA_URL?: string;
+	}
 }
 
 export {};

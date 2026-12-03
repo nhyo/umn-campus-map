@@ -13,4 +13,81 @@ export interface GopherWaySources {
 	differentLevel: string;
 }
 
-export type GopherWayStatus = 'loading' | 'ready' | 'error';
+/**
+ * - `unconfigured`: no `gopherWaySources` were given; only the base map is shown.
+ * - `loading` / `ready` / `error`: state of the four GeoJSON requests.
+ */
+export type GopherWayStatus = 'unconfigured' | 'loading' | 'ready' | 'error';
+
+/** The two line layers a Gopher Way segment can come from. */
+export type GopherWaySegmentLayer = 'routes' | 'differentLevel';
+
+/** Floor code used when a feature has no floor in its `SITE_BUILDING_FLOOR` value. */
+export const UNSPECIFIED_FLOOR = 'unspecified';
+
+/** One line feature from `routes` or `differentLevel`. */
+export interface GopherWaySegment {
+	/** Stable id: `<layer>:<OBJECTID>`, for example `routes:60`. */
+	id: string;
+	layer: GopherWaySegmentLayer;
+	/** `OBJECTID` of the feature in its source file. */
+	objectId: number | null;
+	buildingId: string;
+	buildingName: string;
+	/** Floor code from `SITE_BUILDING_FLOOR`, or `UNSPECIFIED_FLOOR`. */
+	floor: string;
+	/** The raw `SITE_BUILDING_FLOOR` value, as given in the data. */
+	siteBuildingFloor: string | null;
+	/** Geodesic length of the drawn line, in metres (computed from the geometry). */
+	lengthMeters: number;
+	/** `[[south, west], [north, east]]`. */
+	bounds: [[number, number], [number, number]];
+}
+
+/** What the data holds for one floor of one building. */
+export interface CampusFloor {
+	/** Floor code from the data, for example `04`, `0B` or `UNSPECIFIED_FLOOR`. */
+	code: string;
+	/** Human-readable label, for example `Floor 4` or `Level 0B`. */
+	label: string;
+	/** A building outline polygon exists for this floor. */
+	hasOutline: boolean;
+	/** Number of hallway polygons on this floor. */
+	hallwayCount: number;
+	/** Ids of segments on this floor. */
+	segmentIds: string[];
+}
+
+/** A building that appears in at least one Gopher Way layer. */
+export interface CampusBuilding {
+	/**
+	 * `<site>-<building>` from `SITE_BUILDING_FLOOR` (for example `01-165`), or
+	 * `name:<BLDG_NAME_LABEL>` for features without a standard code.
+	 */
+	id: string;
+	name: string;
+	/** The `<site>-<building>` code when the data has one. */
+	code: string | null;
+	floors: CampusFloor[];
+	/** `[[south, west], [north, east]]` of all of the building's features. */
+	bounds: [[number, number], [number, number]];
+	/** The building lies inside the map's campus bounds. */
+	inCoverage: boolean;
+}
+
+/** Index built from the loaded GeoJSON, passed to `onIndexReady`. */
+export interface CampusMapIndex {
+	/** All buildings, sorted by name. */
+	buildings: CampusBuilding[];
+	segments: GopherWaySegment[];
+	/** Feature counts per source layer. */
+	featureCounts: Record<keyof GopherWaySources, number>;
+}
+
+/** Padding in pixels kept clear when the map moves to a selection. */
+export interface MapPadding {
+	top?: number;
+	right?: number;
+	bottom?: number;
+	left?: number;
+}
