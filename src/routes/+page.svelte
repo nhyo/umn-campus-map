@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown, ChevronUp, Info, Search } from '@lucide/svelte';
+	import { ChevronDown, ChevronUp, Info, Route, Search } from '@lucide/svelte';
 	import {
 		CampusMap,
 		type CampusBuilding,
@@ -9,6 +9,8 @@
 	} from '#lib';
 	import AboutPanel from '../site/AboutPanel.svelte';
 	import DetailsPanel from '../site/DetailsPanel.svelte';
+	import DirectionsPanel from '../site/DirectionsPanel.svelte';
+	import type { PlannedRoute } from '#lib/routing.js';
 	import { getBuildingInfo } from '#lib/building-info.js';
 	import { gopherWaySources } from '../site/config.js';
 
@@ -23,6 +25,8 @@
 	let resultsOpen = $state(false);
 	let activeResult = $state(0);
 	let showAbout = $state(false);
+	let showDirections = $state(false);
+	let plannedRoute = $state.raw<PlannedRoute | null>(null);
 	let sheetExpanded = $state(false);
 	let sheetHeight = $state(0);
 	let viewportWidth = $state(0);
@@ -73,6 +77,7 @@
 		selectedSegmentId = null;
 		gopherWayMode = true;
 		showAbout = false;
+		showDirections = false;
 		sheetExpanded = true;
 		query = '';
 		resultsOpen = false;
@@ -103,7 +108,7 @@
 
 	// Map clicks open the sheet so the selection's details are visible.
 	$effect(() => {
-		if (selectedBuildingId) {
+		if (selectedBuildingId && !showDirections) {
 			sheetExpanded = true;
 			showAbout = false;
 		}
@@ -130,11 +135,25 @@
 				aria-pressed={showAbout}
 				onclick={() => {
 					showAbout = !showAbout;
+					showDirections = false;
 					sheetExpanded = true;
 				}}
 			>
 				<Info size={16} aria-hidden="true" />
 				About &amp; legend
+			</button>
+			<button
+				type="button"
+				class="about-button"
+				aria-pressed={showDirections}
+				onclick={() => {
+					showDirections = !showDirections;
+					showAbout = false;
+					sheetExpanded = true;
+				}}
+			>
+				<Route size={16} aria-hidden="true" />
+				Directions
 			</button>
 		</div>
 
@@ -203,6 +222,7 @@
 			bind:selectedSegmentId
 			onIndexReady={(value) => (index = value)}
 			onStatusChange={(value) => (status = value)}
+			{plannedRoute}
 		/>
 	</div>
 
@@ -221,7 +241,9 @@
 			>
 				<span class="grip" aria-hidden="true"></span>
 				<span class="sheet-title">
-					{#if selectedBuilding && !showAbout}
+					{#if showDirections}
+						Directions
+					{:else if selectedBuilding && !showAbout}
 						{sheetExpanded ? 'Building details' : selectedBuilding.name}
 					{:else if showAbout}
 						About this map
@@ -245,7 +267,9 @@
 
 		{#if sheetExpanded || wide}
 			<div class="sheet-body">
-				{#if selectedBuilding && !showAbout}
+				{#if showDirections}
+					<DirectionsPanel bind:route={plannedRoute} onClose={() => (showDirections = false)} />
+				{:else if selectedBuilding && !showAbout}
 					<DetailsPanel
 						building={selectedBuilding}
 						{segmentsById}

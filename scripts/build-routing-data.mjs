@@ -1497,24 +1497,32 @@ for (const entrance of osm.entrances) {
 	});
 }
 
-const entranceStats = { candidates: entranceCandidates.length, linked: 0, noOutdoorWay: 0 };
+const entranceStats = { candidates: entranceCandidates.length, linked: 0, outdoorOnly: 0, noOutdoorWay: 0 };
 const buildingsWithEntrance = new Set();
+/** Every building (official footprint) that got at least one entrance node: id -> name. */
+const entranceBuildings = new Map();
 const entranceLinks = [];
 for (const candidate of entranceCandidates) {
-	const footprint = footprintsNear(candidate.point, THRESHOLDS.entranceBuildingMeters)
-		.find((f) => nodesByBuilding.has(f.buildingId));
+	// A building with Gopher Way nodes first; otherwise any campus building. Entrances
+	// of other buildings join only the outdoor network: they let a route start or end
+	// at a real entrance instead of a building's centre.
+	const near = footprintsNear(candidate.point, THRESHOLDS.entranceBuildingMeters);
+	const footprint = near.find((f) => nodesByBuilding.has(f.buildingId)) ?? near[0];
 	if (!footprint) continue;
 	const outdoor = nearestWayVertex(candidate.point, THRESHOLDS.entranceOutdoorMeters);
 	if (!outdoor) {
 		entranceStats.noOutdoorWay += 1;
 		continue;
 	}
-	const indoor = nodesByBuilding
-		.get(footprint.buildingId)
-		.map((node) => ({ node, d: dist(candidate.point, [node.lng, node.lat]) }))
-		.sort((a, b) => a.d - b.d)[0];
+	const indoor = nodesByBuilding.has(footprint.buildingId)
+		? nodesByBuilding
+				.get(footprint.buildingId)
+				.map((node) => ({ node, d: dist(candidate.point, [node.lng, node.lat]) }))
+				.sort((a, b) => a.d - b.d)[0]
+		: null;
 	vertexIds.add(outdoor.id);
-	entranceLinks.push({ candidate, buildingId: footprint.buildingId, outdoor, indoor });
+	entranceBuildings.set(footprint.buildingId, footprint.name ?? null);
+	entranceLinks.push({ candidate, buildingId: footprint.buildingId, buildingName: footprint.name, outdoor, indoor });
 }
 
 // Cut the ways at the graph vertices.
@@ -1591,7 +1599,7 @@ for (const way of osm.ways) {
 }
 
 // Entrance nodes and their two links.
-for (const { candidate, buildingId, outdoor, indoor } of entranceLinks) {
+for (const { candidate, buildingId, buildingName, outdoor, indoor } of entranceLinks) {
 	const outdoorId = outdoorNode(outdoor.id);
 	if (!nodes.has(candidate.id)) {
 		usedNodeIds.add(candidate.id);
@@ -1601,6 +1609,8 @@ for (const { candidate, buildingId, outdoor, indoor } of entranceLinks) {
 			lat: candidate.point[1],
 			lng: candidate.point[0],
 			buildingId,
+			buildingName,
+			gopherWay: Boolean(indoor),
 			name: candidate.name,
 			accessible: candidate.accessible,
 			poweredDoor: candidate.poweredDoor,
@@ -1611,8 +1621,12 @@ for (const { candidate, buildingId, outdoor, indoor } of entranceLinks) {
 			...candidate.provenance
 		});
 	}
-	buildingsWithEntrance.add(buildingId);
-	entranceStats.linked += 1;
+	if (indoor) {
+		buildingsWithEntrance.add(buildingId);
+		entranceStats.linked += 1;
+	} else {
+		entranceStats.outdoorOnly += 1;
+	}
 	connectorEdge(`edge:entrance:${candidate.id}/outdoor`, candidate.id, outdoorId, {
 		mode: 'outdoor-connection',
 		connectionConfidence: 'inferred',
@@ -1631,6 +1645,7 @@ for (const { candidate, buildingId, outdoor, indoor } of entranceLinks) {
 		sourceLayer: 'derived',
 		sourceObjectId: `${candidate.provenance.sourceObjectId}|${outdoor.id}`
 	});
+	if (!indoor) continue;
 	connectorEdge(`edge:entrance:${candidate.id}/indoor`, candidate.id, indoor.node.id, {
 		buildingId,
 		mode: 'entrance-connection',
@@ -1792,6 +1807,36 @@ const outdoorNetwork = {
 	})
 };
 
+// Buildings a route can start or end at: Gopher Way buildings and every campus
+// building with an entrance node. `labelPoint` is for display and search ranking only,
+// never a route endpoint.
+const segmentNameByBuilding = new Map(segments.filter((x) => x.buildingName).map((x) => [x.buildingId, x.buildingName]));
+const footprintByBuilding = new Map(buildingFootprints.map((f) => [f.properties.SITE_BUILDING, f]));
+const routingBuildings = [...new Set([...nodesByBuilding.keys(), ...entranceBuildings.keys()])]
+	.sort()
+	.map((id) => {
+		const footprint = footprintByBuilding.get(id);
+		const ring = footprint
+			? (footprint.geometry.type === 'Polygon' ? footprint.geometry.coordinates : footprint.geometry.coordinates.flat())[0]
+			: (nodesByBuilding.get(id) ?? []).map((n) => [n.lng, n.lat]);
+		const xs = ring.map((c) => c[0]);
+		const ys = ring.map((c) => c[1]);
+		const gwName = segmentNameByBuilding.get(id);
+		const entranceNodeIds = [...nodes.values()].filter((n) => n.type === 'entrance' && n.buildingId === id).map((n) => n.id);
+		return {
+			id,
+			name: entranceBuildings.get(id) ?? footprint?.properties.BLDG_NAME_LABEL ?? gwName ?? id.replace(/^name:/, ''),
+			site: /^\d\d-/.test(id) ? id.slice(0, 2) : null,
+			gopherWay: nodesByBuilding.has(id),
+			labelPoint: xs.length ? [round((Math.min(...xs) + Math.max(...xs)) / 2, 6), round((Math.min(...ys) + Math.max(...ys)) / 2, 6)] : null,
+			entranceNodeIds,
+			source: footprint ? 'UMN ArcGIS EGISADMIN_BUILDING_POLYGON_HOSTED' : 'UMN ArcGIS GW_ROUTE',
+			sourceLayer: footprint ? 'EGISADMIN_BUILDING_POLYGON_HOSTED' : 'GW_ROUTE',
+			sourceObjectId: footprint?.properties.OBJECTID ?? id,
+			convertedAt: CONVERTED_AT
+		};
+	});
+
 const edgeFeatures = edges.map(({ geometry, ...properties }) => ({
 	type: 'Feature',
 	geometry,
@@ -1859,7 +1904,8 @@ const manifest = {
 		verticalConnectors: 'vertical-connectors.geojson',
 		segmentAttributes: 'segment-attributes.json',
 		routeStatus: 'route-status.json',
-		outdoorNetwork: 'outdoor-network.json'
+		outdoorNetwork: 'outdoor-network.json',
+		buildings: 'buildings.json'
 	},
 	outdoorSource: {
 		source: osm.source,
@@ -1917,6 +1963,8 @@ const manifest = {
 		entranceCandidates: entranceStats.candidates,
 		entrancesLinked: entranceStats.linked,
 		entrancesWithoutOutdoorWay: entranceStats.noOutdoorWay,
+		entrancesOutdoorOnly: entranceStats.outdoorOnly,
+		routingBuildings: routingBuildings.length,
 		gopherWayBuildings: nodesByBuilding.size,
 		gopherWayBuildingsWithEntrance: buildingsWithEntrance.size
 	},
@@ -1933,6 +1981,7 @@ await write('vertical-connectors.geojson', { type: 'FeatureCollection', features
 await write('segment-attributes.json', segmentAttributes);
 await write('route-status.json', routeStatus);
 await write('outdoor-network.json', outdoorNetwork);
+await write('buildings.json', routingBuildings);
 await writeFile(new URL('manifest.json', OUT_DIR), JSON.stringify(stripUndefined(manifest), null, '\t') + '\n');
 
 console.log(JSON.stringify(manifest.counts, null, 2));

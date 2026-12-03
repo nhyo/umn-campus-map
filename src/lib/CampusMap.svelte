@@ -1,6 +1,7 @@
 <script module lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { CampusMapIndex, GopherWaySources, GopherWayStatus, MapPadding } from './types.js';
+	import type { DevicePosition, PlannedRoute, PlannedRouteLeg } from './routing/hybrid-types.js';
 
 	export interface CampusMapProps {
 		/**
@@ -32,6 +33,26 @@
 		onIndexReady?: (index: CampusMapIndex) => void;
 		/** Called whenever the Gopher Way data status changes. */
 		onStatusChange?: (status: GopherWayStatus) => void;
+		/**
+		 * Route to draw (from `planHybridRoute`). Legs are coloured by mode, with A / B
+		 * markers, stairs / elevator icons and closed segments marked. Without it the
+		 * map behaves exactly as before.
+		 */
+		plannedRoute?: PlannedRoute | null;
+		/** Other route options, drawn grey and dashed under `plannedRoute`. */
+		routeAlternatives?: PlannedRoute[];
+		/** Device position, drawn as a dot with its accuracy circle. */
+		currentPosition?: DevicePosition | null;
+		/** Route edges to highlight, e.g. the current step. */
+		activeRouteEdgeIds?: string[];
+		/** Show the step list of `plannedRoute` on the map. Default `false`. */
+		showRouteInstructions?: boolean;
+		/** Called when a route segment is clicked. */
+		onRouteEdgeClick?: (edgeId: string, leg: PlannedRouteLeg, legIndex: number) => void;
+		/** Called when a route marker (start, end, elevator, stairs, door) is clicked. */
+		onRouteNodeClick?: (nodeId: string) => void;
+		/** Called after `plannedRoute` has been drawn (null when it was cleared). */
+		onRouteRendered?: (route: PlannedRoute | null) => void;
 	}
 </script>
 
@@ -42,6 +63,13 @@
 	import type { Feature, GeoJsonObject } from 'geojson';
 	import type { LatLngBoundsExpression, LayerGroup, Map, PathOptions, TileLayer } from 'leaflet';
 	import { buildIndex, defaultFloor, type BuiltIndex } from './gopher-way-index.js';
+	import {
+		ROUTE_MODE_COLORS,
+		ROUTE_MODE_LABELS,
+		drawDevicePosition,
+		drawPlannedRoute,
+		drawRouteAlternatives
+	} from './route-layer.js';
 	import type { CampusBuilding, GopherWaySegment } from './types.js';
 
 	let {
@@ -57,7 +85,15 @@
 		selectedSegmentId = $bindable(null),
 		focusPadding = {},
 		onIndexReady,
-		onStatusChange
+		onStatusChange,
+		plannedRoute = null,
+		routeAlternatives = [],
+		currentPosition = null,
+		activeRouteEdgeIds = [],
+		showRouteInstructions = false,
+		onRouteEdgeClick,
+		onRouteNodeClick,
+		onRouteRendered
 	}: CampusMapProps = $props();
 
 	// Whole Twin Cities campus: Minneapolis East Bank and West Bank, and St. Paul.
@@ -75,6 +111,10 @@
 	let baseLayer: TileLayer | undefined;
 	let gopherWayLayer: LayerGroup | undefined;
 	let highlightLayer: LayerGroup | undefined;
+	let routeLayer: LayerGroup | undefined;
+	let alternativesLayer: LayerGroup | undefined;
+	let positionLayer: LayerGroup | undefined;
+	let fittedRouteId: string | null = null;
 	let gopherWayStatus = $state<GopherWayStatus>(
 		untrack(() => (gopherWaySources ? 'loading' : 'unconfigured'))
 	);
@@ -286,6 +326,52 @@
 		}
 	});
 
+	// Route display. Nothing here draws anything without the route props.
+	$effect(() => {
+		const route = plannedRoute;
+		const active = activeRouteEdgeIds;
+		if (!mapReady || !L || !map || !routeLayer) return;
+		const bounds = drawPlannedRoute(L, routeLayer, route, active, {
+			onEdgeClick: (edgeId, leg, legIndex) =>
+				untrack(() => onRouteEdgeClick)?.(edgeId, leg, legIndex),
+			onNodeClick: (nodeId) => untrack(() => onRouteNodeClick)?.(nodeId)
+		});
+		const id = route?.status === 'success' ? route.id : null;
+		// Fit a new route once, inside the part of the map not covered by panels.
+		if (bounds && id !== fittedRouteId) map.fitBounds(bounds, fitOptions());
+		fittedRouteId = id;
+		if (route || bounds) untrack(() => onRouteRendered)?.(bounds ? (route ?? null) : null);
+	});
+
+	$effect(() => {
+		const routes = routeAlternatives;
+		if (!mapReady || !L || !alternativesLayer) return;
+		drawRouteAlternatives(L, alternativesLayer, routes ?? []);
+	});
+
+	$effect(() => {
+		const position = currentPosition;
+		if (!mapReady || !L || !positionLayer) return;
+		drawDevicePosition(L, positionLayer, position);
+	});
+
+	const routeSteps = $derived.by(() => {
+		const route = plannedRoute;
+		if (!route || route.status !== 'success') return [];
+		return route.legs.map((leg) => ({
+			mode: leg.mode,
+			external: leg.source === 'external',
+			meters: Math.round(leg.distanceMeters),
+			lines: leg.instructions
+		}));
+	});
+
+	const routeMinutes = $derived(
+		plannedRoute?.status === 'success'
+			? Math.max(1, Math.round(plannedRoute.estimatedSeconds / 60))
+			: 0
+	);
+
 	onMount(() => {
 		let disposed = false;
 		let baseMapFallback: number | undefined;
@@ -320,6 +406,10 @@
 				map.createPane('campusGopherWay').style.zIndex = '410';
 				map.createPane('campusHighlight').style.zIndex = '420';
 				map.createPane('campusHitArea').style.zIndex = '430';
+				// Route panes sit above the Gopher Way layer and the selection.
+				map.createPane('campusRouteAlternatives').style.zIndex = '435';
+				map.createPane('campusRoute').style.zIndex = '440';
+				map.createPane('campusPosition').style.zIndex = '450';
 
 				baseLayer = leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 					attribution: '&copy; OpenStreetMap contributors',
@@ -346,6 +436,9 @@
 
 				gopherWayLayer = leaflet.layerGroup();
 				highlightLayer = leaflet.layerGroup().addTo(map);
+				alternativesLayer = leaflet.layerGroup().addTo(map);
+				routeLayer = leaflet.layerGroup().addTo(map);
+				positionLayer = leaflet.layerGroup().addTo(map);
 
 				if (selectable) {
 					map.on('click', () => {
@@ -489,6 +582,9 @@
 			baseLayer = undefined;
 			gopherWayLayer = undefined;
 			highlightLayer = undefined;
+			routeLayer = undefined;
+			alternativesLayer = undefined;
+			positionLayer = undefined;
 		};
 	});
 </script>
@@ -553,6 +649,47 @@
 	{#if toolbar}
 		<div class="map-toolbar">
 			{@render toolbar()}
+		</div>
+	{/if}
+
+	{#if plannedRoute?.status === 'success' && plannedRoute.routeStrategy === 'full-external-fallback'}
+		<p class="route-banner" role="status">
+			This route does not use the Gopher Way indoor network.
+		</p>
+	{/if}
+
+	{#if showRouteInstructions && plannedRoute}
+		<div class="route-steps" aria-label="Route directions">
+			{#if plannedRoute.status === 'success'}
+				<p class="route-total">
+					{Math.round(plannedRoute.distanceMeters)} m · about {routeMinutes} min
+				</p>
+				<ol>
+					{#each routeSteps as step, index (index)}
+						<li>
+							<span
+								class="route-swatch"
+								class:external={step.external}
+								style:background={ROUTE_MODE_COLORS[step.mode]}
+							></span>
+							<span>
+								<strong>{ROUTE_MODE_LABELS[step.mode]}</strong>
+								<small>{step.meters} m{step.external ? ' · external' : ''}</small>
+								{#each step.lines as line, lineIndex (lineIndex)}
+									<span class="route-line">{line}</span>
+								{/each}
+							</span>
+						</li>
+					{/each}
+				</ol>
+			{:else}
+				<p class="route-total">No route</p>
+				<ul>
+					{#each plannedRoute.reasons ?? [plannedRoute.error?.message ?? 'No route was found.'] as reason, index (index)}
+						<li class="route-line">{reason}</li>
+					{/each}
+				</ul>
+			{/if}
 		</div>
 	{/if}
 
@@ -798,6 +935,118 @@
 	.status-error {
 		color: #7a0019;
 		border-color: rgb(122 0 25 / 30%);
+	}
+
+	.route-banner,
+	.route-steps {
+		position: absolute;
+		z-index: 520;
+		margin: 0;
+		border: 1px solid rgb(122 0 25 / 15%);
+		border-radius: 0.7rem;
+		background: rgb(255 255 255 / 96%);
+		box-shadow: 0 0.35rem 1rem rgb(56 30 36 / 12%);
+	}
+
+	.route-banner {
+		top: 4.25rem;
+		left: 50%;
+		max-width: calc(100% - 9rem);
+		padding: 0.6rem 0.9rem;
+		color: #7a3c00;
+		border-color: rgb(224 120 0 / 45%);
+		background: #fff6e8;
+		font-size: 0.85rem;
+		font-weight: 700;
+		text-align: center;
+		transform: translateX(-50%);
+	}
+
+	.route-steps {
+		top: 7.25rem;
+		left: 1rem;
+		width: min(20rem, calc(100% - 2rem));
+		max-height: 45%;
+		overflow: auto;
+		padding: 0.7rem 0.85rem;
+		font-size: 0.82rem;
+	}
+
+	.route-steps ol,
+	.route-steps ul {
+		display: grid;
+		gap: 0.55rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.route-steps li {
+		display: grid;
+		grid-template-columns: 0.4rem 1fr;
+		gap: 0.6rem;
+	}
+
+	.route-steps ul li {
+		display: block;
+	}
+
+	.route-total {
+		margin: 0 0 0.55rem;
+		color: #7a0019;
+		font-weight: 800;
+	}
+
+	.route-swatch {
+		border-radius: 999px;
+	}
+
+	.route-swatch.external {
+		opacity: 0.55;
+	}
+
+	.route-steps small {
+		margin-left: 0.35rem;
+		color: #6b6567;
+	}
+
+	.route-line {
+		display: block;
+		color: #4b4244;
+	}
+
+	.map-card :global(.campus-route-marker) {
+		display: grid;
+		place-items: center;
+		border: 2px solid #fff;
+		border-radius: 999px;
+		color: #fff;
+		background: #b45309;
+		box-shadow: 0 0.15rem 0.5rem rgb(0 0 0 / 30%);
+		font:
+			800 0.8rem/1 system-ui,
+			sans-serif;
+	}
+
+	.map-card :global(.campus-route-start) {
+		background: #137a3a;
+	}
+
+	.map-card :global(.campus-route-end) {
+		background: #7a0019;
+	}
+
+	.map-card :global(.campus-route-door) {
+		background: #6b4fa0;
+	}
+
+	.map-card :global(.campus-route-sr) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 
 	@media (min-width: 30rem) {

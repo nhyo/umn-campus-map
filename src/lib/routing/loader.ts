@@ -14,7 +14,8 @@ export const bundledRouteDataSources: RouteDataSources = {
 	verticalConnectors: new URL('../data/routing/vertical-connectors.geojson', import.meta.url).href,
 	segmentAttributes: new URL('../data/routing/segment-attributes.json', import.meta.url).href,
 	routeStatus: new URL('../data/routing/route-status.json', import.meta.url).href,
-	outdoorNetwork: new URL('../data/routing/outdoor-network.json', import.meta.url).href
+	outdoorNetwork: new URL('../data/routing/outdoor-network.json', import.meta.url).href,
+	buildings: new URL('../data/routing/buildings.json', import.meta.url).href
 };
 
 export interface LoadRouteDataOptions {

@@ -142,7 +142,196 @@ Other helpers:
   `validateRouteData()`, `bundledRouteDataSources` and all types (`RouteNode`, `RouteEdge`,
   `AccessPointProperties`, `VerticalConnectorProperties`, `SegmentAttributes`, `RouteStatus`,
   `RouteDataManifest`, …).
-- There is no route-planning UI yet.
+- The standalone site has a simple directions panel (see "Run the standalone site").
+
+### Hybrid routing (Gopher Way first)
+
+`planHybridRoute()` is the high-level planner for apps: it uses the Gopher Way as much as it
+can, walks outside only for short stretches when it must, and hands the whole route to outdoor
+routing only when the caller allows it.
+
+```ts
+import { createFallbackRoutePlanner, planHybridRoute, loadRouteGraph } from 'umn-campus-map/routing';
+
+const graph = await loadRouteGraph();
+const route = await planHybridRoute({
+	graph, // optional: without it the bundled data is loaded and cached
+	origin: { buildingId: '01-050' }, // The Barn (no Gopher Way)
+	destination: { buildingId: '01-068' }, // Centennial Hall (no Gopher Way)
+	preferences: { maxOutdoorDistanceMeters: 350, requireAccessible: false },
+	allowFullExternalFallback: false // default false
+});
+
+route.status; // success | no-route | invalid-input | provider-error
+route.routeStrategy; // gopher-way-only | gopher-way-with-outdoor-connector | outdoor-only | full-external-fallback | none
+route.legs; // each: mode, geometry, distanceMeters, estimatedSeconds, from, to, edgeIds, providerId, source, status, segments, instructions, warnings
+route.summary; // gopherWayMeters, outdoorMeters, externalMeters, gopherWayShare, outdoorConnectors, floorChanges, longestOutdoorMeters
+route.transitions; // where elevators, stairs, floor-name changes and building doors are
+route.stages; // what each stage did: found | no-path | skipped | error
+route.reasons; // why there is no route, and which relaxed preference would find one
+```
+
+An endpoint is `{ nodeId }`, `{ accessPointId }`, `{ buildingId, floor? }`, `{ lat, lng }` or a node
+id string, resolved in that order of priority. A building resolves to its Gopher Way nodes (or,
+without the Gopher Way, to its entrances), **never to its centre**; coordinates snap only to an
+outdoor node or entrance within 75 m. `resolveRouteEndpoint()` exposes this step.
+
+**Gopher Way-only and hybrid routes**
+
+- A **Gopher Way-only route** (`gopher-way-only`) uses only the indoor network: Gopher Way lines,
+  building links, same-building links, elevators and floor transitions.
+  `planGopherWayRoute(graph, origin, destination, preferences)` does just this (synchronously).
+- A **hybrid route** (`gopher-way-with-outdoor-connector`) adds **short outdoor connectors**
+  (`outdoor-connector`): from the start building to a nearby Gopher Way entrance, between two
+  Gopher Way parts that do not join, or from a Gopher Way exit to the destination. Each connector
+  is at most `maxOutdoorDistanceMeters` (default 350 m), and the route must walk indoors between
+  two connectors (stepping into an entrance and out again does not chain them).
+- A **full external fallback** (`full-external-fallback`) walks the whole way outdoors, without the
+  Gopher Way.
+
+Planning runs in stages and stops at the first one that finds a route:
+
+1. Gopher Way only;
+2. local hybrid: Gopher Way plus short connectors on the bundled OpenStreetMap ways;
+3. provider hybrid: each side uses the local ways first; only a side the local data cannot walk
+   calls `providers.outdoorRouting`, between candidate entrances ranked by straight distance
+   (up to `maxCandidateAccessPoints` entrances and `maxCandidatePairs` pairs);
+4. full external fallback, **only with `allowFullExternalFallback: true`**: providers first, then
+   the local OpenStreetMap ways. The route carries a `no-gopher-way` warning and the map shows
+   "This route does not use the Gopher Way indoor network."
+
+With `allowOutdoorConnector: false` (or `preferences.allowOutdoorFallback: false`) only stage 1
+runs. External routing engines are called in stages 3 and 4 only. Costs are seconds (metres with
+`preferShortestDistance`): outdoors ×1.5 with `preferIndoor`, +30 per step outside, +120 per floor
+change with `avoidFloorChanges`, +10 for stairs. With `avoidClosedSegments: false`, closed (+900)
+and restricted (+300) segments may be used, with a penalty and a warning.
+
+**Telling legs apart**
+
+`leg.mode` is `gopher-way`, `indoor-hallway`, `entrance`, `outdoor-connector`, `outdoor-walk`,
+`stairs`, `elevator` or `floor-transition`; `leg.source` is `local` or `external` and
+`leg.providerId` is `local-gopher-way`, `local-osm` or the provider's id. `combineRouteLegs()`
+builds a `PlannedRoute` from your own legs (for example from a provider), and
+`getRouteInstructions()` returns the text directions of a route.
+
+**The local route graph**
+
+`loadRouteGraph()` reads the bundled files; pass `sources` for your own hosted copies, or `fetch`
+(for example to read local files in Node). `findNearbyGopherWayAccessPoints(graph, endpoint,
+{ limit })` lists nearby Gopher Way entrances by walking distance; `findNearestRouteNode()` finds the
+nearest route node.
+
+**Providers: building search, outdoor routing, map matching, route status**
+
+External services plug in as providers; the package contains no API keys. **The host app injects
+keys** (for example read from a server-side environment variable and put into a request header, or
+behind its own backend proxy). Never commit keys to this package or repository.
+
+```ts
+import {
+	createLocalBuildingSearchProvider,
+	createRemoteBuildingSearchProvider,
+	createFallbackBuildingSearchProvider,
+	searchResultToEndpoint,
+	createLocalOutdoorRoutingProvider,
+	createRemoteOutdoorRoutingProvider,
+	createFallbackOutdoorRoutingProvider
+} from 'umn-campus-map/routing';
+
+// Building search: local (exact, then fuzzy) + remote
+const search = createFallbackBuildingSearchProvider([
+	createLocalBuildingSearchProvider(index, { graph }), // index from CampusMap's onIndexReady, or null
+	createRemoteBuildingSearchProvider({
+		providerId: 'campus-search',
+		endpoint: '/api/building-search', // your backend adds the API key
+		responseMapper: (body) => body.results // -> BuildingSearchResult[]
+	})
+]);
+const [hit] = await search.search({ query: 'Keller' });
+const origin = searchResultToEndpoint(hit); // { buildingId, floor?, accessPointId? }, never the label point
+
+// Outdoor routing: falls back to the local OpenStreetMap ways when the service fails
+const outdoorRouting = createFallbackOutdoorRoutingProvider([
+	createRemoteOutdoorRoutingProvider({
+		providerId: 'my-walking-router',
+		endpoint: '/api/walk', // or a third-party URL; the app adds its key in requestMapper
+		requestMapper: (request, endpoint) => ({ url: endpoint, init: { method: 'POST', body: JSON.stringify(request) } }),
+		responseMapper: (body) => ({ geometry: body.geometry, distanceMeters: body.distance, durationSeconds: body.duration })
+	}),
+	createLocalOutdoorRoutingProvider(graph)
+]);
+
+const route = await planHybridRoute({ graph, origin, destination, providers: { outdoorRouting } });
+```
+
+Provider legs are checked: missing geometry, an invalid distance or a two-point straight line
+longer than 40 m is rejected (a made-up straight line is never presented as a route).
+`createFallbackRoutePlanner({ providers, preferences })` bundles graph loading, caching and
+providers and returns `{ graph(), plan(request) }`.
+
+Route status providers (`createLocalRouteStatusProvider`, `createRemoteRouteStatusProvider`,
+`createFallbackRouteStatusProvider`) update segment, access-point and connector statuses before
+planning; when they fail, the bundled status is used with a `stale-status` warning.
+`getRouteStatus(graph, targetId)` looks up one status.
+
+**Device position**
+
+```ts
+import { matchPositionToRoute, findNearestRouteNode } from 'umn-campus-map/routing';
+
+const match = matchPositionToRoute(graph, { lat, lng, accuracyMeters, floor }, route);
+match.onRoute; // within 25 m of the route (widened by the accuracy, up to 25 m more)
+match.shouldReroute; // off the route with a trustworthy fix
+match.floor; match.floorSource; // device | route | unknown
+match.confidence; // high (≤10 m) | medium (≤30 m) | low | unknown
+```
+
+GPS is unreliable indoors and knows no floors: the floor comes from the `floor` given by the
+user / device, otherwise from the matched route edge, and an indoor match without a floor is at
+most `low` confidence. `createLocalMapMatcherProvider()` offers the same as a provider.
+
+**Validation**
+
+`validatePlannedRoute(graph, route, { maxOutdoorDistanceMeters })` checks that every edge exists,
+closed segments are not presented as open, outdoor legs come from mapped ways or a named provider,
+and every connector respects the length limit.
+
+**Not a safety or accessibility guarantee**: most indoor links are inferred, status, door access
+and accessibility are mostly `unknown`, times are estimates, and outdoor connectors ignore weather,
+construction and traffic. Each route's `warnings` list these uncertainties. Which links are
+official, inferred or unknown is described in [DATA_SOURCES.md](DATA_SOURCES.md#routing-data).
+
+### Showing a route on the map
+
+```svelte
+<CampusMap
+	gopherWaySources={bundledGopherWaySources}
+	plannedRoute={route}
+	routeAlternatives={[]}
+	currentPosition={position}
+	activeRouteEdgeIds={match?.nearestEdgeId ? [match.nearestEdgeId] : []}
+	showRouteInstructions
+	focusPadding={{ bottom: panelHeight }}
+	onRouteEdgeClick={(edgeId, leg) => …}
+	onRouteNodeClick={(nodeId) => …}
+	onRouteRendered={(route) => …}
+/>
+```
+
+- Each kind of leg has its own style: Gopher Way thick maroon, other indoor links rose, entrances
+  purple, outdoor connectors dotted blue, provider legs dashed, elevators / stairs / floor changes
+  orange (see the exported `ROUTE_MODE_COLORS` and `ROUTE_MODE_LABELS`).
+- Start A (green) and destination B (maroon) markers; icons at elevators, stairs and building doors.
+- Closed segments get a red dashed overlay, restricted ones orange; `activeRouteEdgeIds` are
+  highlighted gold.
+- `routeAlternatives` are drawn grey and dashed; `currentPosition` as a blue dot with an accuracy
+  circle.
+- A new route is fitted into view, clear of `focusPadding` (e.g. a bottom panel), so the panel never
+  hides it.
+- A full external fallback shows "This route does not use the Gopher Way indoor network." on top.
+- Without `plannedRoute` and the other new props the component behaves exactly as before.
+
+See [`examples/hybrid-routing/`](examples/hybrid-routing/) for a runnable example.
 
 ### With your own data (unchanged from 0.1.x)
 
@@ -211,10 +400,19 @@ to it and highlights its default floor.
 | `focusPadding`       | `MapPadding`                        | Space (px) kept clear when the map moves to a selection, e.g. under a panel.  |
 | `onIndexReady`       | `(index: CampusMapIndex) => void`   | Called once the data has loaded and been indexed.                             |
 | `onStatusChange`     | `(status: GopherWayStatus) => void` | Called on `unconfigured`, `loading`, `ready` and `error`.                     |
+| `plannedRoute`       | `PlannedRoute \| null`             | Route to draw (from `planHybridRoute`). Nothing is drawn without it.          |
+| `routeAlternatives`  | `PlannedRoute[]`                    | Other route options, grey and dashed.                                         |
+| `currentPosition`    | `DevicePosition \| null`           | Device position: blue dot and accuracy circle.                                |
+| `activeRouteEdgeIds` | `string[]`                          | Route edges to highlight, e.g. the current step.                              |
+| `showRouteInstructions` | `boolean`                        | Show the leg-by-leg directions on the map. Default `false`.                   |
+| `onRouteEdgeClick`   | `(edgeId, leg, legIndex) => void`   | Called when a route segment is clicked.                                       |
+| `onRouteNodeClick`   | `(nodeId: string) => void`          | Called when the start, end, elevator, stairs or door marker is clicked.       |
+| `onRouteRendered`    | `(route: PlannedRoute \| null) => void` | Called after the route is drawn (`null` when cleared).                   |
 
 Exported types: `CampusMapProps`, `GopherWaySources`, `GopherWayStatus`, `CampusMapIndex`,
 `CampusBuilding`, `CampusFloor`, `GopherWaySegment`, `GopherWaySegmentLayer`, `MapPadding`;
-also `floorLabel()` and the constant `UNSPECIFIED_FLOOR`.
+also `floorLabel()`, the constant `UNSPECIFIED_FLOOR` and the route styles `ROUTE_MODE_COLORS` and
+`ROUTE_MODE_LABELS`.
 
 ### Behaviour
 
@@ -258,7 +456,11 @@ Site features:
 - pick a segment in the list or on the map to see its building, floor, type, length and
   source (file, OBJECTID, raw code);
 - bottom details sheet on phones, sidebar on wide screens;
-- legend, coverage, known gaps, data sources and official UMN map links.
+- legend, coverage, known gaps, data sources and official UMN map links;
+- a "Directions" panel: pick start and destination buildings (and floors) and preferences
+  (step-free, avoid stairs, full external fallback, longest outdoor walk); the route from
+  `planHybridRoute` is drawn on the map with its legs, directions and warnings (the routing data
+  loads only when the panel opens).
 
 ## Develop
 
@@ -273,6 +475,8 @@ npm run data:routing:fetch      # fetch the official ArcGIS layers for routing -
 npm run data:routing:osm        # fetch OpenStreetMap ways and entrances -> data/sources/osm/
 npm run data:routing:build      # generate src/lib/data/routing/
 npm run data:routing:validate   # validate the routing data (Node 22.18+ / 23.6+)
+npm test                        # routing tests (node:test on the TypeScript sources, Node 22.18+ / 23.6+)
+node examples/hybrid-routing/plan-route.mjs   # hybrid routing example (after npm run build)
 ```
 
 ## Release

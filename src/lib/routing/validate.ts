@@ -369,6 +369,26 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 		}
 	}
 
+	// Buildings: entrances exist and belong to the building.
+	for (const building of data.buildings ?? []) {
+		count('buildings');
+		for (const id of building.entranceNodeIds) {
+			const node = nodeById.get(id);
+			if (!node || node.type !== 'entrance') error('buildings', `entrance node ${id} missing`, building.id);
+			else if (node.buildingId !== building.id) error('buildings', `entrance ${id} belongs to ${node.buildingId}`, building.id);
+		}
+		if (!building.gopherWay && !building.entranceNodeIds.length) {
+			error('buildings', 'building without Gopher Way nodes or entrances cannot be a route endpoint', building.id);
+		}
+		if (typeof building.source !== 'string' || !building.source) error('buildings', 'building has no source', building.id);
+	}
+	// Outdoor links drawn as straight lines must stay short (they are not walking data).
+	for (const edge of data.edges) {
+		if (!edge.schematicGeometry || edge.mode !== 'outdoor-connection') continue;
+		count('schematic-outdoor');
+		if (edge.lengthMeters > 40) error('schematic-outdoor', `straight outdoor link of ${edge.lengthMeters} m (max 40 m)`, edge.id);
+	}
+
 	// Warnings: things that are allowed but need attention.
 	const degree = new Map<string, number>();
 	for (const edge of data.edges) {

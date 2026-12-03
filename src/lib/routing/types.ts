@@ -107,6 +107,28 @@ export interface RouteNode extends Provenance {
 	osmEntrance?: string;
 	/** Entrances: matching record in access-points.geojson. */
 	accessPointId?: string;
+	/** Entrances: official name of the building (footprint label). */
+	buildingName?: string;
+	/** Entrances: the building has Gopher Way nodes and the entrance is linked to them. */
+	gopherWay?: boolean;
+}
+
+/**
+ * buildings.json: every building a route can start or end at (Gopher Way buildings
+ * and campus buildings with an entrance node). `labelPoint` is for display and search
+ * ranking only; routes start and end at entrances or route nodes, never at it.
+ */
+export interface RoutingBuilding extends Provenance {
+	/** `<site>-<building>` (for example `01-165`) or `name:<label>`. */
+	id: string;
+	name: string;
+	site: string | null;
+	/** The building has Gopher Way route nodes. */
+	gopherWay: boolean;
+	/** `[lng, lat]`, centre of the footprint's bounding box. */
+	labelPoint: [number, number] | null;
+	/** Entrance nodes in the graph (official or OpenStreetMap). */
+	entranceNodeIds: string[];
 }
 
 export type RouteEdgeMode =
@@ -387,6 +409,8 @@ export interface RouteData {
 	verticalConnectors: VerticalConnector[];
 	segmentAttributes: SegmentAttributes[];
 	routeStatus: RouteStatus[];
+	/** Buildings a route can start or end at (buildings.json). */
+	buildings?: RoutingBuilding[];
 }
 
 /** URLs of the routing data files. */
@@ -400,6 +424,8 @@ export interface RouteDataSources {
 	routeStatus: string;
 	/** Outdoor network (about 2.8 MB, 1 MB gzipped). Leave out for Gopher Way only. */
 	outdoorNetwork?: string;
+	/** Buildings a route can start or end at. */
+	buildings?: string;
 }
 
 /** The files as read from disk or the network, before parsing. */
@@ -412,6 +438,7 @@ export interface RawRouteData {
 	segmentAttributes: unknown;
 	routeStatus: unknown;
 	outdoorNetwork?: unknown;
+	buildings?: unknown;
 }
 
 export interface ValidationIssue {

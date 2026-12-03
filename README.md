@@ -124,7 +124,180 @@ const graph = await loadRouteGraph({ sources: indoorOnly });
   `validateRouteData()`、`bundledRouteDataSources` 和全部类型（`RouteNode`、`RouteEdge`、
   `AccessPointProperties`、`VerticalConnectorProperties`、`SegmentAttributes`、`RouteStatus`、
   `RouteDataManifest` 等）。
-- 还没有路线规划的界面。
+- 独立站有一个简单的路线面板（见“运行独立站”）。
+
+### 混合路线规划（Gopher Way 优先）
+
+`planHybridRoute()` 是面向应用的高级接口：尽量走 Gopher Way，只在必要时走一小段地面，
+只有明确允许时才完全交给室外路线。
+
+```ts
+import { createFallbackRoutePlanner, planHybridRoute, loadRouteGraph } from 'umn-campus-map/routing';
+
+const graph = await loadRouteGraph();
+const route = await planHybridRoute({
+	graph, // 可省略：省略时加载并缓存包内数据
+	origin: { buildingId: '01-050' }, // The Barn（没有 Gopher Way）
+	destination: { buildingId: '01-068' }, // Centennial Hall（没有 Gopher Way）
+	preferences: { maxOutdoorDistanceMeters: 350, requireAccessible: false },
+	allowFullExternalFallback: false // 默认 false
+});
+
+route.status; // success | no-route | invalid-input | provider-error
+route.routeStrategy; // gopher-way-only | gopher-way-with-outdoor-connector | outdoor-only | full-external-fallback | none
+route.legs; // 每段：mode、geometry、distanceMeters、estimatedSeconds、from、to、edgeIds、providerId、source、status、segments、instructions、warnings
+route.summary; // gopherWayMeters、outdoorMeters、externalMeters、gopherWayShare、outdoorConnectors、floorChanges、longestOutdoorMeters
+route.transitions; // 电梯、楼梯、楼层名称变化、进出建筑的位置
+route.stages; // 每个阶段的结果：found | no-path | skipped | error
+route.reasons; // 没有路线时的原因，以及放宽哪一项就能找到路线
+```
+
+终点可以是 `{ nodeId }`、`{ accessPointId }`、`{ buildingId, floor? }`、`{ lat, lng }` 或节点 ID 字符串；
+按优先级 nodeId > accessPointId > buildingId > 坐标解析。建筑解析为它的 Gopher Way 节点（没有 Gopher Way
+的建筑解析为它的入口），**从不使用建筑中心点**；坐标只吸附到 75 m 内的室外节点或入口。
+`resolveRouteEndpoint()` 单独提供这一步。
+
+**纯 Gopher Way 路线与混合路线**
+
+- **纯 Gopher Way 路线**（`gopher-way-only`）：只用室内部分——Gopher Way 路线、建筑间连接、同建筑连接、
+  电梯和楼层转换。`planGopherWayRoute(graph, origin, destination, preferences)` 只做这一步（同步）。
+- **混合路线**（`gopher-way-with-outdoor-connector`）：Gopher Way 之外加上**短距离地面连接**
+  （`outdoor-connector`）：从起点建筑走到附近的 Gopher Way 入口、在两段不相连的 Gopher Way 之间走一小段、
+  或从 Gopher Way 出口走到终点建筑。每段地面连接不超过 `maxOutdoorDistanceMeters`（默认 350 m），
+  两段地面连接之间必须真的走过室内路段（进出同一个入口不能把地面连接接起来）。
+- **完整外部 fallback**（`full-external-fallback`）：整条路线走室外，不使用 Gopher Way。
+
+规划按阶段进行，前一阶段找到路线就停止：
+
+1. 纯 Gopher Way；
+2. 本地混合：Gopher Way + 本地 OpenStreetMap 道路上的短距离地面连接；
+3. Provider 混合：每一侧先用本地道路；本地数据走不通的一侧才调用 `providers.outdoorRouting`，
+   在按直线距离排序的候选入口之间补上地面连接（最多 `maxCandidateAccessPoints` 个入口、
+   `maxCandidatePairs` 对组合）；
+4. 完整外部 fallback：**只有 `allowFullExternalFallback: true` 时**才运行，先用 Provider，再用本地
+   OpenStreetMap 道路。结果带 `no-gopher-way` 警告，地图上显示“This route does not use the Gopher Way
+   indoor network.”
+
+`allowOutdoorConnector: false`（或 `preferences.allowOutdoorFallback: false`）时只做第 1 步。
+外部路线引擎只会在第 3、4 步被调用。成本按时间（`preferShortestDistance` 时按距离）计算；
+`preferIndoor` 时室外乘 1.5，每次出门加 30，`avoidFloorChanges` 时每次换层加 120，楼梯加 10；
+`avoidClosedSegments: false` 时关闭（+900）和受限（+300）路段可以使用但会加惩罚并给出警告。
+
+**区分各类路段**
+
+`leg.mode` 为 `gopher-way`、`indoor-hallway`、`entrance`、`outdoor-connector`、`outdoor-walk`、`stairs`、
+`elevator`、`floor-transition`；`leg.source` 为 `local` 或 `external`，`leg.providerId` 为 `local-gopher-way`、
+`local-osm` 或 Provider 的 ID。`combineRouteLegs()` 可以把自己的路段（例如 Provider 返回的）合成一条
+`PlannedRoute`，`getRouteInstructions()` 返回整条路线的文字说明。
+
+**本地路线图**
+
+`loadRouteGraph()` 读取包内文件；也可以传 `sources` 指向自己托管的同名文件，或传 `fetch`（例如在 Node
+中读本地文件）。`findNearbyGopherWayAccessPoints(graph, endpoint, { limit })` 按步行距离列出附近的
+Gopher Way 入口；`findNearestRouteNode()` 找到最近的路线节点。
+
+**Provider：建筑搜索、地面路线、地图匹配、路线状态**
+
+外部服务都通过 Provider 接入，本包不内置任何 API Key。**API Key 由上层应用注入**（例如从服务端环境
+变量读取后放进请求头，或经由自己的后端代理），不要写进本包或仓库。
+
+```ts
+import {
+	createLocalBuildingSearchProvider,
+	createRemoteBuildingSearchProvider,
+	createFallbackBuildingSearchProvider,
+	searchResultToEndpoint,
+	createLocalOutdoorRoutingProvider,
+	createRemoteOutdoorRoutingProvider,
+	createFallbackOutdoorRoutingProvider
+} from 'umn-campus-map/routing';
+
+// 建筑搜索：本地（精确，再模糊）+ 远程
+const search = createFallbackBuildingSearchProvider([
+	createLocalBuildingSearchProvider(index, { graph }), // index 来自 CampusMap 的 onIndexReady，可为 null
+	createRemoteBuildingSearchProvider({
+		providerId: 'campus-search',
+		endpoint: '/api/building-search', // 自己的后端，在那里加上 API Key
+		responseMapper: (body) => body.results // -> BuildingSearchResult[]
+	})
+]);
+const [hit] = await search.search({ query: 'Keller' });
+const origin = searchResultToEndpoint(hit); // { buildingId, floor?, accessPointId? }，从不使用标注点
+
+// 地面路线：远程服务失败时回到本地 OpenStreetMap 道路
+const outdoorRouting = createFallbackOutdoorRoutingProvider([
+	createRemoteOutdoorRoutingProvider({
+		providerId: 'my-walking-router',
+		endpoint: '/api/walk', // 或第三方地址；Key 由应用放进 requestMapper 的请求头
+		requestMapper: (request, endpoint) => ({ url: endpoint, init: { method: 'POST', body: JSON.stringify(request) } }),
+		responseMapper: (body) => ({ geometry: body.geometry, distanceMeters: body.distance, durationSeconds: body.duration })
+	}),
+	createLocalOutdoorRoutingProvider(graph)
+]);
+
+const route = await planHybridRoute({ graph, origin, destination, providers: { outdoorRouting } });
+```
+
+Provider 返回的路段会被检查：没有几何、距离无效、或者超过 40 m 的两点直线都会被拒绝（不会把一条
+编造的直线当成路线）。`createFallbackRoutePlanner({ providers, preferences })` 把图的加载、缓存和
+Provider 组合在一起，返回 `{ graph(), plan(request) }`。
+
+路线状态 Provider（`createLocalRouteStatusProvider`、`createRemoteRouteStatusProvider`、
+`createFallbackRouteStatusProvider`）在规划前更新路段、出入口和垂直连接的状态；读取失败时使用包内状态并
+给出 `stale-status` 警告。`getRouteStatus(graph, targetId)` 查询单个对象的状态。
+
+**设备位置**
+
+```ts
+import { matchPositionToRoute, findNearestRouteNode } from 'umn-campus-map/routing';
+
+const match = matchPositionToRoute(graph, { lat, lng, accuracyMeters, floor }, route);
+match.onRoute; // 是否在路线 25 m 内（按精度放宽，最多再加 25 m）
+match.shouldReroute; // 偏离路线且定位可信时为 true
+match.floor; match.floorSource; // device | route | unknown
+match.confidence; // high（≤10 m）| medium（≤30 m）| low | unknown
+```
+
+GPS 在室内不可靠，也不知道楼层：楼层只来自用户/设备给的 `floor`，否则来自匹配到的路段；室内匹配
+没有楼层时可信度最多为 `low`。`createLocalMapMatcherProvider()` 提供同样功能的 Provider 接口。
+
+**校验**
+
+`validatePlannedRoute(graph, route, { maxOutdoorDistanceMeters })` 检查路线中的边都存在、关闭路段没有被
+当作开放、室外路段来自已知道路或有名字的 Provider、每段地面连接不超过上限。
+
+**不能作为安全或无障碍保证**：路线中大部分室内连接是推断的（`inferred`），状态、门禁和无障碍大多
+`unknown`，时间是估算值；地面连接不考虑天气、施工和交通。每条路线的 `warnings` 列出了这些不确定之处。
+哪些连接是 official / inferred / unknown 见 [DATA_SOURCES.md](DATA_SOURCES.md#路线数据routing)。
+
+### 在地图上显示路线
+
+```svelte
+<CampusMap
+	gopherWaySources={bundledGopherWaySources}
+	plannedRoute={route}
+	routeAlternatives={[]}
+	currentPosition={position}
+	activeRouteEdgeIds={match?.nearestEdgeId ? [match.nearestEdgeId] : []}
+	showRouteInstructions
+	focusPadding={{ bottom: panelHeight }}
+	onRouteEdgeClick={(edgeId, leg) => …}
+	onRouteNodeClick={(nodeId) => …}
+	onRouteRendered={(route) => …}
+/>
+```
+
+- 各类路段颜色不同：Gopher Way 酱红色粗线、室内连接玫红色、入口紫色、地面连接蓝色点线、
+  外部 Provider 的路段为虚线、电梯/楼梯/换层为橙色（颜色见导出的 `ROUTE_MODE_COLORS`、
+  `ROUTE_MODE_LABELS`）。
+- 起点 A（绿色）和终点 B（酱红色）标记；电梯、楼梯、进出建筑处有图标。
+- 关闭路段叠加红色虚线，受限路段叠加橙色虚线；`activeRouteEdgeIds` 用金色高亮。
+- `routeAlternatives` 画成灰色虚线；`currentPosition` 画成蓝点和精度圈。
+- 新路线出现时地图会缩放到整条路线，并避开 `focusPadding`（例如底部面板），路线不会被面板遮住。
+- 完整外部 fallback 的路线顶部显示 “This route does not use the Gopher Way indoor network.”
+- 不传 `plannedRoute` 等新参数时，组件行为与之前完全相同。
+
+示例见 [`examples/hybrid-routing/`](examples/hybrid-routing/)。
 
 ### 使用自己的数据（与 0.1.x 相同）
 
@@ -192,10 +365,18 @@ const graph = await loadRouteGraph({ sources: indoorOnly });
 | `focusPadding`       | `MapPadding`                      | 地图移到选中项时需要避开的区域（像素），例如被底部面板遮挡的高度。       |
 | `onIndexReady`       | `(index: CampusMapIndex) => void` | 数据加载并建立索引后调用一次。                                           |
 | `onStatusChange`     | `(status: GopherWayStatus) => void` | 数据状态变化时调用：`unconfigured`、`loading`、`ready`、`error`。      |
+| `plannedRoute`       | `PlannedRoute \| null`             | 要显示的路线（`planHybridRoute` 的结果）。不传时不显示任何路线。         |
+| `routeAlternatives`  | `PlannedRoute[]`                    | 其他候选路线，灰色虚线。                                                 |
+| `currentPosition`    | `DevicePosition \| null`           | 设备位置，蓝点和精度圈。                                                 |
+| `activeRouteEdgeIds` | `string[]`                          | 需要高亮的路线边，例如当前步骤。                                         |
+| `showRouteInstructions` | `boolean`                        | 在地图上显示分段说明，默认 `false`。                                     |
+| `onRouteEdgeClick`   | `(edgeId, leg, legIndex) => void`   | 点击路线段时调用。                                                       |
+| `onRouteNodeClick`   | `(nodeId: string) => void`          | 点击起终点、电梯、楼梯、出入口标记时调用。                               |
+| `onRouteRendered`    | `(route: PlannedRoute \| null) => void` | 路线画完后调用（清除时为 `null`）。                                 |
 
 导出的类型：`CampusMapProps`、`GopherWaySources`、`GopherWayStatus`、`CampusMapIndex`、
 `CampusBuilding`、`CampusFloor`、`GopherWaySegment`、`GopherWaySegmentLayer`、`MapPadding`；
-另导出 `floorLabel()` 和常量 `UNSPECIFIED_FLOOR`。
+另导出 `floorLabel()`、常量 `UNSPECIFIED_FLOOR`，以及路线样式 `ROUTE_MODE_COLORS`、`ROUTE_MODE_LABELS`。
 
 ### 行为
 
@@ -234,7 +415,9 @@ npm run dev
 - 选择楼层后查看建筑轮廓、走廊和该楼层的通道；没有楼层平面时会明确说明；
 - 在列表中或地图上点选通道，查看建筑、楼层、类型、长度和来源（文件、OBJECTID、原始代码）；
 - 手机上使用底部详情面板，宽屏使用侧栏；
-- 图例、覆盖范围、已知缺失项、数据来源和 UMN 官方地图链接。
+- 图例、覆盖范围、已知缺失项、数据来源和 UMN 官方地图链接；
+- “Directions” 面板：选择起点和终点建筑（及楼层）、无障碍/避开楼梯/完整外部 fallback/最长地面步行等偏好，
+  用 `planHybridRoute` 规划并在地图上显示路线、分段、说明和警告（路线数据在打开面板时才加载）。
 
 ## 开发
 
@@ -249,6 +432,8 @@ npm run data:routing:fetch      # 抓取路线数据所需的官方 ArcGIS 图�
 npm run data:routing:osm        # 抓取 OpenStreetMap 室外道路和入口 -> data/sources/osm/
 npm run data:routing:build      # 生成 src/lib/data/routing/
 npm run data:routing:validate   # 校验路线数据（需要 Node 22.18+ / 23.6+）
+npm test                        # 路线规划测试（node:test，直接运行 TypeScript 源码，需要 Node 22.18+ / 23.6+）
+node examples/hybrid-routing/plan-route.mjs   # 混合路线示例（先 npm run build）
 ```
 
 ## 发布

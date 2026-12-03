@@ -1,0 +1,103 @@
+// The planners on the bundled routing data (src/lib/data/routing/).
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { before, describe, it } from 'node:test';
+import {
+	buildRouteGraph,
+	findNearbyGopherWayAccessPoints,
+	parseRouteData,
+	planHybridRoute,
+	planRoute,
+	validatePlannedRoute,
+	validateRouteData
+} from '../src/lib/routing.ts';
+
+const DATA = new URL('../src/lib/data/routing/', import.meta.url);
+const read = async (file) => JSON.parse(await readFile(new URL(file, DATA), 'utf8'));
+
+let raw;
+let graph;
+before(async () => {
+	const manifest = await read('manifest.json');
+	raw = { manifest };
+	for (const [key, file] of Object.entries(manifest.files)) raw[key] = await read(file);
+	graph = buildRouteGraph(parseRouteData(raw));
+});
+
+const legModes = (route) => route.legs.map((l) => l.mode);
+const assertValid = (route) => {
+	const report = validatePlannedRoute(graph, route, { maxOutdoorDistanceMeters: 350 });
+	assert.deepEqual(report.errors, []);
+};
+
+describe('bundled data', () => {
+	it('passes the data checks', () => {
+		const report = validateRouteData(parseRouteData(raw));
+		assert.deepEqual(report.errors, []);
+	});
+
+	it('plans a Gopher Way-only route between floors of Keller Hall', async () => {
+		const route = await planHybridRoute({ graph, origin: { buildingId: '01-165', floor: '04' }, destination: { buildingId: '01-165', floor: '02' } });
+		assert.equal(route.status, 'success');
+		assert.equal(route.routeStrategy, 'gopher-way-only');
+		assert.ok(route.transitions.some((t) => t.type === 'elevator'));
+		assertValid(route);
+	});
+
+	it('plans building A -> short walk -> Gopher Way -> short walk -> building B', async () => {
+		// The Barn (01-050) and Centennial Hall (01-068) are not Gopher Way buildings.
+		const started = performance.now();
+		const route = await planHybridRoute({ graph, origin: { buildingId: '01-050' }, destination: { buildingId: '01-068' } });
+		assert.ok(performance.now() - started < 3000);
+		assert.equal(route.status, 'success');
+		assert.equal(route.routeStrategy, 'gopher-way-with-outdoor-connector');
+		const modes = legModes(route);
+		assert.equal(modes[0], 'outdoor-connector');
+		assert.equal(modes.at(-1), 'outdoor-connector');
+		assert.ok(modes.includes('gopher-way'));
+		assert.ok(route.summary.gopherWayMeters > 200);
+		assert.ok(route.summary.longestOutdoorMeters <= 350);
+		assert.ok(route.legs.filter((l) => l.mode === 'outdoor-connector').every((l) => l.edgeIds.length > 0));
+		assertValid(route);
+	});
+
+	it('lists Gopher Way access points near a building by walking distance', () => {
+		const near = findNearbyGopherWayAccessPoints(graph, { buildingId: '01-050' }, { limit: 5 });
+		assert.ok(near.length > 0);
+		for (let i = 1; i < near.length; i += 1) assert.ok(near[i - 1].walkingDistanceMeters <= near[i].walkingDistanceMeters);
+		assert.ok(near.every((c) => c.walkingDistanceMeters <= 350));
+	});
+
+	it('does not hand St. Paul -> Minneapolis to an external route unless allowed', async () => {
+		const request = { graph, origin: { buildingId: '02-322' }, destination: { buildingId: '01-165' } };
+		const route = await planHybridRoute(request);
+		assert.equal(route.status, 'no-route');
+		assert.ok(route.reasons.length > 0);
+		const fallback = await planHybridRoute({ ...request, allowFullExternalFallback: true });
+		assert.equal(fallback.status, 'success');
+		assert.equal(fallback.routeStrategy, 'full-external-fallback');
+		assert.ok(fallback.warnings.some((w) => w.code === 'no-gopher-way'));
+		assertValid(fallback);
+	});
+});
+
+describe('compatibility', () => {
+	it('keeps planRoute() working', () => {
+		const route = planRoute(graph, { buildingId: '01-165', floor: '04' }, { buildingId: '01-165', floor: '02' });
+		assert.equal(route.found, true);
+	});
+
+	it('works without the outdoor network and building list', async () => {
+		const { outdoorNetwork, buildings, ...indoorOnly } = raw;
+		void outdoorNetwork;
+		void buildings;
+		const indoor = buildRouteGraph(parseRouteData(indoorOnly));
+		assert.ok(!indoor.edges.some((e) => e.mode === 'outdoor' || e.mode === 'outdoor-connection'));
+		const route = await planHybridRoute({
+			graph: indoor,
+			origin: { buildingId: '01-165', floor: '04' },
+			destination: { buildingId: '01-165', floor: '02' }
+		});
+		assert.equal(route.routeStrategy, 'gopher-way-only');
+	});
+});

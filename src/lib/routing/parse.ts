@@ -11,6 +11,7 @@ import type {
 	RouteEdge,
 	RouteNode,
 	RouteStatus,
+	RoutingBuilding,
 	SegmentAttributes,
 	VerticalConnector,
 	VerticalConnectorProperties
@@ -135,6 +136,7 @@ export function parseRouteData(raw: RawRouteData): RouteData {
 		accessPoints,
 		verticalConnectors,
 		segmentAttributes: list<SegmentAttributes>(raw.segmentAttributes, 'segmentAttributes'),
-		routeStatus: list<RouteStatus>(raw.routeStatus, 'routeStatus')
+		routeStatus: list<RouteStatus>(raw.routeStatus, 'routeStatus'),
+		buildings: raw.buildings === undefined ? undefined : list<RoutingBuilding>(raw.buildings, 'buildings')
 	};
 }

@@ -67,6 +67,7 @@
 		"data:routing:osm": "node scripts/fetch-osm-ways.mjs",
 		"data:routing:build": "node scripts/build-routing-data.mjs",
 		"data:routing:validate": "node scripts/validate-routing-data.mjs",
+		"test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"devDependencies": {

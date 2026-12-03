@@ -1,6 +1,6 @@
 {
 	"version": "1.0.0",
-	"generatedAt": "2026-12-03T06:50:04.097Z",
+	"generatedAt": "2026-12-03T08:45:36.646Z",
 	"sourceRetrievedAt": "2026-12-03T05:43:33.234Z",
 	"sourceUpdatedAt": "2026-12-02T11:30:43.472Z",
 	"sourceName": "University of Minnesota ArcGIS Online (Gopher Way and accessibility map layers)",
@@ -18,7 +18,8 @@
 		"verticalConnectors": "vertical-connectors.geojson",
 		"segmentAttributes": "segment-attributes.json",
 		"routeStatus": "route-status.json",
-		"outdoorNetwork": "outdoor-network.json"
+		"outdoorNetwork": "outdoor-network.json",
+		"buildings": "buildings.json"
 	},
 	"outdoorSource": {
 		"source": "OpenStreetMap (Overpass API)",
@@ -206,28 +207,28 @@
 		}
 	],
 	"counts": {
-		"nodes": 779,
+		"nodes": 1012,
 		"nodesByType": {
 			"junction": 329,
 			"endpoint": 21,
 			"elevator": 140,
 			"floor-transition": 47,
 			"wayfinding": 3,
-			"entrance": 239
+			"entrance": 472
 		},
-		"edges": 941,
+		"edges": 1174,
 		"edgesByMode": {
 			"gopher-way": 211,
 			"elevator": 114,
 			"building-connection": 44,
 			"floor-transition": 82,
 			"hallway": 12,
-			"outdoor-connection": 239,
+			"outdoor-connection": 472,
 			"entrance-connection": 239
 		},
 		"edgesByConfidence": {
 			"official": 211,
-			"inferred": 714,
+			"inferred": 947,
 			"unknown": 16
 		},
 		"segments": 148,
@@ -259,22 +260,22 @@
 		"sameBuildingLinks": 15,
 		"sameBuildingTransitions": 3,
 		"stairClustersAwayFromRoutes": 57,
-		"outdoorNodes": 29376,
-		"outdoorEdges": 43414,
+		"outdoorNodes": 29444,
+		"outdoorEdges": 43482,
 		"outdoorEdgesByHighway": {
-			"residential": 4699,
-			"secondary": 1396,
+			"residential": 4702,
+			"secondary": 1397,
 			"unclassified": 1160,
-			"service": 9965,
-			"tertiary": 1936,
+			"service": 9981,
+			"tertiary": 1938,
 			"tertiary_link": 31,
-			"pedestrian": 452,
+			"pedestrian": 456,
 			"primary": 284,
 			"living_street": 37,
 			"secondary_link": 25,
 			"primary_link": 63,
-			"footway": 21470,
-			"cycleway": 1209,
+			"footway": 21511,
+			"cycleway": 1210,
 			"steps": 331,
 			"path": 303,
 			"emergency_bay": 4,
@@ -283,7 +284,9 @@
 		},
 		"entranceCandidates": 1165,
 		"entrancesLinked": 239,
-		"entrancesWithoutOutdoorWay": 1,
+		"entrancesWithoutOutdoorWay": 7,
+		"entrancesOutdoorOnly": 233,
+		"routingBuildings": 193,
 		"gopherWayBuildings": 88,
 		"gopherWayBuildingsWithEntrance": 78
 	},
