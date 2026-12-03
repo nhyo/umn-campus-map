@@ -1,0 +1,72 @@
+// Writes every `ts` and `svelte` code block of docs/zh-CN into .snippets/ so that
+// `npm run check:snippets` can type-check them against the library source in src/lib.
+// Blocks marked `ts no-check` are skipped. English code blocks are the same code
+// (see build-en.mjs), so the Chinese pages are enough.
+//   node scripts/docs/extract-snippets.mjs
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT, codeBlocks, pages, readPage } from './blocks.mjs';
+
+const OUT = join(ROOT, '.snippets');
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT);
+
+const lib = (file) => [`../src/lib/${file}`];
+writeFileSync(
+	join(OUT, 'tsconfig.json'),
+	JSON.stringify(
+		{
+			compilerOptions: {
+				strict: true,
+				target: 'es2023',
+				module: 'esnext',
+				moduleResolution: 'bundler',
+				lib: ['es2023', 'dom', 'dom.iterable'],
+				types: ['node'],
+				noEmit: true,
+				skipLibCheck: true,
+				allowImportingTsExtensions: true,
+				resolveJsonModule: true,
+				verbatimModuleSyntax: true,
+				paths: {
+					'umn-campus-map': lib('index.ts'),
+					'umn-campus-map/routing': lib('routing.ts'),
+					'umn-campus-map/gopher-way-data': lib('gopher-way-data.ts'),
+					'umn-campus-map/building-info': lib('building-info.ts'),
+					'#lib': lib('index.ts'),
+					'#lib/*': lib('*'),
+					'#site/*': ['../src/site/*']
+				}
+			},
+			include: ['*.ts', '*.svelte', 'ambient.d.ts']
+		},
+		null,
+		'\t'
+	) + '\n'
+);
+
+// Side-effect CSS imports (CampusMap imports leaflet/dist/leaflet.css), which Vite handles.
+writeFileSync(join(OUT, 'ambient.d.ts'), "declare module '*.css';\n");
+
+let count = 0;
+let skipped = 0;
+for (const page of pages('zh-CN')) {
+	let n = 0;
+	for (const block of codeBlocks(readPage('zh-CN', page))) {
+		const [lang, ...flags] = block.info.split(/\s+/);
+		if (lang !== 'ts' && lang !== 'svelte') continue;
+		n++;
+		if (flags.includes('no-check')) {
+			skipped++;
+			continue;
+		}
+		const lines = block.value.split('\n');
+		const body = lines.slice(1, -1).join('\n');
+		const header = `// docs/zh-CN/${page}.md:${block.line + 1}\n`;
+		const name = `${page}-${String(n).padStart(2, '0')}`;
+		if (lang === 'ts') writeFileSync(join(OUT, `${name}.ts`), `${header}${body}\n\nexport {};\n`);
+		else writeFileSync(join(OUT, `${name}.svelte`), `<!-- docs/zh-CN/${page}.md:${block.line + 1} -->\n${body}\n`);
+		count++;
+	}
+}
+console.log(`Wrote ${count} snippets to .snippets/ (${skipped} marked no-check).`);

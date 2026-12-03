@@ -32,7 +32,8 @@
 	"svelte": "./dist/index.js",
 	"imports": {
 		"#lib": "./src/lib/index.js",
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#site/*": "./src/site/*"
 	},
 	"exports": {
 		".": {
@@ -68,6 +69,8 @@
 		"data:routing:build": "node scripts/build-routing-data.mjs",
 		"data:routing:validate": "node scripts/validate-routing-data.mjs",
 		"test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
+		"check:docs": "node scripts/docs/check-docs.mjs",
+		"check:snippets": "node scripts/docs/extract-snippets.mjs && svelte-check --workspace .snippets --tsconfig ./tsconfig.json --fail-on-warnings",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"devDependencies": {
@@ -77,6 +80,10 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/geojson": "^7946.0.16",
 		"@types/leaflet": "^1.9.23",
+		"@types/node": "^24.19.4",
+		"highlight.js": "^11.12.0",
+		"marked": "^18.4.0",
+		"mermaid": "^12.4.1",
 		"publint": "^0.3.25",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",

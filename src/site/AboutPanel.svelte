@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ExternalLink } from '@lucide/svelte';
+	import { BookOpen, ExternalLink } from '@lucide/svelte';
+	import { resolve } from '$app/paths';
 	import type { CampusMapIndex, GopherWayStatus } from '#lib';
 	import { buildingInfo, buildingInfoSource } from '#lib/building-info.js';
 	import { officialLinks, usesBundledData } from './config.js';
@@ -101,6 +102,28 @@
 		{/if}
 		<li>Lengths are measured from the drawn lines and are approximate.</li>
 		<li>The data is a snapshot and may differ from the current official map.</li>
+	</ul>
+</section>
+
+<section class="block" aria-labelledby="docs-title">
+	<h2 id="docs-title">Technical documentation</h2>
+	<p class="small">
+		How to use umn-campus-map in a project: data, routing API, Gopher Way-first planning,
+		providers, device navigation, CampusMap props, errors and an interactive route demo.
+	</p>
+	<ul class="links">
+		<li>
+			<a href={resolve('/docs/[lang]/[...slug]', { lang: 'zh-CN', slug: '' })} data-sveltekit-reload lang="zh-CN">
+				<BookOpen size={14} aria-hidden="true" />
+				中文技术文档
+			</a>
+		</li>
+		<li>
+			<a href={resolve('/docs/[lang]/[...slug]', { lang: 'en-US', slug: '' })} data-sveltekit-reload>
+				<BookOpen size={14} aria-hidden="true" />
+				English documentation
+			</a>
+		</li>
 	</ul>
 </section>
 

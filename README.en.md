@@ -1,6 +1,6 @@
 # umn-campus-map
 
-[简体中文](README.md) | **English** | [Live Demo](https://umn-campus-map.vercel.app/)
+[简体中文](README.md) | **English** | [Live Demo](https://umn-campus-map.vercel.app/) | [Documentation](https://umn-campus-map.vercel.app/docs/en-US)
 
 > **[Live Demo](https://umn-campus-map.vercel.app/)**: UMN Campus Explorer in the browser. Search buildings, pick a floor, tap a Gopher Way segment and read its details.
 
@@ -54,6 +54,18 @@ Gopher Way building can now be reached from outside.
 From 0.8.0 elevators and stairs are usable and serve every floor of their building, and unknown
 accessibility counts as passable by default (`allowUnknownAccessibility` defaults to `true`), so
 step-free routing finds routes.
+
+## Online Website
+
+- [Open the online map](https://umn-campus-map.vercel.app/)
+- [中文技术文档](https://umn-campus-map.vercel.app/docs/zh-CN)
+- [English Documentation](https://umn-campus-map.vercel.app/docs/en-US)
+
+The technical documentation and the map are one website: the map is at `/` and the docs are at
+`/docs` (Chinese by default, then the language you chose last). The docs explain how to integrate
+this library into a project (data, API, hybrid routing, errors and limits, examples) and include a
+route demo built on this library's own code. Documentation in the map's top bar and the About panel
+link to them too.
 
 ## Install the component
 
@@ -495,7 +507,9 @@ Site features:
 ```sh
 npm run dev        # standalone site / component preview
 npm run check      # svelte-check
-npm run build      # build the site and package the component
+npm run check:docs       # check that the Chinese and English docs match (pages, anchors, code, links)
+npm run check:snippets   # type-check the ts / svelte code blocks of the docs
+npm run build      # build the site (with the /docs documentation) and package the component
 npm run prepack    # svelte-package + publint -> dist/
 npm pack           # -> umn-campus-map-<version>.tgz
 npm run data:buildings   # refetch building information from the UMN building layer

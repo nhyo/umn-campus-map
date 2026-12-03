@@ -3,6 +3,12 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	build: {
+		// The docs load mermaid with import() only on pages that have a diagram; its
+		// ELK layout and core chunks are about 1.5 MB and 630 kB. The map's own chunks
+		// stay under 300 kB.
+		chunkSizeWarningLimit: 1600
+	},
 	plugins: [
 		sveltekit({
 			compilerOptions: {

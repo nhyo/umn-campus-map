@@ -1,6 +1,6 @@
 # umn-campus-map
 
-**简体中文** | [English](README.en.md) | [在线地图](https://umn-campus-map.vercel.app/)
+**简体中文** | [English](README.en.md) | [在线地图](https://umn-campus-map.vercel.app/) | [技术文档](https://umn-campus-map.vercel.app/docs/zh-CN)
 
 > **[在线地图](https://umn-campus-map.vercel.app/)**：打开即可使用的 UMN Campus Explorer，可以搜索建筑、选择楼层、点选 Gopher Way 通道并查看详情。
 
@@ -41,6 +41,16 @@ Gopher Way 入口之间加短距离地面连接，只有明确允许时才完全
 
 0.8.0 起电梯和楼梯默认可用并通向所在建筑每一层；无障碍未知时默认按可通行处理
 （`allowUnknownAccessibility` 默认 `true`），开启无障碍偏好也能规划出路线。
+
+## Online Website
+
+- [Open the online map](https://umn-campus-map.vercel.app/)
+- [中文技术文档](https://umn-campus-map.vercel.app/docs/zh-CN)
+- [English Documentation](https://umn-campus-map.vercel.app/docs/en-US)
+
+技术文档和地图是同一个网站：地图在 `/`，文档在 `/docs`（`/docs` 默认进入中文，之后进入上次选择的语言）。
+文档说明怎样在 project 中集成本库（数据、API、混合路线、错误和限制、示例），并带一个直接使用本库代码的路线
+Demo。地图顶栏的 Documentation 和 About 面板也有文档入口。
 
 ## 安装组件
 
@@ -445,7 +455,9 @@ npm run dev
 ```sh
 npm run dev        # 独立站 / 组件预览
 npm run check      # svelte-check
-npm run build      # 构建独立站并打包组件
+npm run check:docs       # 检查中英文文档的页面、锚点、代码块和站内链接是否一致
+npm run check:snippets   # 对文档中的 ts / svelte 代码块做类型检查
+npm run build      # 构建独立站（含 /docs 技术文档）并打包组件
 npm run prepack    # svelte-package + publint -> dist/
 npm pack           # -> umn-campus-map-<version>.tgz
 npm run data:buildings   # 从 UMN 建筑图层重新抓取建筑基础信息

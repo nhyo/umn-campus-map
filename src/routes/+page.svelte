@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ChevronDown, ChevronUp, Info, Route, Search } from '@lucide/svelte';
+	import { BookOpen, ChevronDown, ChevronUp, Info, Route, Search } from '@lucide/svelte';
+	import { resolve } from '$app/paths';
 	import {
 		CampusMap,
 		type CampusBuilding,
@@ -129,32 +130,45 @@
 	<header class="topbar">
 		<div class="brand">
 			<h1>UMN Campus Explorer</h1>
-			<button
-				type="button"
-				class="about-button"
-				aria-pressed={showAbout}
-				onclick={() => {
-					showAbout = !showAbout;
-					showDirections = false;
-					sheetExpanded = true;
-				}}
-			>
-				<Info size={16} aria-hidden="true" />
-				About &amp; legend
-			</button>
-			<button
-				type="button"
-				class="about-button"
-				aria-pressed={showDirections}
-				onclick={() => {
-					showDirections = !showDirections;
-					showAbout = false;
-					sheetExpanded = true;
-				}}
-			>
-				<Route size={16} aria-hidden="true" />
-				Directions
-			</button>
+			<nav class="actions" aria-label="Site">
+				<button
+					type="button"
+					class="about-button"
+					aria-pressed={showAbout}
+					onclick={() => {
+						showAbout = !showAbout;
+						showDirections = false;
+						sheetExpanded = true;
+					}}
+				>
+					<Info size={16} aria-hidden="true" />
+					About &amp; legend
+				</button>
+				<button
+					type="button"
+					class="about-button"
+					aria-pressed={showDirections}
+					onclick={() => {
+						showDirections = !showDirections;
+						showAbout = false;
+						sheetExpanded = true;
+					}}
+				>
+					<Route size={16} aria-hidden="true" />
+					Directions
+				</button>
+				<!-- Full page load: the docs bring their own global styles. -->
+				<a
+					class="about-button"
+					href={resolve('/docs')}
+					aria-label="Documentation"
+					title="Technical documentation (中文 / English)"
+					data-sveltekit-reload
+				>
+					<BookOpen size={16} aria-hidden="true" />
+					Docs
+				</a>
+			</nav>
 		</div>
 
 		<div class="search">
@@ -329,13 +343,21 @@
 
 	.brand {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
 	}
 
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+
 	h1 {
 		margin: 0;
+		white-space: nowrap;
 		color: #fff;
 		font-size: 1.05rem;
 		letter-spacing: 0.01em;
@@ -354,7 +376,12 @@
 		font: inherit;
 		font-size: 0.8rem;
 		font-weight: 650;
+		white-space: nowrap;
 		cursor: pointer;
+	}
+
+	a.about-button {
+		text-decoration: none;
 	}
 
 	.about-button[aria-pressed='true'] {

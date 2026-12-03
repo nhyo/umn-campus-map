@@ -29,3 +29,6 @@ vite.config.ts.timestamp-*
 
 # Local copies of Gopher Way data for experiments (the bundled copy lives in src/lib/data)
 /static/data
+
+# Code blocks of docs/ extracted by npm run check:snippets
+/.snippets
