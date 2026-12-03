@@ -40,7 +40,9 @@
 
 ### 附带的数据快照
 
-附带的文件取自 GopherGo 课程项目 `static/data/gopher-way/`：
+附带的文件最初取自 GopherGo 课程项目的 `static/data/gopher-way/`。从 0.3.0 起，本仓库是这份数据唯一
+维护的位置：GopherGo 不再单独存放地图数据，改为从本包读取；数据更新只在这里进行，并随新版本发布。
+
 
 | 文件                      | 要素数 | SHA-256（前 16 位） |
 | ------------------------- | -----: | ------------------- |
@@ -60,7 +62,7 @@
 
 ### 数据来源与使用条款
 
-- 这份快照来自 GopherGo 课程项目。仓库维护者已确认它可以公开发布，并随本包一起分发。
+- 这份快照最初来自 GopherGo 课程项目。仓库维护者已确认它可以公开发布，并随本包一起分发。
 - MIT 许可只适用于本仓库的代码。数据的原始权利归其原始所有者；如需在其他场合使用，请以
   原始出处的条款为准。
 - 快照可能落后于官方地图。官方 Gopher Way 地图：
@@ -128,8 +130,10 @@ Coordinates are WGS 84 (EPSG:4326).
 
 ### Bundled snapshot
 
-The bundled files come from the GopherGo course project's `static/data/gopher-way/` (feature
-counts and hashes in the table above). In that snapshot:
+The bundled files were first taken from the GopherGo course project's `static/data/gopher-way/`
+(feature counts and hashes in the table above). Since 0.3.0 this repository is the only place
+the data is maintained: GopherGo no longer keeps its own copy and reads it from this package, and
+updates are made here and shipped in new releases. In that snapshot:
 
 - 89 buildings in total; 62 lie in the current map area (Minneapolis campus) and are searchable.
 - 27 more buildings (site `02`) lie outside the map area and are not listed by the site.
@@ -142,7 +146,7 @@ counts and hashes in the table above). In that snapshot:
 
 ### Origin and terms
 
-- The snapshot comes from the GopherGo course project. The repository maintainer has confirmed
+- The snapshot was first taken from the GopherGo course project. The repository maintainer has confirmed
   that it may be published and distributed with this package.
 - The MIT license covers the code in this repository only. Rights in the data stay with its
   original owners; for other uses, follow the terms of the original source.
