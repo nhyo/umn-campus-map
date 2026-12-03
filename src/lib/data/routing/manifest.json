@@ -1,6 +1,6 @@
 {
 	"version": "1.0.0",
-	"generatedAt": "2026-12-03T10:06:49.306Z",
+	"generatedAt": "2026-12-03T10:27:10.119Z",
 	"sourceRetrievedAt": "2026-12-03T05:43:33.234Z",
 	"sourceUpdatedAt": "2026-12-02T11:30:43.472Z",
 	"sourceName": "University of Minnesota ArcGIS Online (Gopher Way and accessibility map layers)",
@@ -16,8 +16,10 @@
 		"project rule: an entrance leads to every floor of its building, in and out, with no card or door checks",
 		"project rule: floor-code changes are walked as connected",
 		"project rule: line ends closer than the gap threshold are joined",
+		"project rule: elevators and stairs serve every floor of their building",
 		"project rule: building without a mapped entrance, entered where its footprint is closest to an outdoor way",
-		"project rule: outdoor ways have no restrictions (anyone may walk them)"
+		"project rule: outdoor ways have no restrictions (anyone may walk them)",
+		"project rule: accessibility that is unknown counts as accessible by default (planner option allowUnknownAccessibility)"
 	],
 	"files": {
 		"nodes": "nodes.geojson",
@@ -71,12 +73,14 @@
 		"gapCandidateMeters": 5,
 		"entranceOutdoorMeters": 40,
 		"syntheticEntranceOutdoorMeters": 200,
+		"verticalFloorLinkMeters": 100,
 		"wayfindingAttachMeters": 3,
 		"infoLabelMeters": 10
 	},
 	"estimates": {
 		"walkingMetersPerSecond": 1.2,
 		"stairsMetersPerSecond": 0.6,
+		"stairsFixedSeconds": 30,
 		"elevatorFixedSeconds": 45,
 		"floorTransitionSeconds": 5,
 		"sameBuildingFloorChangeSeconds": 60,
@@ -217,28 +221,30 @@
 		}
 	],
 	"counts": {
-		"nodes": 1134,
+		"nodes": 1268,
 		"nodesByType": {
 			"junction": 328,
 			"endpoint": 22,
-			"elevator": 140,
+			"elevator": 223,
 			"floor-transition": 48,
 			"wayfinding": 3,
+			"stairs": 51,
 			"entrance": 593
 		},
-		"edges": 1450,
+		"edges": 1737,
 		"edgesByMode": {
 			"gopher-way": 211,
-			"elevator": 114,
+			"elevator": 332,
 			"building-connection": 46,
 			"floor-transition": 84,
 			"hallway": 12,
+			"stairs": 69,
 			"outdoor-connection": 593,
 			"entrance-connection": 390
 		},
 		"edgesByConfidence": {
 			"official": 211,
-			"inferred": 1239
+			"inferred": 1526
 		},
 		"segments": 148,
 		"segmentsByAccessible": {
@@ -260,11 +266,13 @@
 			"floor-name-change": 36,
 			"stairs": 51
 		},
-		"verticalConnectorsAttached": 105,
+		"verticalConnectorsAttached": 300,
 		"placeholderTransitions": 8,
 		"networkComponents": 1,
 		"connectionCandidates": 4,
 		"joinedGaps": 4,
+		"verticalConnectorsLinkedByRule": 205,
+		"verticalLinksByRule": 287,
 		"indoorNetworkComponents": 8,
 		"sameBuildingLinks": 14,
 		"sameBuildingTransitions": 2,

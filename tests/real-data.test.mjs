@@ -112,6 +112,15 @@ describe('project rules', () => {
 		assertValid(route);
 	});
 
+	it('plans step-free routes by default and links elevators and stairs to every floor', async () => {
+		const route = await planHybridRoute({ graph, origin: { buildingId: '01-050' }, destination: { buildingId: '01-068' }, preferences: { requireAccessible: true } });
+		assert.equal(route.status, 'success');
+		assert.ok(!route.legs.some((l) => l.mode === 'stairs'));
+		const ruled = graph.edges.filter((e) => e.connectionMethod?.startsWith('project rule: elevators and stairs'));
+		assert.ok(ruled.some((e) => e.mode === 'elevator'));
+		assert.ok(ruled.some((e) => e.mode === 'stairs' && e.accessible === false));
+	});
+
 	it('never changes floors through an entrance', async () => {
 		const route = await planHybridRoute({ graph, origin: { buildingId: '01-165', floor: '04' }, destination: { buildingId: '01-165', floor: '02' } });
 		assert.ok(!route.legs.some((l) => l.mode === 'entrance'));

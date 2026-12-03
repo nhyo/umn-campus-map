@@ -51,13 +51,17 @@ lead to every floor of their building, the floors of a building are connected, g
 joined, and buildings without an entrance are entered where they are closest to a way. Every
 Gopher Way building can now be reached from outside.
 
+From 0.8.0 elevators and stairs are usable and serve every floor of their building, and unknown
+accessibility counts as passable by default (`allowUnknownAccessibility` defaults to `true`), so
+step-free routing finds routes.
+
 ## Install the component
 
 The package is distributed as a tarball attached to a GitHub Release (it is not on the npm
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.7.0/umn-campus-map-0.7.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.8.0/umn-campus-map-0.8.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
@@ -124,7 +128,10 @@ if (route.found) {
 every connection is open and two-way; an entrance leads to every floor of its building, in and out;
 the floors of one building are connected, and floor changes without an official transition feature
 count as connected; gaps under 5 m are joined; a building without an entrance is entered where it is
-closest to an outdoor way (`synthetic: true` entrances). See
+closest to an outdoor way (`synthetic: true` entrances); elevators and stairs are usable and serve
+every floor of their building; unknown accessibility counts as passable by default
+(`allowUnknownAccessibility` defaults to `true`, set it to `false` for the strict mode; stairs are
+never step-free). See
 [DATA_SOURCES.md](DATA_SOURCES.md#routing-data).
 
 `planRoute` finds the cheapest route with Dijkstra (estimated time by default, metres with
@@ -153,8 +160,9 @@ Other helpers:
 - `RouteGraph` holds `nodes`, `edges`, `accessPoints`, `verticalConnectors`,
   `segmentAttributes`, `routeStatus` and `manifest`, plus lookups by id and an adjacency list.
 - By default `checkEdge()` rejects closed, restricted (partly closed) and `unknown` connections;
-  `inferred` ones are allowed and named in `reasons`. Accessibility, card access and direction are
-  `unknown` when no source has them and are never assumed passable.
+  `inferred` ones are allowed and named in `reasons`. Card access is `unknown` when no source has
+  it; unknown accessibility counts as passable by project rule (not with
+  `allowUnknownAccessibility: false`).
 - Also exported: `loadRouteData()`, `parseRouteData()`, `parseOutdoorNetwork()`,
   `decodePolyline()`, `buildRouteGraph()`, `isOutdoorEdge()`, `reachableFrom()`,
   `validateRouteData()`, `bundledRouteDataSources` and all types (`RouteNode`, `RouteEdge`,

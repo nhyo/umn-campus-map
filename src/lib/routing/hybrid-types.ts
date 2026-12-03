@@ -50,9 +50,12 @@ export interface HybridRoutePreferences {
 	allowFullExternalFallback: boolean;
 	/** Longest single outdoor walk in a hybrid route, metres. Default 350. */
 	maxOutdoorDistanceMeters?: number;
-	/** Only edges known to be accessible (`unknown` is not accessible). Default `false`. */
+	/** Step-free route: no stairs or edges known to be inaccessible. Default `false`. */
 	requireAccessible: boolean;
-	/** With `requireAccessible`, also allow edges whose accessibility is unknown. Default `false`. */
+	/**
+	 * With `requireAccessible`, count edges whose accessibility is unknown as accessible.
+	 * Default `true` (project rule); set `false` to use only edges known to be accessible.
+	 */
 	allowUnknownAccessibility?: boolean;
 	avoidStairs: boolean;
 	avoidElevators: boolean;
@@ -74,7 +77,7 @@ export const DEFAULT_HYBRID_ROUTE_PREFERENCES: Readonly<HybridRoutePreferences> 
 	allowFullExternalFallback: false,
 	maxOutdoorDistanceMeters: 350,
 	requireAccessible: false,
-	allowUnknownAccessibility: false,
+	allowUnknownAccessibility: true,
 	avoidStairs: false,
 	avoidElevators: false,
 	preferIndoor: true,

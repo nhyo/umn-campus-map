@@ -65,9 +65,12 @@ export function buildRouteGraph(data: RouteData): RouteGraph {
  * are avoided and placeholder (`unknown`) connections are not used.
  */
 export interface RoutePreferences {
-	/** Only use edges and connectors known to be accessible. Default `false`. */
+	/** Step-free only: no stairs or edges known to be inaccessible. Default `false`. */
 	accessibleOnly?: boolean;
-	/** With `accessibleOnly`, also allow `accessible: 'unknown'`. Default `false`. */
+	/**
+	 * With `accessibleOnly`, count `accessible: 'unknown'` as accessible. Default `true`
+	 * (project rule); `false` uses only edges known to be accessible.
+	 */
 	allowUnknownAccessibility?: boolean;
 	/** Allow edges with `connectionConfidence: 'inferred'`. Default `true`. */
 	allowInferredConnections?: boolean;
@@ -101,7 +104,8 @@ export function isOutdoorEdge(edge: RouteEdge): boolean {
 export function checkEdge(edge: RouteEdge, preferences: RoutePreferences = {}): EdgeCheck {
 	const p = {
 		accessibleOnly: false,
-		allowUnknownAccessibility: false,
+		// Project rule: unknown accessibility counts as accessible unless turned off.
+		allowUnknownAccessibility: true,
 		allowInferredConnections: true,
 		allowUnknownConnections: false,
 		allowRestricted: false,

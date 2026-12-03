@@ -39,12 +39,15 @@ Gopher Way 入口之间加短距离地面连接，只有明确允许时才完全
 0.7.0 按项目规则调整路线数据：所有连接默认开放、双向；出入口通向所在建筑每一层；同一建筑楼层连通；
 5 m 内的断点连上；没有出入口的建筑从离道路最近处进入。所有 Gopher Way 建筑都能从室外到达。
 
+0.8.0 起电梯和楼梯默认可用并通向所在建筑每一层；无障碍未知时默认按可通行处理
+（`allowUnknownAccessibility` 默认 `true`），开启无障碍偏好也能规划出路线。
+
 ## 安装组件
 
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.7.0/umn-campus-map-0.7.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.8.0/umn-campus-map-0.8.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
@@ -106,7 +109,9 @@ if (route.found) {
 
 **项目规则**（维护者决定，不是官方数据）：不使用实时状态，所有连接默认开放、双向；出入口直接通向
 所在建筑的每一层，可进可出；同一建筑的楼层视为连通，没有官方转换要素的楼层变化也按连通处理；
-相距 5 m 内的断点直接连上；没有出入口的建筑，在离室外道路最近处进入（`synthetic: true` 的入口）。
+相距 5 m 内的断点直接连上；没有出入口的建筑，在离室外道路最近处进入（`synthetic: true` 的入口）；
+电梯和楼梯默认可用并通向所在建筑每一层；无障碍未知时默认按可通行处理（`allowUnknownAccessibility`
+默认 `true`，设为 `false` 可恢复严格模式；楼梯始终不算无障碍）。
 详见 [DATA_SOURCES.md](DATA_SOURCES.md#路线数据routing)。
 
 `planRoute` 用 Dijkstra 求代价最小的路线（默认按估算时间，`optimize: 'distance'` 按距离）。
@@ -131,7 +136,8 @@ const graph = await loadRouteGraph({ sources: indoorOnly });
 - `RouteGraph` 包含 `nodes`、`edges`、`accessPoints`、`verticalConnectors`、`segmentAttributes`、
   `routeStatus`、`manifest`，以及按 ID 的索引和邻接表。
 - `checkEdge()` 默认不使用关闭、受限（部分关闭）和 `unknown` 的连接；`inferred` 的连接可用但会在
-  `reasons` 中说明。无障碍、门禁和方向没有数据时都是 `unknown`，不会默认为可通行。
+  `reasons` 中说明。门禁没有数据时是 `unknown`；无障碍为 `unknown` 时按项目规则默认可通行（`allowUnknownAccessibility: false`
+  时不可）。
 - 还导出 `loadRouteData()`、`parseRouteData()`、`parseOutdoorNetwork()`、`decodePolyline()`、
   `buildRouteGraph()`、`isOutdoorEdge()`、`reachableFrom()`、
   `validateRouteData()`、`bundledRouteDataSources` 和全部类型（`RouteNode`、`RouteEdge`、

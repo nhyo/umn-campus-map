@@ -152,25 +152,25 @@ describe('no route', () => {
 		assert.ok(route.reasons.some((r) => r.includes('closed')));
 	});
 
-	it('does not treat stairs or unknown accessibility as accessible', async () => {
+	it('never treats stairs as accessible; unknown accessibility is accessible unless turned off', async () => {
 		const graph = fixtureGraph();
 		const stairs = planGopherWayRoute(graph, { buildingId: 'G', floor: '01' }, { buildingId: 'G', floor: '02' }, { requireAccessible: true });
 		assert.equal(stairs.status, 'no-route');
-		const strict = await planHybridRoute({
+		const byDefault = await planHybridRoute({
 			graph,
 			origin: { buildingId: 'A' },
 			destination: { buildingId: 'B' },
 			preferences: { requireAccessible: true }
 		});
-		assert.equal(strict.status, 'no-route');
-		assert.ok(strict.reasons.some((r) => r.includes('accessibility is unknown')));
-		const relaxed = await planHybridRoute({
+		assert.equal(byDefault.status, 'success');
+		const strict = await planHybridRoute({
 			graph,
 			origin: { buildingId: 'A' },
 			destination: { buildingId: 'B' },
-			preferences: { requireAccessible: true, allowUnknownAccessibility: true }
+			preferences: { requireAccessible: true, allowUnknownAccessibility: false }
 		});
-		assert.equal(relaxed.status, 'success');
+		assert.equal(strict.status, 'no-route');
+		assert.ok(strict.reasons.some((r) => r.includes('accessibility is unknown')));
 	});
 
 	it('reports a failing provider and still returns no-route without the full fallback', async () => {

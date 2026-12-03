@@ -364,7 +364,7 @@ function relaxations(
 	if (!options.allowRestricted) {
 		candidates.push({ change: { allowRestricted: true }, description: 'allow partly closed (restricted) segments' });
 	}
-	if (options.accessibleOnly && !options.allowUnknownAccessibility) {
+	if (options.accessibleOnly && options.allowUnknownAccessibility === false) {
 		candidates.push({ change: { allowUnknownAccessibility: true }, description: 'allow edges whose accessibility is unknown' });
 	}
 	if (options.accessibleOnly) {

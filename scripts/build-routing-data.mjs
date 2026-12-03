@@ -49,6 +49,8 @@ const THRESHOLDS = {
 	entranceOutdoorMeters: 40,
 	/** How far a building without an entrance may be from the outdoor way it is joined to. */
 	syntheticEntranceOutdoorMeters: 200,
+	/** How far an elevator or stairs may be from the floor node it is joined to (project rule). */
+	verticalFloorLinkMeters: 100,
 	wayfindingAttachMeters: 3,
 	infoLabelMeters: 10
 };
@@ -57,6 +59,8 @@ const THRESHOLDS = {
 const ESTIMATES = {
 	walkingMetersPerSecond: 1.2,
 	stairsMetersPerSecond: 0.6,
+	/** Stairs between two floors, on top of walking to them (project estimate). */
+	stairsFixedSeconds: 30,
 	elevatorFixedSeconds: 45,
 	floorTransitionSeconds: 5,
 	/** Same-building link between floors: time to find and use stairs or an elevator. */
@@ -82,6 +86,7 @@ const OPEN_RULE = 'project rule: every connection is open in both directions (no
 const ENTRANCE_RULE = 'project rule: an entrance leads to every floor of its building, in and out, with no card or door checks';
 const TRANSITION_RULE = 'project rule: floor-code changes are walked as connected';
 const GAP_RULE = 'project rule: line ends closer than the gap threshold are joined';
+const VERTICAL_RULE = 'project rule: elevators and stairs serve every floor of their building';
 const SYNTHETIC_ENTRANCE_RULE =
 	'project rule: building without a mapped entrance, entered where its footprint is closest to an outdoor way';
 
@@ -1291,6 +1296,102 @@ for (const cluster of stairClusters) {
 }
 
 // ---------------------------------------------------------------------------
+// Project rule: elevators and stairs serve every floor of their building. Each one in a
+// building with route nodes is joined to the nearest route node of every floor within
+// `verticalFloorLinkMeters` (straight schematic links). The floors an elevator or stair
+// really serves are not in the data.
+
+const verticalStats = { elevators: 0, stairs: 0, links: 0 };
+for (const connector of verticalConnectors) {
+	if (connector.type !== 'elevator' && connector.type !== 'stairs') continue;
+	const buildingNodes = nodesByBuilding.get(connector.buildingId);
+	if (!buildingNodes) continue;
+	// The connector's node: an existing elevator node, or a new one at its location.
+	let hub = connector.nodeIds.map((id) => nodes.get(id)).find(Boolean);
+	if (!hub) {
+		const id = connector.id;
+		usedNodeIds.add(id);
+		hub = {
+			id,
+			type: connector.type,
+			lat: connector.lat,
+			lng: connector.lng,
+			buildingId: connector.buildingId,
+			floor: connector.type === 'stairs' ? connector.floors[0] : undefined,
+			name: connector.type === 'stairs' ? 'Stairs' : connector.device ?? 'Elevator',
+			accessible: connector.accessible,
+			requiresCard: 'unknown',
+			status: 'open',
+			statusSource: OPEN_RULE,
+			source: connector.source,
+			sourceLayer: connector.sourceLayer,
+			sourceObjectId: connector.sourceObjectId,
+			sourceUrl: connector.sourceUrl,
+			sourceUpdatedAt: connector.sourceUpdatedAt,
+			convertedAt: CONVERTED_AT
+		};
+		nodes.set(id, hub);
+		connector.nodeIds.push(id);
+	}
+	const point = [hub.lng, hub.lat];
+	// Floors the connector already reaches (through any of its nodes).
+	const own = new Set(connector.nodeIds);
+	const linked = new Set(
+		edges.filter((e) => own.has(e.from) || own.has(e.to)).map((e) => nodes.get(own.has(e.from) ? e.to : e.from)?.floor)
+	);
+	const best = new Map();
+	for (const node of buildingNodes) {
+		const d = dist(point, [node.lng, node.lat]);
+		if (d > THRESHOLDS.verticalFloorLinkMeters) continue;
+		if (!best.has(node.floor) || d < best.get(node.floor).d) best.set(node.floor, { node, d });
+	}
+	let added = 0;
+	for (const [floor, { node, d }] of [...best].sort()) {
+		if (linked.has(floor)) continue;
+		const id = `edge:${connector.type}:${hub.id}/${node.id}`;
+		if (edgeIds.has(id)) continue;
+		const stairs = connector.type === 'stairs';
+		connectorEdge(id, node.id, hub.id, {
+			buildingId: connector.buildingId,
+			mode: connector.type,
+			connectionConfidence: 'inferred',
+			connectionMethod: `${VERTICAL_RULE}: joined to the nearest route node of floor ${floor} (${round(d, 1)} m)`,
+			transition: { type: connector.type, viaNodeId: hub.id },
+			schematicGeometry: true,
+			sameBuilding: true,
+			accessible: stairs ? false : hub.accessible ?? 'unknown',
+			requiresCard: 'unknown',
+			direction: 'both',
+			bidirectional: true,
+			environment: 'indoor',
+			environmentConfidence: 'inferred',
+			// Half of the ride / climb on each of the two edges through the hub.
+			estimatedSeconds: round(
+				d / ESTIMATES.walkingMetersPerSecond + (stairs ? ESTIMATES.stairsFixedSeconds : ESTIMATES.elevatorFixedSeconds) / 2,
+				1
+			),
+			estimated: true,
+			status: 'open',
+			statusSource: OPEN_RULE,
+			temporarilyClosed: false,
+			source: VERTICAL_RULE,
+			sourceLayer: 'derived',
+			sourceObjectId: `${connector.id}|${node.id}`
+		});
+		connector.entryNodeIds.push(node.id);
+		added += 1;
+	}
+	if (!added) continue;
+	verticalStats.links += added;
+	verticalStats[connector.type === 'stairs' ? 'stairs' : 'elevators'] += 1;
+	connector.networkAttached = true;
+	connector.floors = [...new Set([...connector.floors, ...best.keys()])].sort();
+	connector.floorsConfidence = 'inferred';
+	connector.floorsBasis = `${connector.floorsBasis}; ${VERTICAL_RULE}`;
+	if (connector.type === 'stairs') connector.needsManualReview = undefined;
+}
+
+// ---------------------------------------------------------------------------
 // Access points
 
 const accessPoints = [];
@@ -2029,7 +2130,16 @@ const manifest = {
 	staleAfterSeconds: 7 * 24 * 3600,
 	staleNote:
 		'No live status is used: every connection is open by project rule. Closures drawn on the official web map are kept only as notes (officialClosureNote).',
-	projectRules: [OPEN_RULE, ENTRANCE_RULE, TRANSITION_RULE, GAP_RULE, SYNTHETIC_ENTRANCE_RULE, OUTDOOR_RULE],
+	projectRules: [
+		OPEN_RULE,
+		ENTRANCE_RULE,
+		TRANSITION_RULE,
+		GAP_RULE,
+		VERTICAL_RULE,
+		SYNTHETIC_ENTRANCE_RULE,
+		OUTDOOR_RULE,
+		'project rule: accessibility that is unknown counts as accessible by default (planner option allowUnknownAccessibility)'
+	],
 	files: {
 		nodes: 'nodes.geojson',
 		edges: 'edges.geojson',
@@ -2088,6 +2198,8 @@ const manifest = {
 		networkComponents: componentCount,
 		connectionCandidates: gapCandidates.size,
 		joinedGaps,
+		verticalConnectorsLinkedByRule: verticalStats.elevators + verticalStats.stairs,
+		verticalLinksByRule: verticalStats.links,
 		indoorNetworkComponents: indoorComponentCount,
 		sameBuildingLinks,
 		sameBuildingTransitions,

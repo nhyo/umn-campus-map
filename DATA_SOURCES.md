@@ -119,15 +119,19 @@
 - 相距 5 m 以内、本应相连的断点直接连上。
 - 没有出入口的建筑，导航到建筑本身：在建筑轮廓离室外道路最近处设一个“建筑入口”
   （`synthetic: true`），从那里沿最近的路径继续。
+- 电梯和楼梯默认可用，并通向所在建筑的**每一层**：每部电梯、每处楼梯连到该建筑各层 100 m 内最近的
+  路线节点（205 个，287 条连接，`edge:elevator:*` / `edge:stairs:*`）。
+- 无障碍情况未知（`accessible: 'unknown'`）时默认按可无障碍通行处理（规划选项
+  `allowUnknownAccessibility` 默认为 `true`）；楼梯和标为 `false` 的路段仍不算无障碍。
 
 | 文件                          | 内容                                                                  |
 | ----------------------------- | --------------------------------------------------------------------- |
-| `nodes.geojson`               | 1134 个节点：路线端点/交汇点、电梯点、楼层名称变化点、转换点、二维码指引点、593 个建筑入口（其中 121 个为建筑本身） |
-| `edges.geojson`               | 1450 条边：路线片段、电梯连接、建筑间连接、同建筑连接、楼层转换、入口连接 |
+| `nodes.geojson`               | 1268 个节点：路线端点/交汇点、电梯点、楼梯点、楼层名称变化点、转换点、二维码指引点、593 个建筑入口（其中 121 个为建筑本身） |
+| `edges.geojson`               | 1737 条边：路线片段、电梯和楼梯连接、建筑间连接、同建筑连接、楼层转换、入口连接 |
 | `outdoor-network.json`        | 室外路网（OpenStreetMap）：29490 个节点、43528 条边，紧凑格式         |
 | `buildings.json`              | 304 栋路线建筑（88 栋有 Gopher Way 节点）：名称、站点、标注点、入口节点 |
 | `access-points.geojson`       | 626 个出入口：无障碍外部入口、建筑间室内连接点、Gopher Way 层级连接点 |
-| `vertical-connectors.geojson` | 401 个垂直连接：电梯、楼层名称变化、楼梯（候选位置）                  |
+| `vertical-connectors.geojson` | 401 个垂直连接：电梯、楼层名称变化、楼梯（300 个接入路网）            |
 | `segment-attributes.json`     | 148 条路段（`routes:<OBJECTID>`、`differentLevel:<OBJECTID>`）的属性  |
 | `route-status.json`           | 路段、垂直连接和出入口的状态（1175 条）                               |
 | `manifest.json`               | 版本、生成时间、来源图层及其更新时间、阈值、估算值、统计、待人工核实清单 |
@@ -175,6 +179,8 @@
 | `building-connection` |   46 | `inferred` | 两栋建筑的线端是**同一个数字化顶点**且楼层代码相同（44）；或相距 5 m 内的断点，按项目规则连上（2） |
 | `floor-transition`    |   60 | `inferred` | 楼层代码在共享顶点处变化，且 5 m 内有官方楼层名称变化点              |
 | `elevator`            |  114 | `inferred` | 路线点距官方电梯点不超过 3 m（必要时在线上最近点切分）               |
+| `elevator`（各层）    |  218 | `inferred` | 电梯到所在建筑其他各层 100 m 内最近的路线节点（直线示意，项目规则） |
+| `stairs`（各层）      |   69 | `inferred` | 楼梯到所在建筑各层 100 m 内最近的路线节点（直线示意，项目规则，`accessible: false`） |
 | `hallway`（同建筑）   |   12 | `inferred` | 同一建筑、同一楼层但互不连通的部分，在最近的一对节点之间连接（直线示意） |
 | `floor-transition`（同建筑） | 4 | `inferred` | 同一建筑、不同楼层的部分，经 2 个“同建筑楼层转换”节点连接 |
 | `floor-transition`    |   16 | `inferred` | 不同建筑之间楼层代码变化，附近没有楼层名称变化点、电梯或楼梯：8 个转换节点，按项目规则视为连通 |
@@ -247,12 +253,13 @@
 - 官方没有“Gopher Way 出入口”和非无障碍入口的数据，因此没有 `gopher-way-entrance`、`building-exit` 记录。
 - `GOPHER_WAY_LEVEL_CONNECTIONS` 来自当前官方地图不再显示的示意图层，`GW_LEVEL` 是层级标签而不是楼层代码，
   位置记为 `approximate` 并标为需人工核实。
-- 电梯：138 个 Gopher Way 电梯（同一建筑 4 m 内的点合并），其中 75 个接入路网，42 个在 6 m 内匹配到
-  无障碍地图上的电梯（`accessible: true`，其余 `unknown`）。`floors` 只包含已知楼层，通常不完整。
-  另有 176 个无障碍地图上的电梯/座椅升降机未接入路网，只有位置。
+- 电梯：138 个 Gopher Way 电梯（同一建筑 4 m 内的点合并），其中 137 个接入路网，42 个在 6 m 内匹配到
+  无障碍地图上的电梯（`accessible: true`，其余 `unknown`）；另有 176 个无障碍地图上的电梯/座椅升降机，
+  其中 82 个所在建筑有路线节点、已接入路网，94 个只有位置。按项目规则，电梯通向所在建筑每一层
+  （`floorsConfidence: 'inferred'`），实际服务哪些楼层数据中没有。
 - 楼层名称变化：36 个，`requiresVerticalMovement: false`，其中 30 个接入路网。
-- 楼梯：官方只有楼梯的平面线，没有连接哪些楼层的信息。保留路线 10 m 内的 51 处作为候选位置
-  （`approximate`、`accessible: false`、不接入路网）。
+- 楼梯：官方只有楼梯的平面线，没有连接哪些楼层的信息。保留路线 10 m 内的 51 处（`approximate`），
+  按项目规则默认可用、通向所在建筑每一层并接入路网；楼梯始终 `accessible: false`。
 
 **路段属性**
 
@@ -262,7 +269,8 @@
   `requiresCard: false`）。`direction` 按项目规则全部为 `both`，边的 `bidirectional` 为 `true`。
 - `environment`：画在建筑楼层平面上的路段记为 `indoor`（`inferred`）；停车楼内 9 条为 `unknown`。
   `structure`：隧道 10、天桥 2、坡道 1，其余 `unknown`。
-- 时间是项目估算（`estimated: true`）：步行 1.2 m/s、楼梯 0.6 m/s、电梯固定 45 s、楼层名称变化 5 s，
+- 时间是项目估算（`estimated: true`）：步行 1.2 m/s、楼梯 0.6 m/s（按规则接入的楼梯每层固定 30 s）、
+  电梯固定 45 s、楼层名称变化 5 s，
   不是官方数据。
 
 **路线状态**
@@ -276,7 +284,7 @@
 **不能用于安全或无障碍承诺的字段**
 
 - 所有 `inferred` 和 `unknown` 的连接、所有估算时间、`environment`、`structure`；
-- `accessible: 'unknown'` 不表示可以通行；`accessible: true` 只代表对应官方图层把该入口或电梯列为无障碍，
+- `accessible: 'unknown'` 不表示真的无障碍（规划器默认把它当作可通行，是项目规则）；`accessible: true` 只代表对应官方图层把该入口或电梯列为无障碍，
   不代表沿途无障碍；
 - `open` 是项目规则，不代表此刻真的开放；开放时间、门禁和 U Card 要求请以官方建筑页面为准；
 - `synthetic: true` 的入口不是真实的门，只是建筑离道路最近的位置。
@@ -285,7 +293,7 @@
 入口连接；外部 Provider 返回的路段（`source: 'external'`）由该服务负责，本包只检查几何和长度是否合理。
 
 这份数据适合用来开发和测试路线规划，不适合为真实出行提供导航承诺。“全部开放、双向、入口通向各层、
-断点连通”都是项目规则，不代表实际情况。`graph.ts` 的 `checkEdge()` 仍会避开状态为 `closed`、
+断点连通、电梯和楼梯通向各层、未知无障碍按可通行”都是项目规则，不代表实际情况。`graph.ts` 的 `checkEdge()` 仍会避开状态为 `closed`、
 `restricted` 的连接（例如由状态 Provider 提供时）。
 
 ### 底图
@@ -423,15 +431,20 @@ record, including the outdoor ways. It provides the data, loading and validation
 - A building without an entrance is routed to the building itself: an entrance node
   (`synthetic: true`) is placed where its footprint is closest to an outdoor way, and the route
   continues from there along the nearest path.
+- Elevators and stairs are usable and serve **every floor** of their building: each one is linked to
+  the nearest route node within 100 m on every floor (205 of them, 287 links, `edge:elevator:*` /
+  `edge:stairs:*`).
+- Unknown accessibility (`accessible: 'unknown'`) counts as step-free by default (planner option
+  `allowUnknownAccessibility` defaults to `true`); stairs and segments marked `false` never do.
 
 | File                          | Contents                                                                |
 | ----------------------------- | ----------------------------------------------------------------------- |
-| `nodes.geojson`               | 1,134 nodes: route ends/junctions, elevators, floor-name changes, transitions, QR wayfinding signs, 593 building entrances (121 of them the building itself) |
-| `edges.geojson`               | 1,450 edges: route pieces, elevator links, building links, same-building links, floor transitions, entrance links |
+| `nodes.geojson`               | 1,268 nodes: route ends/junctions, elevators, stairs, floor-name changes, transitions, QR wayfinding signs, 593 building entrances (121 of them the building itself) |
+| `edges.geojson`               | 1,737 edges: route pieces, elevator and stair links, building links, same-building links, floor transitions, entrance links |
 | `outdoor-network.json`        | outdoor network (OpenStreetMap): 29,490 nodes, 43,528 edges, compact form |
 | `buildings.json`              | 304 routing buildings (88 with Gopher Way nodes): name, site, label point, entrance nodes |
 | `access-points.geojson`       | 626 points: accessible exterior entrances, interior building-to-building connections, Gopher Way level connections |
-| `vertical-connectors.geojson` | 401 connectors: elevators, floor-name changes, stairs (candidate locations) |
+| `vertical-connectors.geojson` | 401 connectors: elevators, floor-name changes, stairs (300 attached)        |
 | `segment-attributes.json`     | attributes of the 148 segments (`routes:<OBJECTID>`, `differentLevel:<OBJECTID>`) |
 | `route-status.json`           | status of segments, connectors and access points (1,175 records)       |
 | `manifest.json`               | version, generation time, source layers and their edit dates, thresholds, estimates, counts, manual-review list |
@@ -473,6 +486,8 @@ Every record has `source`, `sourceLayer`, `sourceObjectId` (the original `OBJECT
 | `building-connection` |    46 | `inferred` | two buildings' line ends are **the same digitized vertex** with the same floor code (44), or a gap under 5 m joined by project rule (2) |
 | `floor-transition`    |    60 | `inferred` | floor code changes at a shared vertex, official floor-name-change point within 5 m |
 | `elevator`            |   114 | `inferred` | route point within 3 m of an official elevator point (line cut at the closest point if needed) |
+| `elevator` (all floors) | 218 | `inferred` | elevator to the nearest route node within 100 m on the other floors of its building (straight schematic line, project rule) |
+| `stairs` (all floors) |    69 | `inferred` | stairs to the nearest route node within 100 m on every floor of its building (straight schematic line, project rule, `accessible: false`) |
 | `hallway` (same building) | 12 | `inferred` | disconnected parts on the same floor of one building, joined at their closest pair of nodes (straight schematic line) |
 | `floor-transition` (same building) | 4 | `inferred` | parts on different floors of one building, joined through 2 same-building transition nodes |
 | `floor-transition`    |    16 | `inferred` | floor code changes between buildings with no floor-name-change point, elevator or stairs nearby: 8 transition nodes, walked as connected by project rule |
@@ -568,14 +583,16 @@ project rule and used for planning.
   `gopher-way-entrance` or `building-exit` records.
 - `GOPHER_WAY_LEVEL_CONNECTIONS` comes from a schematic layer the current official map no longer
   shows; `GW_LEVEL` is a level label, not a floor code. Marked `approximate` and for review.
-- Elevators: 138 Gopher Way elevators (points of one building within 4 m merged), 75 attached to
+- Elevators: 138 Gopher Way elevators (points of one building within 4 m merged), 137 attached to
   the network, 42 matched within 6 m to an elevator on the accessibility map (`accessible: true`;
-  the rest `unknown`). `floors` lists known floors only and is usually incomplete. Another 176
-  accessibility-map elevators / chair lifts are listed with their location only.
+  the rest `unknown`). Of another 176 accessibility-map elevators / chair lifts, 82 in buildings with
+  route nodes are attached and 94 are listed with their location only. By project rule an elevator
+  serves every floor of its building (`floorsConfidence: 'inferred'`); the floors it really serves
+  are not in the data.
 - Floor-name changes: 36, `requiresVerticalMovement: false`, 30 attached to the network.
 - Stairs: the official layer only has stair linework, not the floors stairs join. The 51 clusters
-  within 10 m of a route are kept as candidate locations (`approximate`, `accessible: false`, not
-  attached).
+  within 10 m of a route are kept (`approximate`); by project rule they are usable, serve every
+  floor of their building and are attached. Stairs are always `accessible: false`.
 
 **Segment attributes**
 
@@ -587,8 +604,8 @@ project rule and used for planning.
   `bidirectional` is `true`.
 - `environment`: `indoor` (`inferred`) for lines drawn on a building floor plan; `unknown` for the
   9 in parking structures. `structure`: tunnel 10, skyway 2, ramp 1, otherwise `unknown`.
-- Times are project estimates (`estimated: true`): walking 1.2 m/s, stairs 0.6 m/s, elevator a
-  fixed 45 s, floor-name change 5 s. They are not official figures.
+- Times are project estimates (`estimated: true`): walking 1.2 m/s, stairs 0.6 m/s (a fixed 30 s
+  per floor for stairs linked by rule), elevator a fixed 45 s, floor-name change 5 s. They are not official figures.
 
 **Route status**
 
@@ -603,7 +620,8 @@ project rule and used for planning.
 **Fields that must not back safety or accessibility promises**
 
 - every `inferred` or `unknown` connection, every estimated time, `environment` and `structure`;
-- `accessible: 'unknown'` does not mean passable; `accessible: true` only means the official layer
+- `accessible: 'unknown'` does not mean step-free (the planner treats it as passable by default,
+  a project rule); `accessible: true` only means the official layer
   lists that entrance or elevator as accessible, not the route around it;
 - `open` is a project rule, not a statement that a place is open now; check the official building
   pages for hours, door access and U Card requirements;
@@ -616,7 +634,8 @@ OpenStreetMap ways and straight schematic entrance links, and legs from an exter
 geometry and length are plausible.
 
 The data is fit for developing and testing a route planner, not for real navigation promises.
-"Everything open, both ways, entrances to every floor, gaps joined" are project rules, not facts on
+"Everything open, both ways, entrances to every floor, gaps joined, elevators and stairs to every
+floor, unknown accessibility passable" are project rules, not facts on
 the ground. `checkEdge()` in `graph.ts` still avoids `closed` and `restricted` connections (for
 example when a status provider supplies them).
 

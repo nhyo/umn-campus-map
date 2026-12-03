@@ -78,7 +78,7 @@ export function createContext(graph: RouteGraph, prefs: HybridRoutePreferences):
 export function edgePreferences(prefs: HybridRoutePreferences): RoutePreferences {
 	return {
 		accessibleOnly: prefs.requireAccessible,
-		allowUnknownAccessibility: prefs.allowUnknownAccessibility ?? false,
+		allowUnknownAccessibility: prefs.allowUnknownAccessibility ?? true,
 		allowInferredConnections: true,
 		allowUnknownConnections: prefs.allowUnknownConnections ?? false,
 		allowRestricted: false,
