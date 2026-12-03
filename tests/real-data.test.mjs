@@ -81,6 +81,45 @@ describe('bundled data', () => {
 	});
 });
 
+describe('project rules', () => {
+	it('opens every connection in both directions', () => {
+		assert.ok(graph.edges.every((e) => e.status === 'open' && e.statusSource));
+		assert.ok(graph.edges.every((e) => e.direction === 'both'));
+		assert.ok(!graph.edges.some((e) => e.connectionConfidence === 'unknown'));
+	});
+
+	it('joins the short gaps between network parts', () => {
+		const gaps = graph.edges.filter((e) => e.id.startsWith('edge:gap:'));
+		assert.ok(gaps.some((e) => e.from.includes('02-352') && e.to.includes('02-410')));
+	});
+
+	it('links an entrance to every floor of its Gopher Way building', () => {
+		const entrance = graph.nodes.find((n) => n.type === 'entrance' && n.buildingId === '01-165');
+		const floors = new Set(
+			graph.adjacency
+				.get(entrance.id)
+				.filter((s) => s.edge.mode === 'entrance-connection')
+				.map((s) => graph.nodeById.get(s.to).floor)
+		);
+		assert.ok(floors.size > 1);
+	});
+
+	it('enters a building without a mapped entrance at its closest point to an outdoor way', async () => {
+		const synthetic = graph.nodes.filter((n) => n.synthetic);
+		assert.ok(synthetic.some((n) => n.buildingId === '02-352'));
+		const route = await planHybridRoute({ graph, origin: { buildingId: '02-352' }, destination: { buildingId: '02-322' } });
+		assert.equal(route.status, 'success');
+		assertValid(route);
+	});
+
+	it('never changes floors through an entrance', async () => {
+		const route = await planHybridRoute({ graph, origin: { buildingId: '01-165', floor: '04' }, destination: { buildingId: '01-165', floor: '02' } });
+		assert.ok(!route.legs.some((l) => l.mode === 'entrance'));
+		const old = planRoute(graph, { buildingId: '01-165', floor: '04' }, { buildingId: '01-165', floor: '02' });
+		assert.ok(!old.steps.some((s) => s.mode === 'entrance-connection'));
+	});
+});
+
 describe('compatibility', () => {
 	it('keeps planRoute() working', () => {
 		const route = planRoute(graph, { buildingId: '01-165', floor: '04' }, { buildingId: '01-165', floor: '02' });

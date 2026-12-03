@@ -111,6 +111,11 @@ export interface RouteNode extends Provenance {
 	buildingName?: string;
 	/** Entrances: the building has Gopher Way nodes and the entrance is linked to them. */
 	gopherWay?: boolean;
+	/**
+	 * Entrances: not a mapped door. The building has no mapped entrance, so (project
+	 * rule) it is entered where its footprint is closest to an outdoor way.
+	 */
+	synthetic?: boolean;
 }
 
 /**

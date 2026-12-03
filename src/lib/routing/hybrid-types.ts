@@ -146,7 +146,9 @@ export interface RouteWarning {
 		| 'direction-unknown'
 		| 'outdoor-stairs'
 		| 'provider-error'
-		| 'stale-status';
+		| 'stale-status'
+		| 'assumed-open'
+		| 'synthetic-entrance';
 	severity: 'info' | 'warning' | 'error';
 	message: string;
 	edgeIds?: string[];

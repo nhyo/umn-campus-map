@@ -243,6 +243,14 @@ interface Search {
 	reached: string | null;
 }
 
+/**
+ * An entrance reached from inside the building ("<id>\u0000i") only leads outside:
+ * an entrance links to every floor of its building, and must not stand in for an
+ * elevator or stairs between them.
+ */
+const INSIDE = '\u0000i';
+const nodeOfState = (state: string) => (state.endsWith(INSIDE) ? state.slice(0, -INSIDE.length) : state);
+
 function search(graph: RouteGraph, starts: string[], targets: Set<string>, options: PlanRouteOptions): Search {
 	const cost = new Map<string, number>();
 	const previous: Search['previous'] = new Map();
@@ -253,18 +261,25 @@ function search(graph: RouteGraph, starts: string[], targets: Set<string>, optio
 		queue.push(id, 0);
 	}
 	while (queue.size) {
-		const { id, cost: current } = queue.pop();
-		if (done.has(id)) continue;
-		done.add(id);
-		if (targets.has(id)) return { cost, previous, reached: id };
+		const { id: state, cost: current } = queue.pop();
+		if (done.has(state)) continue;
+		done.add(state);
+		const id = nodeOfState(state);
+		if (targets.has(id)) return { cost, previous, reached: state };
+		const inside = state.endsWith(INSIDE);
 		for (const step of graph.adjacency.get(id) ?? []) {
 			if (options.requireKnownDirection && !step.directionKnown) continue;
+			const throughEntrance = step.edge.mode === 'entrance-connection';
+			if (inside && throughEntrance) continue;
 			if (!checkEdge(step.edge, options).usable) continue;
 			const next = current + edgeCost(step.edge, options);
-			if (next < (cost.get(step.to) ?? Infinity)) {
-				cost.set(step.to, next);
-				previous.set(step.to, { node: id, edge: step.edge, reverse: step.reverse });
-				queue.push(step.to, next);
+			const toEntrance = throughEntrance && graph.nodeById.get(step.to)?.type === 'entrance';
+			const keepInside = inside && step.edge.mode === 'outdoor-connection';
+			const nextState = toEntrance || keepInside ? step.to + INSIDE : step.to;
+			if (next < (cost.get(nextState) ?? Infinity)) {
+				cost.set(nextState, next);
+				previous.set(nextState, { node: state, edge: step.edge, reverse: step.reverse });
+				queue.push(nextState, next);
 			}
 		}
 	}
@@ -422,11 +437,11 @@ export function planRoute(
 	let cursor = result.reached;
 	while (result.previous.has(cursor)) {
 		const prev = result.previous.get(cursor) as { node: string; edge: RouteEdge; reverse: boolean };
-		chain.push({ ...prev, to: cursor });
+		chain.push({ ...prev, node: nodeOfState(prev.node), to: nodeOfState(cursor) });
 		cursor = prev.node;
 	}
 	chain.reverse();
-	const startId = cursor;
+	const startId = nodeOfState(cursor);
 
 	const steps: RouteStepResult[] = chain.map(({ node, edge, reverse, to: next }) => ({
 		edgeId: edge.id,
@@ -514,7 +529,7 @@ export function planRoute(
 	return {
 		found: true,
 		origin: { ...from, nodeIds: [startId] },
-		destination: { ...to, nodeIds: [result.reached] },
+		destination: { ...to, nodeIds: [nodeOfState(result.reached)] },
 		nodeIds,
 		steps,
 		legs: buildLegs(graph, steps, startId),

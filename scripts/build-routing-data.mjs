@@ -43,10 +43,12 @@ const THRESHOLDS = {
 	stairRouteMeters: 10,
 	/** Share of a segment inside an official closure area from which it counts as closed. */
 	closureFullFraction: 0.5,
-	/** Disconnected parts closer than this are listed for review (not joined). */
+	/** Disconnected parts closer than this are joined (project rule). */
 	gapCandidateMeters: 5,
 	/** How far an entrance may be from the outdoor way vertex it is joined to. */
 	entranceOutdoorMeters: 40,
+	/** How far a building without an entrance may be from the outdoor way it is joined to. */
+	syntheticEntranceOutdoorMeters: 200,
 	wayfindingAttachMeters: 3,
 	infoLabelMeters: 10
 };
@@ -59,8 +61,29 @@ const ESTIMATES = {
 	floorTransitionSeconds: 5,
 	/** Same-building link between floors: time to find and use stairs or an elevator. */
 	sameBuildingFloorChangeSeconds: 60,
+	/**
+	 * Entrance to a floor other than its own level: a floor change inside the building,
+	 * kept above an elevator ride (45 s in and 45 s out) so a door is never a shortcut.
+	 */
+	entranceFloorChangeSeconds: 120,
 	buildingConnectionSeconds: 0
 };
+
+// Project rules (maintainer's decision, not official data):
+// - no live status is used: every connection is open and can be walked both ways;
+// - an entrance leads into every floor of its building and works in and out, with no
+//   card or door checks;
+// - floors of one building are connected, and floor-code changes without an official
+//   transition feature are walked as connected;
+// - line ends of two parts of the network within `gapCandidateMeters` are joined;
+// - a building without a mapped entrance is entered where its footprint is closest to
+//   an outdoor way, and the route continues from the nearest point of the next path.
+const OPEN_RULE = 'project rule: every connection is open in both directions (no live status is used)';
+const ENTRANCE_RULE = 'project rule: an entrance leads to every floor of its building, in and out, with no card or door checks';
+const TRANSITION_RULE = 'project rule: floor-code changes are walked as connected';
+const GAP_RULE = 'project rule: line ends closer than the gap threshold are joined';
+const SYNTHETIC_ENTRANCE_RULE =
+	'project rule: building without a mapped entrance, entered where its footprint is closest to an outdoor way';
 
 const COVERAGE = [
 	'Minneapolis campus, East Bank (site 01)',
@@ -554,7 +577,7 @@ for (const elevator of elevators) {
 				}
 			: undefined,
 		requiresCard: 'unknown',
-		status: 'unknown'
+		status: 'open'
 	});
 }
 
@@ -737,11 +760,11 @@ for (const [key, ids] of graphNodesAt) {
 				if (edgeIds.has(id)) continue;
 				connectorEdge(id, end, via, {
 					mode: 'floor-transition',
-					connectionConfidence: 'unknown',
-					connectionMethod: 'floor code changes at a shared vertex; no floor-name-change point, elevator or stairs found nearby',
+					connectionConfidence: 'inferred',
+					connectionMethod: `${TRANSITION_RULE}: floor code changes at a shared vertex; no floor-name-change point, elevator or stairs found nearby`,
 					transition: { type: 'unknown', viaNodeId: via },
 					needsManualReview: true,
-					source: 'placeholder: needs manual review',
+					source: 'placeholder: walked as connected by project rule; how people change floors here is not in the data',
 					sourceLayer: 'derived',
 					sourceObjectId: `${a.derivedFrom[0]}|${b.derivedFrom[0]}`
 				});
@@ -752,7 +775,7 @@ for (const [key, ids] of graphNodesAt) {
 				between: pair,
 				floors: [a.floor, b.floor],
 				buildings: [a.buildingId, b.buildingId],
-				reason: 'floor code changes at a shared line end; how people move between the two floors is not in the data'
+				reason: 'floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data'
 			});
 		}
 	}
@@ -962,20 +985,13 @@ for (const segment of segments) {
 		});
 	}
 
-	const fullyClosed = Boolean(closure && closure.fraction >= THRESHOLDS.closureFullFraction);
-	const status = closure ? (fullyClosed ? 'closed' : 'restricted') : 'unknown';
+	// No live status (project rule): every segment is open. A closure drawn on the
+	// official web map is kept as a note only.
+	const status = 'open';
 	const closureLabel = closure?.closure.properties.label;
-	const closureReason = closure
-		? `${closureText.get(closureLabel) ?? 'Marked as temporarily closed'} (${closureLabel} closure area on the official map)`
+	const closureNote = closure
+		? `${closureText.get(closureLabel) ?? 'Marked as temporarily closed'} (${closureLabel} closure area on the official web map, ${round(closure.fraction * 100, 1)} % of the segment); ignored by project rule`
 		: undefined;
-	if (closure && !fullyClosed) {
-		reviewItems.push({
-			kind: 'partial-closure',
-			segmentId: segment.id,
-			coveredFraction: closure.fraction,
-			reason: `${round(closure.fraction * 100, 1)} % of the segment lies inside the ${closureLabel} closure area; which part is closed is not in the data`
-		});
-	}
 
 	segmentAttributes.push({
 		segmentId: segment.id,
@@ -985,7 +1001,7 @@ for (const segment of segments) {
 		accessibilityEvidence,
 		requiresCard: 'unknown',
 		accessRestriction: 'unknown',
-		direction: 'unknown',
+		direction: 'both',
 		environment,
 		environmentBasis:
 			environment === 'indoor'
@@ -1001,47 +1017,27 @@ for (const segment of segments) {
 		buildingId: segment.buildingId,
 		buildingName: segment.buildingName ?? undefined,
 		siteBuildingFloor: segment.siteBuildingFloor ?? undefined,
-		temporarilyClosed: fullyClosed,
-		partiallyClosed: Boolean(closure) && !fullyClosed,
+		temporarilyClosed: false,
+		partiallyClosed: false,
 		status,
+		statusSource: OPEN_RULE,
+		officialClosureNote: closureNote,
 		edgeIds: segmentEdges.get(segment.id).map((edge) => edge.id),
 		updatedAt: iso(segment.updatedMs) ?? layerUpdatedAt(segment.sourceLayer),
 		sourceCreatedAt: iso(segment.createdMs),
 		...provenance(segment.sourceLayer, segment.objectId, segment.updatedMs)
 	});
 
-	routeStatus.push(
-		closure
-			? {
-					targetType: 'segment',
-					targetId: segment.id,
-					segmentId: segment.id,
-					status,
-					restriction: fullyClosed ? undefined : 'partial-closure',
-					reason: fullyClosed
-						? closureReason
-						: `${closureReason}; only ${round(closure.fraction * 100, 1)} % of this segment lies inside the closure area, so which part is closed needs manual review`,
-					needsManualReview: fullyClosed ? undefined : true,
-					requiresCard: 'unknown',
-					accessible: 'unknown',
-					coveredFraction: closure.fraction,
-					matchMethod: 'segment geometry falls inside a closure area drawn on the official web map',
-					matchConfidence: 'inferred',
-					source: 'UMN ArcGIS web map "Gopher Way Non-Schematic" (closure sketch)',
-					sourceUrl: webMapClosures?.url,
-					sourceUpdatedAt: webMapClosures?.webMapModified,
-					updatedAt: webMapClosures?.webMapModified ?? CONVERTED_AT
-				}
-			: {
-					targetType: 'segment',
-					targetId: segment.id,
-					segmentId: segment.id,
-					status: 'unknown',
-					reason: 'no live status feed; not inside any closure area on the official web map',
-					source: 'none (no official status for this segment)',
-					updatedAt: CONVERTED_AT
-				}
-	);
+	routeStatus.push({
+		targetType: 'segment',
+		targetId: segment.id,
+		segmentId: segment.id,
+		status: 'open',
+		reason: OPEN_RULE,
+		note: closureNote,
+		source: OPEN_RULE,
+		updatedAt: CONVERTED_AT
+	});
 }
 
 const attributesBySegment = new Map(segmentAttributes.map((entry) => [entry.segmentId, entry]));
@@ -1052,21 +1048,22 @@ for (const edge of edges) {
 	if (attrs) {
 		edge.accessible = attrs.accessible;
 		edge.requiresCard = attrs.requiresCard;
-		edge.direction = attrs.direction;
-		edge.bidirectional = 'unknown';
+		edge.direction = 'both';
+		edge.bidirectional = true;
 		edge.environment = attrs.environment;
 		edge.estimatedSeconds = round(edge.lengthMeters / ESTIMATES.walkingMetersPerSecond, 1);
-		edge.status = attrs.status;
-		edge.temporarilyClosed = attrs.temporarilyClosed;
-		if (attrs.partiallyClosed) edge.partiallyClosed = true;
+		edge.status = 'open';
+		edge.statusSource = OPEN_RULE;
+		edge.temporarilyClosed = false;
 		continue;
 	}
-	edge.direction = 'unknown';
-	edge.bidirectional = 'unknown';
+	edge.direction = 'both';
+	edge.bidirectional = true;
 	edge.requiresCard = 'unknown';
 	edge.environment = 'indoor';
 	edge.temporarilyClosed = false;
-	edge.status = 'unknown';
+	edge.status = 'open';
+	edge.statusSource = OPEN_RULE;
 	if (edge.mode === 'elevator') {
 		const elevatorNode = nodes.get(edge.to);
 		edge.accessible = elevatorNode.accessible ?? 'unknown';
@@ -1137,7 +1134,7 @@ for (const cluster of elevatorClusters) {
 		requiresCard: 'unknown',
 		estimatedSeconds: ESTIMATES.elevatorFixedSeconds,
 		estimated: true,
-		status: 'unknown',
+		status: 'open',
 		locationConfidence: 'official',
 		sourceObjectIds: objectIds,
 		officialNotes: cluster.nodes.flatMap((n) => n.officialNotes ?? []),
@@ -1174,7 +1171,7 @@ for (const feature of accessibleElevators) {
 		requiresCard: 'unknown',
 		estimatedSeconds: ESTIMATES.elevatorFixedSeconds,
 		estimated: true,
-		status: 'unknown',
+		status: 'open',
 		locationConfidence: 'official',
 		site: feature.properties.Site ?? undefined,
 		...provenance('Accessiblity_Map_Elevators', feature.properties.OBJECTID, feature.properties.EditDate)
@@ -1208,7 +1205,7 @@ for (const point of floorNameChanges) {
 		requiresCard: 'unknown',
 		estimatedSeconds: ESTIMATES.floorTransitionSeconds,
 		estimated: true,
-		status: 'unknown',
+		status: 'open',
 		locationConfidence: 'official',
 		mapArea: point.properties.Map_Name ?? undefined,
 		officialNotes: nodes.get(id).officialNotes,
@@ -1285,7 +1282,7 @@ for (const cluster of stairClusters) {
 		requiresCard: 'unknown',
 		estimatedSpeedMetersPerSecond: ESTIMATES.stairsMetersPerSecond,
 		estimated: true,
-		status: 'unknown',
+		status: 'open',
 		locationConfidence: 'approximate',
 		needsManualReview: true,
 		sourceObjectIds: objectIds,
@@ -1332,7 +1329,7 @@ for (const feature of entrances) {
 			poweredDoor: yesNo(feature.properties.Powered),
 			interiorBuildingConnection: yesNo(feature.properties.Interior_BldgToBldg_Connection),
 			requiresCard: 'unknown',
-			openStatus: 'unknown',
+			openStatus: 'open',
 			connectsToGopherWay: nearest ? true : 'unknown',
 			connectedNodeId: nearest?.node.id,
 			connectionConfidence: nearest ? 'inferred' : 'unknown',
@@ -1362,7 +1359,7 @@ for (const feature of levelConnections) {
 			name: `Gopher Way level connection (${feature.properties.GW_LEVEL ?? '?'})`,
 			accessible: 'unknown',
 			requiresCard: 'unknown',
-			openStatus: 'unknown',
+			openStatus: 'open',
 			connectsToGopherWay: 'unknown',
 			connectedNodeId: nearest?.node.id,
 			connectionConfidence: nearest ? 'inferred' : 'unknown',
@@ -1375,14 +1372,14 @@ for (const feature of levelConnections) {
 	});
 }
 
-// Status of connectors and access points: no official live status exists.
+// Status of connectors and access points: no live status is used, all open.
 for (const connector of verticalConnectors) {
 	routeStatus.push({
 		targetType: 'vertical-connector',
 		targetId: connector.id,
-		status: 'unknown',
-		reason: 'no official elevator / stair status feed',
-		source: 'none (no official status for this connector)',
+		status: 'open',
+		reason: OPEN_RULE,
+		source: OPEN_RULE,
 		updatedAt: CONVERTED_AT
 	});
 }
@@ -1390,9 +1387,9 @@ for (const point of accessPoints) {
 	routeStatus.push({
 		targetType: 'access-point',
 		targetId: point.properties.id,
-		status: 'unknown',
-		reason: 'no official door / entrance status or hours in the source layers',
-		source: 'none (no official status for this access point)',
+		status: 'open',
+		reason: OPEN_RULE,
+		source: OPEN_RULE,
 		updatedAt: CONVERTED_AT
 	});
 }
@@ -1497,7 +1494,18 @@ for (const entrance of osm.entrances) {
 	});
 }
 
-const entranceStats = { candidates: entranceCandidates.length, linked: 0, outdoorOnly: 0, noOutdoorWay: 0 };
+const entranceStats = { candidates: entranceCandidates.length, linked: 0, outdoorOnly: 0, noOutdoorWay: 0, synthetic: 0 };
+
+/** Nearest route node on each floor of a building (an entrance leads to every floor). */
+function floorLinks(buildingId, point) {
+	const best = new Map();
+	for (const node of nodesByBuilding.get(buildingId) ?? []) {
+		const d = dist(point, [node.lng, node.lat]);
+		const key = node.floor ?? '';
+		if (!best.has(key) || d < best.get(key).d) best.set(key, { node, d });
+	}
+	return [...best.values()].sort((a, b) => a.d - b.d);
+}
 const buildingsWithEntrance = new Set();
 /** Every building (official footprint) that got at least one entrance node: id -> name. */
 const entranceBuildings = new Map();
@@ -1514,15 +1522,67 @@ for (const candidate of entranceCandidates) {
 		entranceStats.noOutdoorWay += 1;
 		continue;
 	}
-	const indoor = nodesByBuilding.has(footprint.buildingId)
-		? nodesByBuilding
-				.get(footprint.buildingId)
-				.map((node) => ({ node, d: dist(candidate.point, [node.lng, node.lat]) }))
-				.sort((a, b) => a.d - b.d)[0]
-		: null;
+	const indoor = floorLinks(footprint.buildingId, candidate.point);
 	vertexIds.add(outdoor.id);
 	entranceBuildings.set(footprint.buildingId, footprint.name ?? null);
 	entranceLinks.push({ candidate, buildingId: footprint.buildingId, buildingName: footprint.name, outdoor, indoor });
+}
+
+// Buildings without a mapped entrance (project rule): the route goes to the building
+// itself, entering where its footprint (or, without a footprint, its route network) is
+// closest to an outdoor way, and continues from there along the nearest path.
+const footprintsByBuilding = new Map();
+for (const feature of buildingFootprints) {
+	const id = feature.properties.SITE_BUILDING;
+	if (!id) continue;
+	if (!footprintsByBuilding.has(id)) footprintsByBuilding.set(id, { features: [] });
+	footprintsByBuilding.get(id).features.push(feature);
+}
+for (const buildingId of [...new Set([...footprintsByBuilding.keys(), ...nodesByBuilding.keys()])].sort()) {
+	if (entranceBuildings.has(buildingId)) continue;
+	const footprint = footprintsByBuilding.get(buildingId);
+	const routeNodes = nodesByBuilding.get(buildingId) ?? [];
+	const points = footprint
+		? footprint.features.flatMap((f) => ringsOf(f.geometry).flatMap((polygon) => samples(polygon[0], 2)))
+		: routeNodes.map((node) => [node.lng, node.lat]);
+	let best = null;
+	for (const point of points) {
+		const outdoor = nearestWayVertex(point, THRESHOLDS.syntheticEntranceOutdoorMeters);
+		if (outdoor && (!best || outdoor.d < best.outdoor.d)) best = { point, outdoor };
+	}
+	if (!best) {
+		entranceStats.noOutdoorWay += 1;
+		continue;
+	}
+	const feature = footprint?.features[0];
+	const name =
+		feature?.properties.BLDG_NAME_LABEL ??
+		routeNodes.find((node) => node.buildingName)?.buildingName ??
+		buildingId.replace(/^name:/, '');
+	const candidate = {
+		id: `entrance:building:${buildingId}`,
+		point: best.point,
+		accessible: 'unknown',
+		name: 'Building (no mapped entrance)',
+		synthetic: true,
+		provenance: {
+			source: SYNTHETIC_ENTRANCE_RULE,
+			sourceLayer: feature ? 'EGISADMIN_BUILDING_POLYGON_HOSTED' : 'derived',
+			sourceObjectId: feature?.properties.OBJECTID ?? buildingId,
+			sourceUrl: feature ? sourceUrl('EGISADMIN_BUILDING_POLYGON_HOSTED') : undefined,
+			convertedAt: CONVERTED_AT
+		}
+	};
+	entranceStats.synthetic += 1;
+	vertexIds.add(best.outdoor.id);
+	entranceBuildings.set(buildingId, name);
+	entranceLinks.push({
+		candidate,
+		buildingId,
+		buildingName: name,
+		outdoor: best.outdoor,
+		indoor: floorLinks(buildingId, best.point)
+	});
 }
 
 // Cut the ways at the graph vertices.
@@ -1610,27 +1670,31 @@ for (const { candidate, buildingId, buildingName, outdoor, indoor } of entranceL
 			lng: candidate.point[0],
 			buildingId,
 			buildingName,
-			gopherWay: Boolean(indoor),
+			gopherWay: indoor.length > 0,
 			name: candidate.name,
+			synthetic: candidate.synthetic,
 			accessible: candidate.accessible,
 			poweredDoor: candidate.poweredDoor,
 			osmEntrance: candidate.osmEntrance,
 			accessPointId: candidate.accessPointId,
-			requiresCard: 'unknown',
-			status: 'unknown',
+			requiresCard: false,
+			status: 'open',
+			statusSource: ENTRANCE_RULE,
 			...candidate.provenance
 		});
 	}
-	if (indoor) {
+	if (indoor.length) {
 		buildingsWithEntrance.add(buildingId);
-		entranceStats.linked += 1;
-	} else {
+		if (!candidate.synthetic) entranceStats.linked += 1;
+	} else if (!candidate.synthetic) {
 		entranceStats.outdoorOnly += 1;
 	}
 	connectorEdge(`edge:entrance:${candidate.id}/outdoor`, candidate.id, outdoorId, {
 		mode: 'outdoor-connection',
 		connectionConfidence: 'inferred',
-		connectionMethod: `entrance joined to the nearest outdoor way vertex (${round(outdoor.d, 1)} m)`,
+		connectionMethod: candidate.synthetic
+			? `${SYNTHETIC_ENTRANCE_RULE} (${round(outdoor.d, 1)} m to the nearest outdoor way vertex)`
+			: `entrance joined to the nearest outdoor way vertex (${round(outdoor.d, 1)} m)`,
 		schematicGeometry: true,
 		accessible: true,
 		requiresCard: false,
@@ -1645,26 +1709,33 @@ for (const { candidate, buildingId, buildingName, outdoor, indoor } of entranceL
 		sourceLayer: 'derived',
 		sourceObjectId: `${candidate.provenance.sourceObjectId}|${outdoor.id}`
 	});
-	if (!indoor) continue;
-	connectorEdge(`edge:entrance:${candidate.id}/indoor`, candidate.id, indoor.node.id, {
-		buildingId,
-		mode: 'entrance-connection',
-		connectionConfidence: 'inferred',
-		connectionMethod: `entrance of ${buildingId} joined to the nearest Gopher Way node of the same building (${round(indoor.d, 1)} m, any floor; same-building rule)`,
-		schematicGeometry: true,
-		sameBuilding: true,
-		accessible: candidate.accessible === false ? false : 'unknown',
-		requiresCard: 'unknown',
-		direction: 'unknown',
-		bidirectional: 'unknown',
-		environment: 'mixed',
-		environmentConfidence: 'inferred',
-		estimatedSeconds: round(indoor.d / ESTIMATES.walkingMetersPerSecond, 1),
-		status: 'unknown',
-		temporarilyClosed: false,
-		source: 'derived: entrance to Gopher Way (same-building rule)',
-		sourceLayer: 'derived',
-		sourceObjectId: `${candidate.provenance.sourceObjectId}|${indoor.node.id}`
+	// The floor of an entrance is not in the data: its nearest floor is taken as the
+	// entrance level, and reaching the other floors adds an estimated floor change inside
+	// the building (so a door is never a shortcut between floors).
+	indoor.forEach(({ node, d }, index) => {
+		const floorChange = index === 0 ? 0 : ESTIMATES.entranceFloorChangeSeconds;
+		connectorEdge(`edge:entrance:${candidate.id}/indoor:${node.floor ?? 'none'}`, candidate.id, node.id, {
+			buildingId,
+			mode: 'entrance-connection',
+			connectionConfidence: 'inferred',
+			connectionMethod: `${ENTRANCE_RULE}: joined to the nearest route node of floor ${node.floor ?? '?'} of ${buildingId} (${round(d, 1)} m)`,
+			schematicGeometry: true,
+			sameBuilding: true,
+			accessible: candidate.accessible === false ? false : 'unknown',
+			requiresCard: false,
+			direction: 'both',
+			bidirectional: true,
+			environment: 'mixed',
+			environmentConfidence: 'inferred',
+			estimatedSeconds: round(d / ESTIMATES.walkingMetersPerSecond + floorChange, 1),
+			entranceLevel: index === 0,
+			status: 'open',
+			statusSource: ENTRANCE_RULE,
+			temporarilyClosed: false,
+			source: candidate.synthetic ? SYNTHETIC_ENTRANCE_RULE : 'derived: entrance to Gopher Way (project rule)',
+			sourceLayer: 'derived',
+			sourceObjectId: `${candidate.provenance.sourceObjectId}|${node.id}`
+		});
 	});
 }
 for (const point of accessPoints) {
@@ -1676,13 +1747,13 @@ if (buildingsWithoutEntrance.length) {
 	reviewItems.push({
 		kind: 'building-without-entrance',
 		buildings: buildingsWithoutEntrance,
-		reason: 'no official or OSM entrance found on these Gopher Way buildings, so their indoor network has no link to outdoor ways'
+		reason: 'no entrance, and no outdoor way within the synthetic-entrance distance, so their indoor network has no link to outdoor ways'
 	});
 }
 
 // ---------------------------------------------------------------------------
 // Gaps between disconnected parts of the graph: route nodes of different components
-// that lie close together. Listed for manual review only; never turned into edges.
+// that lie close together are joined (project rule).
 
 const parent = new Map([...nodes.keys()].map((id) => [id, id]));
 const find = (id) => {
@@ -1692,7 +1763,10 @@ const find = (id) => {
 	}
 	return id;
 };
-for (const edge of [...edges, ...outdoorEdges]) parent.set(find(edge.from), find(edge.to));
+// Gaps are looked for in the indoor network only: two Gopher Way parts that a long
+// walk outside happens to join still get their direct link.
+const isIndoorEdge = (edge) => edge.mode !== 'outdoor-connection' && edge.mode !== 'outdoor';
+for (const edge of edges) if (isIndoorEdge(edge)) parent.set(find(edge.from), find(edge.to));
 const gapCandidates = new Map();
 for (let i = 0; i < graphNodeList.length; i += 1) {
 	for (let j = i + 1; j < graphNodeList.length; j += 1) {
@@ -1712,14 +1786,72 @@ for (let i = 0; i < graphNodeList.length; i += 1) {
 				floors: [a.floor, b.floor],
 				buildings: [a.buildingId, b.buildingId],
 				distanceMeters: round(d, 2),
-				reason: 'line ends of two disconnected parts of the network lie close together but do not share a vertex; not joined'
+				reason: 'line ends of two disconnected parts of the network lie close together but do not share a vertex; joined by project rule'
 			});
 		}
 	}
 }
-for (const item of [...gapCandidates.values()].sort((x, y) => x.distanceMeters - y.distanceMeters)) {
-	reviewItems.push(item);
+let joinedGaps = 0;
+for (const gap of [...gapCandidates.values()].sort((x, y) => x.distanceMeters - y.distanceMeters)) {
+	const [a, b] = gap.between.map((id) => nodes.get(id));
+	if (find(a.id) === find(b.id)) continue;
+	const sameBuilding = a.buildingId === b.buildingId;
+	const gapEdge = (id, from, to, props) =>
+		connectorEdge(id, from, to, {
+			connectionConfidence: 'inferred',
+			connectionMethod: `${GAP_RULE} (${gap.distanceMeters} m apart)`,
+			schematicGeometry: true,
+			accessible: 'unknown',
+			requiresCard: 'unknown',
+			direction: 'both',
+			bidirectional: true,
+			environment: 'indoor',
+			estimatedSeconds: round(gap.distanceMeters / 2 / ESTIMATES.walkingMetersPerSecond, 1),
+			status: 'open',
+			statusSource: OPEN_RULE,
+			temporarilyClosed: false,
+			source: GAP_RULE,
+			sourceLayer: 'derived',
+			sourceObjectId: `${a.id}|${b.id}`,
+			...props
+		});
+	if (a.floor === b.floor) {
+		gapEdge(`edge:gap:${a.id}/${b.id}`, a.id, b.id, {
+			buildingId: sameBuilding ? a.buildingId : undefined,
+			mode: sameBuilding ? 'hallway' : 'building-connection',
+			floor: a.floor,
+			sameBuilding: sameBuilding || undefined,
+			estimatedSeconds: round(gap.distanceMeters / ESTIMATES.walkingMetersPerSecond, 1)
+		});
+	} else {
+		// Different floor codes: through a transition node, like other floor changes.
+		const coord = [(a.lng + b.lng) / 2, (a.lat + b.lat) / 2];
+		const via = `transition:gap:${latLngId(coord)}`;
+		usedNodeIds.add(via);
+		nodes.set(via, {
+			id: via,
+			type: 'floor-transition',
+			lat: coord[1],
+			lng: coord[0],
+			buildingId: sameBuilding ? a.buildingId : undefined,
+			transitionKind: 'unknown',
+			source: `${GAP_RULE}; floor codes differ (${a.floor} / ${b.floor})`,
+			sourceLayer: 'derived',
+			convertedAt: CONVERTED_AT
+		});
+		for (const end of [a, b]) {
+			gapEdge(`edge:gap:${via}/${end.id}`, end.id, via, {
+				buildingId: end.buildingId,
+				mode: 'floor-transition',
+				transition: { type: 'unknown', viaNodeId: via }
+			});
+		}
+	}
+	parent.set(find(a.id), find(b.id));
+	joinedGaps += 1;
 }
+const indoorComponentCount = new Set(graphNodeList.map((node) => find(node.id))).size;
+for (const edge of [...edges.filter((e) => !isIndoorEdge(e)), ...outdoorEdges]) parent.set(find(edge.from), find(edge.to));
 const componentCount = new Set(graphNodeList.map((node) => find(node.id))).size;
 
 // ---------------------------------------------------------------------------
@@ -1896,7 +2028,8 @@ const manifest = {
 	coverage: COVERAGE,
 	staleAfterSeconds: 7 * 24 * 3600,
 	staleNote:
-		'Status (closures) is a snapshot of the official web map at sourceRetrievedAt, not a live feed. Refetch before relying on it.',
+		'No live status is used: every connection is open by project rule. Closures drawn on the official web map are kept only as notes (officialClosureNote).',
+	projectRules: [OPEN_RULE, ENTRANCE_RULE, TRANSITION_RULE, GAP_RULE, SYNTHETIC_ENTRANCE_RULE, OUTDOOR_RULE],
 	files: {
 		nodes: 'nodes.geojson',
 		edges: 'edges.geojson',
@@ -1954,6 +2087,8 @@ const manifest = {
 		placeholderTransitions: transitionCount,
 		networkComponents: componentCount,
 		connectionCandidates: gapCandidates.size,
+		joinedGaps,
+		indoorNetworkComponents: indoorComponentCount,
 		sameBuildingLinks,
 		sameBuildingTransitions,
 		stairClustersAwayFromRoutes: stairsDropped,
@@ -1964,6 +2099,7 @@ const manifest = {
 		entrancesLinked: entranceStats.linked,
 		entrancesWithoutOutdoorWay: entranceStats.noOutdoorWay,
 		entrancesOutdoorOnly: entranceStats.outdoorOnly,
+		entrancesSynthetic: entranceStats.synthetic,
 		routingBuildings: routingBuildings.length,
 		gopherWayBuildings: nodesByBuilding.size,
 		gopherWayBuildingsWithEntrance: buildingsWithEntrance.size

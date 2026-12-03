@@ -101,8 +101,13 @@ if (route.found) {
 }
 ```
 
+**项目规则**（维护者决定，不是官方数据）：不使用实时状态，所有连接默认开放、双向；出入口直接通向
+所在建筑的每一层，可进可出；同一建筑的楼层视为连通，没有官方转换要素的楼层变化也按连通处理；
+相距 5 m 内的断点直接连上；没有出入口的建筑，在离室外道路最近处进入（`synthetic: true` 的入口）。
+详见 [DATA_SOURCES.md](DATA_SOURCES.md#路线数据routing)。
+
 `planRoute` 用 Dijkstra 求代价最小的路线（默认按估算时间，`optimize: 'distance'` 按距离）。
-关闭的路段永远不用；受限（部分关闭）路段和 `unknown` 占位连接默认不用；可以给 `inferred` 连接、
+关闭的路段（例如由状态 Provider 提供时）永远不用，受限路段默认不用；可以给 `inferred` 连接、
 未知无障碍和换层加惩罚（`inferredPenaltySeconds`、`unknownAccessibilityPenaltySeconds`、
 `floorChangePenaltySeconds`）。结果的 `summary` 统计了推断连接、同建筑假设、室外、未知状态等步数。
 
@@ -159,7 +164,8 @@ route.reasons; // 没有路线时的原因，以及放宽哪一项就能找到�
 
 终点可以是 `{ nodeId }`、`{ accessPointId }`、`{ buildingId, floor? }`、`{ lat, lng }` 或节点 ID 字符串；
 按优先级 nodeId > accessPointId > buildingId > 坐标解析。建筑解析为它的 Gopher Way 节点（没有 Gopher Way
-的建筑解析为它的入口），**从不使用建筑中心点**；坐标只吸附到 75 m 内的室外节点或入口。
+的建筑解析为它的入口；没有出入口的建筑解析为离室外道路最近的那个点），**从不使用建筑中心点**；
+坐标只吸附到 75 m 内的室外节点或入口。
 `resolveRouteEndpoint()` 单独提供这一步。
 
 **纯 Gopher Way 路线与混合路线**
@@ -271,8 +277,9 @@ GPS 在室内不可靠，也不知道楼层：楼层只来自用户/设备给的
 `validatePlannedRoute(graph, route, { maxOutdoorDistanceMeters })` 检查路线中的边都存在、关闭路段没有被
 当作开放、室外路段来自已知道路或有名字的 Provider、每段地面连接不超过上限。
 
-**不能作为安全或无障碍保证**：路线中大部分室内连接是推断的（`inferred`），状态、门禁和无障碍大多
-`unknown`，时间是估算值；地面连接不考虑天气、施工和交通。每条路线的 `warnings` 列出了这些不确定之处。
+**不能作为安全或无障碍保证**：路线中大部分室内连接是推断的（`inferred`），“全部开放、双向、入口通向
+各层”是项目规则而不是实际状态，门禁和无障碍大多 `unknown`，时间是估算值；地面连接不考虑天气、施工
+和交通。每条路线的 `warnings` 列出了这些不确定之处。
 哪些连接是 official / inferred / unknown 见 [DATA_SOURCES.md](DATA_SOURCES.md#路线数据routing)。
 
 ### 在地图上显示路线

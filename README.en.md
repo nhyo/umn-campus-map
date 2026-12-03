@@ -115,9 +115,16 @@ if (route.found) {
 }
 ```
 
+**Project rules** (the maintainer's decision, not official data): no live status is used, so
+every connection is open and two-way; an entrance leads to every floor of its building, in and out;
+the floors of one building are connected, and floor changes without an official transition feature
+count as connected; gaps under 5 m are joined; a building without an entrance is entered where it is
+closest to an outdoor way (`synthetic: true` entrances). See
+[DATA_SOURCES.md](DATA_SOURCES.md#routing-data).
+
 `planRoute` finds the cheapest route with Dijkstra (estimated time by default, metres with
-`optimize: 'distance'`). Closed segments are never used; restricted (partly closed) segments and
-`unknown` placeholder links are not used by default. Inferred links, unknown accessibility and
+`optimize: 'distance'`). Closed segments (for example from a status provider) are never used;
+restricted segments are not used by default. Inferred links, unknown accessibility and
 floor changes can be penalised (`inferredPenaltySeconds`, `unknownAccessibilityPenaltySeconds`,
 `floorChangePenaltySeconds`). The result's `summary` counts inferred, same-building, outdoor and
 unknown-status steps.
@@ -179,7 +186,8 @@ route.reasons; // why there is no route, and which relaxed preference would find
 
 An endpoint is `{ nodeId }`, `{ accessPointId }`, `{ buildingId, floor? }`, `{ lat, lng }` or a node
 id string, resolved in that order of priority. A building resolves to its Gopher Way nodes (or,
-without the Gopher Way, to its entrances), **never to its centre**; coordinates snap only to an
+without the Gopher Way, to its entrances; without any entrance, to its point closest to an outdoor
+way), **never to its centre**; coordinates snap only to an
 outdoor node or entrance within 75 m. `resolveRouteEndpoint()` exposes this step.
 
 **Gopher Way-only and hybrid routes**
@@ -302,8 +310,9 @@ most `low` confidence. `createLocalMapMatcherProvider()` offers the same as a pr
 closed segments are not presented as open, outdoor legs come from mapped ways or a named provider,
 and every connector respects the length limit.
 
-**Not a safety or accessibility guarantee**: most indoor links are inferred, status, door access
-and accessibility are mostly `unknown`, times are estimates, and outdoor connectors ignore weather,
+**Not a safety or accessibility guarantee**: most indoor links are inferred, "everything open,
+two-way, entrances to every floor" is a project rule rather than real status, door access and
+accessibility are mostly `unknown`, times are estimates, and outdoor connectors ignore weather,
 construction and traffic. Each route's `warnings` list these uncertainties. Which links are
 official, inferred or unknown is described in [DATA_SOURCES.md](DATA_SOURCES.md#routing-data).
 

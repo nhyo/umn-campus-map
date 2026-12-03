@@ -142,8 +142,10 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 				error('transition-described', 'transition node is not an end of the edge', edge.id);
 			}
 			if (!viaTransition) error('transition-described', 'transition edge does not touch a transition node', edge.id);
-			if (edge.transition?.type === 'unknown' && edge.connectionConfidence !== 'unknown') {
-				error('transition-described', 'placeholder transition must have connectionConfidence unknown', edge.id);
+			// Placeholder transitions are walked as connected by project rule, but never
+			// presented as official.
+			if (edge.transition?.type === 'unknown' && edge.connectionConfidence === 'official') {
+				error('transition-described', 'placeholder transition must not be official', edge.id);
 			}
 		}
 		if (edge.differentLevel && edge.mode !== 'gopher-way') {
@@ -187,14 +189,15 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 		}
 	}
 
-	// 7. Status: closed stays closed everywhere; nothing is open without a source.
+	// 7. Status: closed stays closed everywhere; nothing is open without a source (an
+	// official one, or the project rule that every connection is open).
 	const statusBySegment = new Map(
 		data.routeStatus.filter((s) => s.targetType === 'segment').map((s) => [s.targetId, s])
 	);
 	for (const status of data.routeStatus) {
 		count('status');
 		if (status.status === 'open' && (!status.source || status.source.startsWith('none'))) {
-			error('status', 'status open without an official source', status.targetId);
+			error('status', 'status open without a source', status.targetId);
 		}
 		if ((status.startsAt || status.endsAt) && status.status === 'unknown') {
 			warn('status', 'time window on an unknown status', status.targetId);
@@ -219,22 +222,21 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 			}
 		}
 	}
+	// Open edges name where that comes from (no official open status exists, so it is
+	// a project rule).
 	for (const edge of data.edges) {
 		if (edge.status !== 'open') continue;
-		// Only outdoor ways (and the entrance links onto them) are open, by project rule.
 		if (!edge.statusSource) error('status', 'edge marked open without a statusSource', edge.id);
-		if (edge.mode !== 'outdoor' && edge.mode !== 'outdoor-connection') {
-			error('status', `${edge.mode} edge marked open (no official open status exists for indoor routes)`, edge.id);
-		}
 	}
+	const statusTargets = new Set(data.routeStatus.map((s) => s.targetId));
 	for (const connector of data.verticalConnectors) {
-		if (connector.properties.status === 'open') {
-			error('status', 'connector marked open (no official status exists)', connector.properties.id);
+		if (connector.properties.status === 'open' && !statusTargets.has(connector.properties.id)) {
+			error('status', 'connector marked open without a status record', connector.properties.id);
 		}
 	}
 	for (const point of data.accessPoints) {
-		if (point.properties.openStatus === 'open') {
-			error('status', 'access point marked open (no official status exists)', point.properties.id);
+		if (point.properties.openStatus === 'open' && !statusTargets.has(point.properties.id)) {
+			error('status', 'access point marked open without a status record', point.properties.id);
 		}
 	}
 
@@ -386,7 +388,10 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 	for (const edge of data.edges) {
 		if (!edge.schematicGeometry || edge.mode !== 'outdoor-connection') continue;
 		count('schematic-outdoor');
-		if (edge.lengthMeters > 40) error('schematic-outdoor', `straight outdoor link of ${edge.lengthMeters} m (max 40 m)`, edge.id);
+		// Buildings without a mapped entrance are joined to a farther way (project rule).
+		const synthetic = [edge.from, edge.to].some((id) => nodeById.get(id)?.synthetic);
+		const max = synthetic ? 200 : 40;
+		if (edge.lengthMeters > max) error('schematic-outdoor', `straight outdoor link of ${edge.lengthMeters} m (max ${max} m)`, edge.id);
 	}
 
 	// Warnings: things that are allowed but need attention.

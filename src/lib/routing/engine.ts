@@ -207,8 +207,22 @@ export interface SearchResult {
 	settled: number;
 }
 
-const OUT = '\u0000o';
-const nodeOf = (state: string) => (state.endsWith(OUT) ? state.slice(0, -OUT.length) : state);
+// Search states are node ids with flags after a NUL:
+// - `o` (outside): arrived by a connector and not yet walked indoors;
+// - `i` (inside): an entrance reached from inside its building. An entrance links to
+//   every floor of its building, so from there the route may only go outside: the
+//   entrance never stands in for an elevator or stairs.
+const SEP = '\u0000';
+const nodeOf = (state: string) => {
+	const i = state.indexOf(SEP);
+	return i < 0 ? state : state.slice(0, i);
+};
+const flagsOf = (state: string) => {
+	const i = state.indexOf(SEP);
+	return i < 0 ? '' : state.slice(i + 1);
+};
+const stateOf = (id: string, inside: boolean, outside: boolean) =>
+	inside || outside ? `${id}${SEP}${inside ? 'i' : ''}${outside ? 'o' : ''}` : id;
 
 const isGateway = (node: RouteNode | undefined) => node?.type === 'entrance' || node?.type === 'outdoor';
 
@@ -252,21 +266,27 @@ export function search(
 				queue.push(nextState, next);
 			}
 		};
+		const flags = flagsOf(state);
+		const outside = flags.includes('o');
+		const inside = flags.includes('i');
 		for (const step of graph.adjacency.get(id) ?? []) {
 			if (isOutdoorEdge(step.edge)) continue;
+			const throughEntrance = step.edge.mode === 'entrance-connection';
+			if (inside && throughEntrance) continue;
 			const evaluation = evaluateEdge(ctx, step.edge);
 			if (!evaluation.usable) continue;
 			// After a connector the route stays "just outside" until it walks a real indoor
 			// edge: stepping into an entrance and out again does not reset the outdoor limit.
-			const nextState = state.endsWith(OUT) && step.edge.mode === 'entrance-connection' ? step.to + OUT : step.to;
+			const toEntrance = throughEntrance && graph.nodeById.get(step.to)?.type === 'entrance';
+			const nextState = stateOf(step.to, toEntrance, outside && throughEntrance);
 			relax(nextState, current + edgeCost(ctx, step.edge, evaluation), { kind: 'edge', state, step, from: id });
 		}
 		// A connector may start only after the route has walked indoors since the last one.
-		if (options.connectors && isGateway(node) && !state.endsWith(OUT)) {
+		if (options.connectors && isGateway(node) && !outside) {
 			const reach = outdoorReach(ctx, id, options.maxOutdoorMeters, outdoorTargets);
 			for (const end of reach.ends) {
 				const next = current + (reach.cost.get(end) as number) + CONNECTOR_PENALTY;
-				relax(end + OUT, next, { kind: 'connector', state, from: id, reach, end });
+				relax(stateOf(end, false, true), next, { kind: 'connector', state, from: id, reach, end });
 			}
 		}
 	}

@@ -110,12 +110,22 @@
 出入口、垂直连接、室外道路、建筑列表和状态，每条记录都带来源。它提供数据、读取和校验工具、
 路线规划器 `planRoute` 和 Gopher Way 优先的混合规划器 `planHybridRoute`（见 README）。
 
+**项目规则（维护者决定，不是官方数据）**：
+
+- 不使用实时状态：所有连接默认**开放**、**双向**可走（`status: 'open'`、`direction: 'both'`，
+  `statusSource` 写明规则）。官方网页地图上的临时关闭标注只作为说明保留（`officialClosureNote`）。
+- 出入口直接通向所在建筑的**每一层**，可进可出，不考虑门禁（`requiresCard: false`）。
+- 同一栋建筑的各楼层视为连通；没有官方转换要素的楼层代码变化也按连通处理并参与规划。
+- 相距 5 m 以内、本应相连的断点直接连上。
+- 没有出入口的建筑，导航到建筑本身：在建筑轮廓离室外道路最近处设一个“建筑入口”
+  （`synthetic: true`），从那里沿最近的路径继续。
+
 | 文件                          | 内容                                                                  |
 | ----------------------------- | --------------------------------------------------------------------- |
-| `nodes.geojson`               | 1012 个节点：路线端点/交汇点、电梯点、楼层名称变化点、待核实转换点、二维码指引点、472 个建筑入口 |
-| `edges.geojson`               | 1174 条边：路线片段、电梯连接、建筑间连接、同建筑连接、楼层转换、入口连接 |
-| `outdoor-network.json`        | 室外路网（OpenStreetMap）：29444 个节点、43482 条边，紧凑格式         |
-| `buildings.json`              | 193 栋路线建筑（88 栋有 Gopher Way 节点）：名称、站点、标注点、入口节点 |
+| `nodes.geojson`               | 1134 个节点：路线端点/交汇点、电梯点、楼层名称变化点、转换点、二维码指引点、593 个建筑入口（其中 121 个为建筑本身） |
+| `edges.geojson`               | 1450 条边：路线片段、电梯连接、建筑间连接、同建筑连接、楼层转换、入口连接 |
+| `outdoor-network.json`        | 室外路网（OpenStreetMap）：29490 个节点、43528 条边，紧凑格式         |
+| `buildings.json`              | 304 栋路线建筑（88 栋有 Gopher Way 节点）：名称、站点、标注点、入口节点 |
 | `access-points.geojson`       | 626 个出入口：无障碍外部入口、建筑间室内连接点、Gopher Way 层级连接点 |
 | `vertical-connectors.geojson` | 401 个垂直连接：电梯、楼层名称变化、楼梯（候选位置）                  |
 | `segment-attributes.json`     | 148 条路段（`routes:<OBJECTID>`、`differentLevel:<OBJECTID>`）的属性  |
@@ -162,27 +172,30 @@
 | 边的类型              | 数量 | 可信度     | 依据                                                                 |
 | --------------------- | ---: | ---------- | -------------------------------------------------------------------- |
 | `gopher-way` 路线片段 |  211 | `official` | 官方路线线条本身：线的两端之间可通行                                 |
-| `building-connection` |   44 | `inferred` | 两栋建筑的线端是**同一个数字化顶点**，且楼层代码相同                 |
+| `building-connection` |   46 | `inferred` | 两栋建筑的线端是**同一个数字化顶点**且楼层代码相同（44）；或相距 5 m 内的断点，按项目规则连上（2） |
 | `floor-transition`    |   60 | `inferred` | 楼层代码在共享顶点处变化，且 5 m 内有官方楼层名称变化点              |
 | `elevator`            |  114 | `inferred` | 路线点距官方电梯点不超过 3 m（必要时在线上最近点切分）               |
 | `hallway`（同建筑）   |   12 | `inferred` | 同一建筑、同一楼层但互不连通的部分，在最近的一对节点之间连接（直线示意） |
-| `floor-transition`（同建筑） | 6 | `inferred` | 同一建筑、不同楼层的部分，经 3 个“同建筑楼层转换”节点连接 |
-| `floor-transition`    |   16 | `unknown`  | 不同建筑之间楼层代码变化，但附近没有楼层名称变化点、电梯或楼梯：8 个占位转换节点，需人工核实 |
-| `entrance-connection` |  239 | `inferred` | 建筑入口到同一建筑最近的 Gopher Way 节点（直线示意）                  |
-| `outdoor-connection`  |  472 | `inferred` | 建筑入口到 40 m 内最近的室外路段节点（直线示意）                      |
-| `outdoor`（`outdoor-network.json`） | 43482 | `inferred` | OpenStreetMap 路段，只在共享节点处相连               |
+| `floor-transition`（同建筑） | 4 | `inferred` | 同一建筑、不同楼层的部分，经 2 个“同建筑楼层转换”节点连接 |
+| `floor-transition`    |   16 | `inferred` | 不同建筑之间楼层代码变化，附近没有楼层名称变化点、电梯或楼梯：8 个转换节点，按项目规则视为连通 |
+| `floor-transition`（断点） | 4 | `inferred` | 相距 5 m 内、楼层代码不同的断点，经 2 个转换节点连上（项目规则） |
+| `entrance-connection` |  390 | `inferred` | 建筑入口到所在建筑**每一层**最近的路线节点（直线示意，项目规则）     |
+| `outdoor-connection`  |  593 | `inferred` | 建筑入口到 40 m 内（没有入口的建筑 200 m 内）最近的室外路段节点（直线示意） |
+| `outdoor`（`outdoor-network.json`） | 43528 | `inferred` | OpenStreetMap 路段，只在共享节点处相连               |
+
+没有 `unknown` 的连接了：原来的 16 条占位楼层转换按项目规则改为 `inferred` 并参与规划。
 
 规则：
 
 - 只在线端坐标完全相同（或线端正好落在另一条线的顶点上）时连接；只是在地图上交叉或靠近的线**不**连接。
-  距离不超过 5 m 但不相连的 1 处断点列在 `manifest.needsManualReview`（`connection-candidate`），没有生成边。
+  例外（项目规则）：室内路网中相距不超过 5 m、却不相连的线端直接连上（`edge:gap:*`，共 4 处，
+  `manifest.counts.joinedGaps`）；楼层代码不同时经过一个转换节点。
 - **同一建筑内不论楼层都视为连通**（项目规则，不是官方数据）：每栋建筑内互不连通的部分，在最近的一对路线
   节点之间连接，优先同层；跨层时经过一个 `same-building` 楼层转换节点（估算 60 s 换层时间），具体走楼梯
-  还是电梯数据中没有。这些边带 `sameBuilding: true`、`schematicGeometry: true`。官方标为关闭的路段仍然
-  不可通行：Morrill Hall（`01-046`）和 `02-373` 内只靠关闭路段相连的部分不会被这条规则绕过。
+  还是电梯数据中没有。这些边带 `sameBuilding: true`、`schematicGeometry: true`。
 - 节点按“建筑 + 楼层”区分。楼层变化只能经过电梯、楼梯或楼层转换节点，校验脚本会检查这一点。
 - `different-level` 的线不会被当成电梯；楼层编号变化也不会被用来推断电梯。
-- 只看 Gopher Way 本身，路网分成 12 个互不连通的部分；加上室外道路后只剩 `02-352` 一栋孤立（见下文）。
+- 只看室内路网，连上断点后分成 8 个互不连通的部分；加上室外道路后全部连通。
 
 **室外道路（OpenStreetMap）**
 
@@ -192,7 +205,7 @@
   数据时间（`manifest.outdoorSource.osmBase`）。超出范围的部分被裁掉。
 - 不包括人不能走的道路：`motorway`、`trunk` 及其匝道，以及在建、规划中、废弃的道路等
   （`manifest.outdoorSource.excludedHighway`）。
-- 生成 29444 个室外节点、43482 条室外边（人行道 21511、服务道路 9981、住宅街道 4702、台阶 331 等），
+- 生成 29490 个室外节点、43528 条室外边（人行道 21529、服务道路 10000、住宅街道 4704、台阶 331 等），
   以紧凑格式存在 `outdoor-network.json`（约 2.8 MB，gzip 后约 1 MB），`parseRouteData()` 会把它展开成
   普通的节点（`osm:<OSM 节点 ID>`）和边（`edge:osm:<way ID>/<序号>`，`mode: 'outdoor'`）。
 - 路段只在 OSM 中共享的节点处相连，不按交叉或靠近来连接（`connectionConfidence: 'inferred'`）。
@@ -206,17 +219,23 @@
   或 3 m 内（同时靠近几栋时优先有 Gopher Way 节点的建筑）。每个入口成为一个 `entrance` 节点
   （带 `buildingName`、`gopherWay`），连示意直线边：
   - `outdoor-connection`：到 40 m 内最近的室外路段节点，属于室外，`open`；
-  - `entrance-connection`（只有 Gopher Way 建筑的入口有）：到同一建筑最近的 Gopher Way 节点（不论楼层，
-    同建筑规则），`status`、门禁、方向都是 `unknown`；入口不可无障碍时为 `false`，否则 `unknown`。
+  - `entrance-connection`（只有 Gopher Way 建筑的入口有）：到所在建筑**每一层**最近的路线节点
+    （项目规则：出入口直接通向建筑各层，可进可出），`status: 'open'`、`direction: 'both'`、
+    `requiresCard: false`；入口不可无障碍时为 `false`，否则 `unknown`。入口本身的楼层不在数据中：
+    最近的一层记为入口层（`entranceLevel: true`），到其他楼层的连接加上估算的楼内换层时间（120 s），
+    所以规划器不会把入口当成楼层之间的捷径；规划器也不允许从楼内经入口直接到另一层。
 - 共 1165 个候选入口，生成 472 个入口节点（7 个 40 m 内没有室外道路，未生成）：239 个属于 Gopher Way
   建筑并接入室内路线，233 个属于没有 Gopher Way 的建筑，只连室外道路——它们让混合规划器可以从这些
-  建筑出发或到达。88 栋有 Gopher Way 节点的建筑中 78 栋有入口；没有入口的 10 栋列在
-  `manifest.needsManualReview`（`building-without-entrance`）。
-- `buildings.json` 列出 193 栋有 Gopher Way 节点或入口的建筑：`id`（`<站点>-<建筑>` 或 `name:<名称>`）、
+  建筑出发或到达。
+- **没有出入口的建筑**（项目规则）：在建筑轮廓离室外道路最近的点（200 m 内）设一个入口节点
+  `entrance:building:<建筑 ID>`（`synthetic: true`，名称 “Building (no mapped entrance)”），连到该室外节点；
+  Gopher Way 建筑同样连到每一层。共 121 个，包括原先没有入口的 10 栋 Gopher Way 建筑，所以 88 栋
+  Gopher Way 建筑现在都能从室外到达。地图范围外的 10 栋校园建筑（如 Jones UROC、VA 医院）200 m 内
+  没有室外道路，未生成。
+- `buildings.json` 列出 304 栋有 Gopher Way 节点或入口的建筑：`id`（`<站点>-<建筑>` 或 `name:<名称>`）、
   `name`、`site`、`gopherWay`、`labelPoint`（轮廓外接框中心，**只用于显示和搜索，不作为路线终点**）、
   `entranceNodeIds`，以及来源字段。按建筑规划时，Gopher Way 建筑解析为其路线节点，其他建筑解析为其入口，
   从不使用建筑中心点。
-- 接入室外道路后，Gopher Way 节点只剩 St. Paul 的 `02-352`（5 个节点）不与其他部分相连。
 
 **出入口和垂直连接**
 
@@ -239,8 +258,8 @@
 
 - `accessible`：6 条路段 2 m 内有官方“不符合 ADA”点，记为 `false`；其余 142 条为 `unknown`。
   与官方无障碍隧道/天桥/坡道线重合的部分只作为说明（`structure`），不会把整条路段改为无障碍。
-- `requiresCard`、`accessRestriction`、`direction`：所有来源都没有，全部 `unknown`；边的 `bidirectional`
-  也是 `unknown`。
+- `requiresCard`、`accessRestriction`：所有来源都没有，全部 `unknown`（入口连接按项目规则为
+  `requiresCard: false`）。`direction` 按项目规则全部为 `both`，边的 `bidirectional` 为 `true`。
 - `environment`：画在建筑楼层平面上的路段记为 `indoor`（`inferred`）；停车楼内 9 条为 `unknown`。
   `structure`：隧道 10、天桥 2、坡道 1，其余 `unknown`。
 - 时间是项目估算（`estimated: true`）：步行 1.2 m/s、楼梯 0.6 m/s、电梯固定 45 s、楼层名称变化 5 s，
@@ -248,27 +267,26 @@
 
 **路线状态**
 
-- 官方没有实时状态。唯一的状态信息是官方网页地图上的两处临时关闭标注（Morrill、Magrath），
-  文字为 “This segment of the Gopher Way is temporarily closed.”，没有开始和结束时间。
-- 路段有一半以上落在关闭区域内记为 `closed`（3 条：`routes:54`、`routes:58`、`differentLevel:1`）；
-  只部分落在区域内记为 `restricted`（`partial-closure`，3 条：`routes:23`、`routes:73`、`differentLevel:2`），
-  并列入人工核实清单。`updatedAt` 是网页地图的修改时间（2026-09-20）。
-- 其余路段、全部电梯和出入口都是 `unknown`。室内记录没有一条写成 `open`；只有室外边按项目规则为
-  `open`（带 `statusSource`），校验脚本会拒绝其他 `open`。
-- 状态是抓取时的快照，不是实时数据；`manifest.staleAfterSeconds` 为 7 天，过期后应重新抓取。
+- 不使用实时状态（项目规则）：全部路段、连接、电梯和出入口都是 `open`，`statusSource` / `source`
+  写明这条规则；校验脚本会拒绝没有来源的 `open`。
+- 官方网页地图上的两处临时关闭标注（Morrill、Magrath，“This segment of the Gopher Way is temporarily
+  closed.”）不再影响路线，只在相关路段的 `officialClosureNote` 和 `route-status.json` 的 `note` 中说明。
+- 如果需要真实状态，可以通过路线状态 Provider（`createRemoteRouteStatusProvider` 等）在规划前覆盖。
 
 **不能用于安全或无障碍承诺的字段**
 
 - 所有 `inferred` 和 `unknown` 的连接、所有估算时间、`environment`、`structure`；
 - `accessible: 'unknown'` 不表示可以通行；`accessible: true` 只代表对应官方图层把该入口或电梯列为无障碍，
   不代表沿途无障碍；
-- 状态 `unknown` 不表示开放；开放时间、门禁和 U Card 要求请以官方建筑页面为准。
+- `open` 是项目规则，不代表此刻真的开放；开放时间、门禁和 U Card 要求请以官方建筑页面为准；
+- `synthetic: true` 的入口不是真实的门，只是建筑离道路最近的位置。
 
 混合规划器的结果同样不能作为安全或无障碍保证：短距离地面连接用的是 OpenStreetMap 道路和示意直线的
 入口连接；外部 Provider 返回的路段（`source: 'external'`）由该服务负责，本包只检查几何和长度是否合理。
 
-这份数据适合用来开发和测试路线规划（数据结构、加载、过滤），在补齐断点和楼层转换之前不适合为
-真实出行提供导航承诺。室外道路“无限制”是项目规则，不代表某条路此刻可以安全通行。`graph.ts` 的 `checkEdge()` 默认会避开关闭、受限和 `unknown` 的连接。
+这份数据适合用来开发和测试路线规划，不适合为真实出行提供导航承诺。“全部开放、双向、入口通向各层、
+断点连通”都是项目规则，不代表实际情况。`graph.ts` 的 `checkEdge()` 仍会避开状态为 `closed`、
+`restricted` 的连接（例如由状态 Provider 提供时）。
 
 ### 底图
 
@@ -389,15 +407,29 @@ and access); see the official maps for the rest.
 
 `src/lib/data/routing/` (entry `umn-campus-map/routing`) is a data layer for personal route
 planning: nodes, edges, access points, vertical connectors and status, with provenance on every
-record, including the outdoor ways. It provides the data, loading and validation helpers and the
-`planRoute` planner; it has no UI.
+record, including the outdoor ways. It provides the data, loading and validation helpers, the
+`planRoute` planner and the Gopher Way-first hybrid planner `planHybridRoute` (see the README).
+
+**Project rules (the maintainer's decision, not official data):**
+
+- No live status is used: every connection is **open** and walkable **both ways**
+  (`status: 'open'`, `direction: 'both'`, with the rule in `statusSource`). Closures drawn on the
+  official web map are kept only as notes (`officialClosureNote`).
+- An entrance leads straight to **every floor** of its building, in and out, with no door or card
+  checks (`requiresCard: false`).
+- The floors of one building are connected; floor-code changes without an official transition
+  feature are walked as connected too.
+- Line ends within 5 m that should meet are joined.
+- A building without an entrance is routed to the building itself: an entrance node
+  (`synthetic: true`) is placed where its footprint is closest to an outdoor way, and the route
+  continues from there along the nearest path.
 
 | File                          | Contents                                                                |
 | ----------------------------- | ----------------------------------------------------------------------- |
-| `nodes.geojson`               | 1,012 nodes: route ends/junctions, elevators, floor-name changes, placeholder transitions, QR wayfinding signs, 472 building entrances |
-| `edges.geojson`               | 1,174 edges: route pieces, elevator links, building links, same-building links, floor transitions, entrance links |
-| `outdoor-network.json`        | outdoor network (OpenStreetMap): 29,444 nodes, 43,482 edges, compact form |
-| `buildings.json`              | 193 routing buildings (88 with Gopher Way nodes): name, site, label point, entrance nodes |
+| `nodes.geojson`               | 1,134 nodes: route ends/junctions, elevators, floor-name changes, transitions, QR wayfinding signs, 593 building entrances (121 of them the building itself) |
+| `edges.geojson`               | 1,450 edges: route pieces, elevator links, building links, same-building links, floor transitions, entrance links |
+| `outdoor-network.json`        | outdoor network (OpenStreetMap): 29,490 nodes, 43,528 edges, compact form |
+| `buildings.json`              | 304 routing buildings (88 with Gopher Way nodes): name, site, label point, entrance nodes |
 | `access-points.geojson`       | 626 points: accessible exterior entrances, interior building-to-building connections, Gopher Way level connections |
 | `vertical-connectors.geojson` | 401 connectors: elevators, floor-name changes, stairs (candidate locations) |
 | `segment-attributes.json`     | attributes of the 148 segments (`routes:<OBJECTID>`, `differentLevel:<OBJECTID>`) |
@@ -438,32 +470,36 @@ Every record has `source`, `sourceLayer`, `sourceObjectId` (the original `OBJECT
 | Edge kind             | Count | Confidence | Basis                                                               |
 | --------------------- | ----: | ---------- | ------------------------------------------------------------------- |
 | `gopher-way` piece    |   211 | `official` | the official route line itself                                      |
-| `building-connection` |    44 | `inferred` | two buildings' line ends are **the same digitized vertex**, same floor code |
+| `building-connection` |    46 | `inferred` | two buildings' line ends are **the same digitized vertex** with the same floor code (44), or a gap under 5 m joined by project rule (2) |
 | `floor-transition`    |    60 | `inferred` | floor code changes at a shared vertex, official floor-name-change point within 5 m |
 | `elevator`            |   114 | `inferred` | route point within 3 m of an official elevator point (line cut at the closest point if needed) |
 | `hallway` (same building) | 12 | `inferred` | disconnected parts on the same floor of one building, joined at their closest pair of nodes (straight schematic line) |
-| `floor-transition` (same building) | 6 | `inferred` | parts on different floors of one building, joined through 3 same-building transition nodes |
-| `floor-transition`    |    16 | `unknown`  | floor code changes between buildings with no floor-name-change point, elevator or stairs nearby: 8 placeholder nodes for manual review |
-| `entrance-connection` |   239 | `inferred` | building entrance to the nearest Gopher Way node of the same building (straight schematic line) |
-| `outdoor-connection`  |   472 | `inferred` | building entrance to the nearest outdoor way node within 40 m (straight schematic line) |
-| `outdoor` (`outdoor-network.json`) | 43,482 | `inferred` | OpenStreetMap ways, joined only at shared nodes |
+| `floor-transition` (same building) | 4 | `inferred` | parts on different floors of one building, joined through 2 same-building transition nodes |
+| `floor-transition`    |    16 | `inferred` | floor code changes between buildings with no floor-name-change point, elevator or stairs nearby: 8 transition nodes, walked as connected by project rule |
+| `floor-transition` (gaps) | 4 | `inferred` | gaps under 5 m between different floor codes, joined through 2 transition nodes (project rule) |
+| `entrance-connection` |   390 | `inferred` | building entrance to the nearest route node on **every floor** of its building (straight schematic line, project rule) |
+| `outdoor-connection`  |   593 | `inferred` | building entrance to the nearest outdoor way node within 40 m (200 m for buildings without an entrance; straight schematic line) |
+| `outdoor` (`outdoor-network.json`) | 43,528 | `inferred` | OpenStreetMap ways, joined only at shared nodes |
+
+No connection is `unknown` any more: the 16 placeholder floor transitions are `inferred` by
+project rule and used for planning.
 
 - Lines are joined only where their end coordinates are identical (or an end sits exactly on
-  another line's vertex). Lines that only cross or come close are **not** joined. The 1 gap of
-  5 m or less between disconnected parts are listed in `manifest.needsManualReview`
-  (`connection-candidate`) without edges.
+  another line's vertex). Lines that only cross or come close are **not** joined. Exception
+  (project rule): line ends of the indoor network less than 5 m apart that do not meet are joined
+  (`edge:gap:*`, 4 of them, `manifest.counts.joinedGaps`), through a transition node when the floor
+  codes differ.
 - **Parts of one building count as connected, whatever the floor** (a project rule, not official
   data): the disconnected parts inside each building are joined at their closest pair of route
   nodes, same floor first; across floors through a `same-building` transition node (an estimated
   60 s to change floors), without saying whether by stairs or elevator. These edges carry
-  `sameBuilding: true` and `schematicGeometry: true`. Officially closed segments stay closed: the
-  parts of Morrill Hall (`01-046`) and `02-373` joined only by closed segments are not bridged.
+  `sameBuilding: true` and `schematicGeometry: true`.
 - Nodes are per building and floor; a floor change must go through an elevator, stairs or a
   transition node, and the validator checks this.
 - Different-level lines are never turned into elevators, and floor numbers are never used to
   infer an elevator.
-- The Gopher Way alone falls into 12 disconnected parts; with the outdoor ways only `02-352` is
-  left cut off (see below).
+- The indoor network alone falls into 8 disconnected parts after joining the gaps; with the
+  outdoor ways everything is connected.
 
 **Outdoor ways (OpenStreetMap)**
 
@@ -474,8 +510,8 @@ Every record has `source`, `sourceLayer`, `sourceObjectId` (the original `OBJECT
   the box are cut off.
 - Roads people cannot walk on are left out: `motorway`, `trunk` and their links, plus roads under
   construction, proposed or abandoned (`manifest.outdoorSource.excludedHighway`).
-- The result is 29,444 outdoor nodes and 43,482 outdoor edges (footways 21,511, service roads
-  9,981, residential streets 4,702, steps 331, …), stored compactly in `outdoor-network.json`
+- The result is 29,490 outdoor nodes and 43,528 outdoor edges (footways 21,529, service roads
+  10,000, residential streets 4,704, steps 331, …), stored compactly in `outdoor-network.json`
   (about 2.8 MB, 1 MB gzipped). `parseRouteData()` expands it into ordinary nodes
   (`osm:<OSM node id>`) and edges (`edge:osm:<way id>/<piece>`, `mode: 'outdoor'`).
 - Ways join only at nodes they share in OSM, never because they cross or come close
@@ -493,23 +529,32 @@ Every record has `source`, `sourceLayer`, `sourceObjectId` (the original `OBJECT
   duplicate), on or within 3 m of the footprint of a building with Gopher Way nodes. Each entrance
   becomes an `entrance` node with two straight schematic edges:
   - `outdoor-connection` to the nearest outdoor way node within 40 m, outdoor and `open`;
-  - `entrance-connection` to the nearest Gopher Way node of the same building (any floor,
-    same-building rule), with `unknown` status, door access and direction; `accessible` is
-    `false` for an inaccessible entrance, otherwise `unknown`.
+  - `entrance-connection` to the nearest route node on **every floor** of the building (project
+    rule: an entrance leads to every floor, in and out), `status: 'open'`, `direction: 'both'`,
+    `requiresCard: false`; `accessible` is `false` for an inaccessible entrance, otherwise
+    `unknown`. The entrance's own floor is not in the data: the nearest floor counts as its level
+    (`entranceLevel: true`) and the links to other floors add an estimated floor change inside the
+    building (120 s), so a door is never a shortcut between floors; the planners also never go
+    from inside a building through an entrance straight to another floor.
 - Entrances may now sit on any campus building footprint (within 3 m; a Gopher Way building wins
   when several are near). Only entrances of Gopher Way buildings get an `entrance-connection`.
   Entrance nodes carry `buildingName` and `gopherWay`.
 - Of 1,165 candidate entrances, 472 become entrance nodes (7 have no outdoor way within 40 m and
   are dropped): 239 belong to Gopher Way buildings and link to the indoor route, 233 belong to
   buildings without the Gopher Way and link only to outdoor ways, so the hybrid planner can start
-  or end there. 78 of the 88 buildings with Gopher Way nodes have an entrance; the 10 without are
-  listed in `manifest.needsManualReview` (`building-without-entrance`).
-- `buildings.json` lists the 193 buildings with Gopher Way nodes or entrances: `id`
+  or end there.
+- **Buildings without an entrance** (project rule): an entrance node
+  `entrance:building:<building id>` (`synthetic: true`, named "Building (no mapped entrance)") is
+  placed where the footprint is closest to an outdoor way (within 200 m) and linked to it; for a
+  Gopher Way building it also links to every floor. There are 121, including the 10 Gopher Way
+  buildings that had no entrance, so all 88 Gopher Way buildings can now be reached from outside.
+  The 10 campus buildings outside the map box (such as Jones UROC and the VA hospital) have no
+  outdoor way within 200 m and are left out.
+- `buildings.json` lists the 304 buildings with Gopher Way nodes or entrances: `id`
   (`<site>-<building>` or `name:<label>`), `name`, `site`, `gopherWay`, `labelPoint` (centre of the
   footprint's box, **for display and search only, never a route end**), `entranceNodeIds` and the
   provenance fields. A building endpoint resolves to its route nodes (Gopher Way buildings) or its
   entrances (other buildings), never to its centre.
-- With the outdoor ways, the only Gopher Way part still cut off is St. Paul's `02-352` (5 nodes).
 
 **Access points and vertical connectors**
 
@@ -537,8 +582,9 @@ Every record has `source`, `sourceLayer`, `sourceObjectId` (the original `OBJECT
 - `accessible`: `false` for the 6 segments within 2 m of an official non-ADA connection point,
   `unknown` for the other 142. Overlap with official accessible tunnel/skyway/ramp lines is
   recorded (`structure`) but never makes a whole segment accessible.
-- `requiresCard`, `accessRestriction`, `direction`: no source has them; all `unknown`, and edge
-  `bidirectional` is `unknown` too.
+- `requiresCard`, `accessRestriction`: no source has them; all `unknown` (entrance links are
+  `requiresCard: false` by project rule). `direction` is `both` everywhere by project rule, and edge
+  `bidirectional` is `true`.
 - `environment`: `indoor` (`inferred`) for lines drawn on a building floor plan; `unknown` for the
   9 in parking structures. `structure`: tunnel 10, skyway 2, ramp 1, otherwise `unknown`.
 - Times are project estimates (`estimated: true`): walking 1.2 m/s, stairs 0.6 m/s, elevator a
@@ -546,35 +592,33 @@ Every record has `source`, `sourceLayer`, `sourceObjectId` (the original `OBJECT
 
 **Route status**
 
-- There is no official live status. The only status information is two temporary closure areas
-  drawn on the official web map (Morrill, Magrath), labelled "This segment of the Gopher Way is
-  temporarily closed.", with no start or end time.
-- Segments at least half inside a closure area are `closed` (3: `routes:54`, `routes:58`,
-  `differentLevel:1`); segments only partly inside are `restricted` (`partial-closure`, 3:
-  `routes:23`, `routes:73`, `differentLevel:2`) and listed for review. `updatedAt` is the web map's
-  modified time (2026-09-20).
-- Every other segment, elevator and access point is `unknown`. No indoor record is `open`; only
-  outdoor edges are, by project rule (with `statusSource`), and the validator rejects any other
-  `open`.
-- Status is a snapshot from the fetch, not live; `manifest.staleAfterSeconds` is 7 days.
+- No live status is used (project rule): every segment, link, elevator and access point is
+  `open`, with the rule in `statusSource` / `source`; the validator rejects `open` without a source.
+- The two temporary closure areas drawn on the official web map (Morrill, Magrath, "This segment of
+  the Gopher Way is temporarily closed.") no longer affect routes; they are noted in the segments'
+  `officialClosureNote` and in `note` of `route-status.json`.
+- For real status, a route status provider (`createRemoteRouteStatusProvider` and friends) can
+  override it before planning.
 
 **Fields that must not back safety or accessibility promises**
 
 - every `inferred` or `unknown` connection, every estimated time, `environment` and `structure`;
 - `accessible: 'unknown'` does not mean passable; `accessible: true` only means the official layer
   lists that entrance or elevator as accessible, not the route around it;
-- status `unknown` does not mean open; check the official building pages for hours, door access
-  and U Card requirements.
+- `open` is a project rule, not a statement that a place is open now; check the official building
+  pages for hours, door access and U Card requirements;
+- entrances with `synthetic: true` are not real doors, only the point of the building closest to a
+  way.
 
 Hybrid routes are no safety or accessibility promise either: short outdoor connectors use
 OpenStreetMap ways and straight schematic entrance links, and legs from an external provider
 (`source: 'external'`) are that service's responsibility; this package only checks that their
 geometry and length are plausible.
 
-The data is fit for developing and testing a route planner (structure, loading, filtering). It is
-not fit for real navigation promises until the gaps and floor transitions are reviewed.
-"Unrestricted" outdoor ways are a project rule, not a statement that a way is safe to walk now.
-`checkEdge()` in `graph.ts` avoids closed, restricted and unknown connections by default.
+The data is fit for developing and testing a route planner, not for real navigation promises.
+"Everything open, both ways, entrances to every floor, gaps joined" are project rules, not facts on
+the ground. `checkEdge()` in `graph.ts` still avoids `closed` and `restricted` connections (for
+example when a status provider supplies them).
 
 ### Base map
 

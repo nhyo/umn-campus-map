@@ -1,6 +1,6 @@
 {
 	"version": "1.0.0",
-	"generatedAt": "2026-12-03T08:45:36.646Z",
+	"generatedAt": "2026-12-03T10:06:49.306Z",
 	"sourceRetrievedAt": "2026-12-03T05:43:33.234Z",
 	"sourceUpdatedAt": "2026-12-02T11:30:43.472Z",
 	"sourceName": "University of Minnesota ArcGIS Online (Gopher Way and accessibility map layers)",
@@ -10,7 +10,15 @@
 		"St. Paul campus (site 02)"
 	],
 	"staleAfterSeconds": 604800,
-	"staleNote": "Status (closures) is a snapshot of the official web map at sourceRetrievedAt, not a live feed. Refetch before relying on it.",
+	"staleNote": "No live status is used: every connection is open by project rule. Closures drawn on the official web map are kept only as notes (officialClosureNote).",
+	"projectRules": [
+		"project rule: every connection is open in both directions (no live status is used)",
+		"project rule: an entrance leads to every floor of its building, in and out, with no card or door checks",
+		"project rule: floor-code changes are walked as connected",
+		"project rule: line ends closer than the gap threshold are joined",
+		"project rule: building without a mapped entrance, entered where its footprint is closest to an outdoor way",
+		"project rule: outdoor ways have no restrictions (anyone may walk them)"
+	],
 	"files": {
 		"nodes": "nodes.geojson",
 		"edges": "edges.geojson",
@@ -62,6 +70,7 @@
 		"closureFullFraction": 0.5,
 		"gapCandidateMeters": 5,
 		"entranceOutdoorMeters": 40,
+		"syntheticEntranceOutdoorMeters": 200,
 		"wayfindingAttachMeters": 3,
 		"infoLabelMeters": 10
 	},
@@ -71,6 +80,7 @@
 		"elevatorFixedSeconds": 45,
 		"floorTransitionSeconds": 5,
 		"sameBuildingFloorChangeSeconds": 60,
+		"entranceFloorChangeSeconds": 120,
 		"buildingConnectionSeconds": 0,
 		"note": "project defaults, not official figures"
 	},
@@ -207,29 +217,28 @@
 		}
 	],
 	"counts": {
-		"nodes": 1012,
+		"nodes": 1134,
 		"nodesByType": {
-			"junction": 329,
-			"endpoint": 21,
+			"junction": 328,
+			"endpoint": 22,
 			"elevator": 140,
-			"floor-transition": 47,
+			"floor-transition": 48,
 			"wayfinding": 3,
-			"entrance": 472
+			"entrance": 593
 		},
-		"edges": 1174,
+		"edges": 1450,
 		"edgesByMode": {
 			"gopher-way": 211,
 			"elevator": 114,
-			"building-connection": 44,
-			"floor-transition": 82,
+			"building-connection": 46,
+			"floor-transition": 84,
 			"hallway": 12,
-			"outdoor-connection": 472,
-			"entrance-connection": 239
+			"outdoor-connection": 593,
+			"entrance-connection": 390
 		},
 		"edgesByConfidence": {
 			"official": 211,
-			"inferred": 947,
-			"unknown": 16
+			"inferred": 1239
 		},
 		"segments": 148,
 		"segmentsByAccessible": {
@@ -237,9 +246,7 @@
 			"false": 6
 		},
 		"segmentsByStatus": {
-			"unknown": 142,
-			"restricted": 3,
-			"closed": 3
+			"open": 148
 		},
 		"accessPoints": 626,
 		"accessPointsByType": {
@@ -255,40 +262,43 @@
 		},
 		"verticalConnectorsAttached": 105,
 		"placeholderTransitions": 8,
-		"networkComponents": 2,
-		"connectionCandidates": 1,
-		"sameBuildingLinks": 15,
-		"sameBuildingTransitions": 3,
+		"networkComponents": 1,
+		"connectionCandidates": 4,
+		"joinedGaps": 4,
+		"indoorNetworkComponents": 8,
+		"sameBuildingLinks": 14,
+		"sameBuildingTransitions": 2,
 		"stairClustersAwayFromRoutes": 57,
-		"outdoorNodes": 29444,
-		"outdoorEdges": 43482,
+		"outdoorNodes": 29490,
+		"outdoorEdges": 43528,
 		"outdoorEdgesByHighway": {
-			"residential": 4702,
+			"residential": 4704,
 			"secondary": 1397,
 			"unclassified": 1160,
-			"service": 9981,
+			"service": 10000,
 			"tertiary": 1938,
 			"tertiary_link": 31,
-			"pedestrian": 456,
+			"pedestrian": 457,
 			"primary": 284,
 			"living_street": 37,
 			"secondary_link": 25,
 			"primary_link": 63,
-			"footway": 21511,
-			"cycleway": 1210,
+			"footway": 21529,
+			"cycleway": 1213,
 			"steps": 331,
-			"path": 303,
+			"path": 305,
 			"emergency_bay": 4,
-			"track": 36,
+			"track": 37,
 			"elevator": 13
 		},
 		"entranceCandidates": 1165,
 		"entrancesLinked": 239,
-		"entrancesWithoutOutdoorWay": 7,
+		"entrancesWithoutOutdoorWay": 17,
 		"entrancesOutdoorOnly": 233,
-		"routingBuildings": 193,
+		"entrancesSynthetic": 121,
+		"routingBuildings": 304,
 		"gopherWayBuildings": 88,
-		"gopherWayBuildingsWithEntrance": 78
+		"gopherWayBuildingsWithEntrance": 88
 	},
 	"needsManualReview": [
 		{
@@ -306,7 +316,7 @@
 				"01-152",
 				"01-163"
 			],
-			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+			"reason": "floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data"
 		},
 		{
 			"kind": "floor-transition",
@@ -323,7 +333,7 @@
 				"01-053",
 				"01-046"
 			],
-			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+			"reason": "floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data"
 		},
 		{
 			"kind": "floor-transition",
@@ -340,7 +350,7 @@
 				"01-145",
 				"01-164"
 			],
-			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+			"reason": "floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data"
 		},
 		{
 			"kind": "floor-transition",
@@ -357,7 +367,7 @@
 				"02-322",
 				"02-376"
 			],
-			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+			"reason": "floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data"
 		},
 		{
 			"kind": "floor-transition",
@@ -374,7 +384,7 @@
 				"02-387",
 				"02-393"
 			],
-			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+			"reason": "floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data"
 		},
 		{
 			"kind": "floor-transition",
@@ -391,7 +401,7 @@
 				"01-144",
 				"name:University of Minnesota Medical Ctr - Fairview"
 			],
-			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+			"reason": "floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data"
 		},
 		{
 			"kind": "floor-transition",
@@ -408,7 +418,7 @@
 				"01-069",
 				"01-143"
 			],
-			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+			"reason": "floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data"
 		},
 		{
 			"kind": "floor-transition",
@@ -425,58 +435,7 @@
 				"01-115",
 				"01-069"
 			],
-			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
-		},
-		{
-			"kind": "partial-closure",
-			"segmentId": "routes:23",
-			"coveredFraction": 0.018,
-			"reason": "1.8 % of the segment lies inside the Morrill closure area; which part is closed is not in the data"
-		},
-		{
-			"kind": "partial-closure",
-			"segmentId": "routes:73",
-			"coveredFraction": 0.274,
-			"reason": "27.4 % of the segment lies inside the Magrath closure area; which part is closed is not in the data"
-		},
-		{
-			"kind": "partial-closure",
-			"segmentId": "differentLevel:2",
-			"coveredFraction": 0.116,
-			"reason": "11.6 % of the segment lies inside the Morrill closure area; which part is closed is not in the data"
-		},
-		{
-			"kind": "building-without-entrance",
-			"buildings": [
-				"01-183",
-				"01-212",
-				"02-352",
-				"02-364",
-				"02-365",
-				"02-374",
-				"02-390",
-				"02-410",
-				"name:Graduate Hotel",
-				"name:University of Minnesota Medical Ctr - Fairview"
-			],
-			"reason": "no official or OSM entrance found on these Gopher Way buildings, so their indoor network has no link to outdoor ways"
-		},
-		{
-			"kind": "connection-candidate",
-			"between": [
-				"node:02-352:0B:44.985565,-93.182500",
-				"node:02-410:0B:44.985565,-93.182501"
-			],
-			"floors": [
-				"0B",
-				"0B"
-			],
-			"buildings": [
-				"02-352",
-				"02-410"
-			],
-			"distanceMeters": 0.03,
-			"reason": "line ends of two disconnected parts of the network lie close together but do not share a vertex; not joined"
+			"reason": "floor code changes at a shared line end; walked as connected by project rule, but how people move between the two floors is not in the data"
 		}
 	]
 }

@@ -130,6 +130,12 @@ function legWarnings(edges: RouteEdge[], mode: PlannedLegMode): RouteWarning[] {
 	add('restricted', 'warning', 'Uses partly closed (restricted) segments.', edges.filter((e) => e.status === 'restricted'));
 	add('status-unknown', 'info', 'Open / closed status is unknown.', indoor.filter((e) => e.status === 'unknown'));
 	add(
+		'assumed-open',
+		'info',
+		'Assumed open in both directions (project rule; no live status is used).',
+		indoor.filter((e) => e.status === 'open' && e.statusSource?.startsWith('project rule'))
+	);
+	add(
 		'inferred-connections',
 		'info',
 		'Connections inferred from the data, not stated by an official source.',
@@ -219,6 +225,15 @@ export function buildLegs(
 			instructions: [],
 			warnings: legWarnings(edges, group.mode)
 		};
+		const synthetic = group.steps.flatMap((s) => [s.from, s.to]).some((id) => graph.nodeById.get(id)?.synthetic);
+		if (synthetic) {
+			leg.warnings.push({
+				code: 'synthetic-entrance',
+				severity: 'info',
+				message: 'The building has no mapped entrance: the route uses the point of the building closest to an outdoor way.',
+				edgeIds: edges.filter((e) => [e.from, e.to].some((id) => graph.nodeById.get(id)?.synthetic)).map((e) => e.id)
+			});
+		}
 		leg.instructions = legInstructions(graph, leg, options.namer);
 		return leg;
 	});
