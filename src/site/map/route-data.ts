@@ -1,4 +1,4 @@
-// Project module: loads the routing data once and caches the RouteGraph.
+// Wrapper module: loads the routing data once and caches the RouteGraph.
 //
 // The graph is about 30 000 nodes (most of them the OpenStreetMap outdoor network).
 // Load it once per page session, never per planning request.

@@ -1,12 +1,12 @@
 ---
-title: Project 实际使用清单
+title: 上线检查清单
 description: 上线前逐项核对：数据、端点、规划、结果展示、地图、设备定位和个人数据七类检查项，以及完整的集成流程图。
 sources:
   - src/lib/routing.ts
   - src/lib/CampusMap.svelte
 ---
 
-# Project 实际使用清单
+# 上线检查清单
 
 ## 集成流程 {#flow}
 
@@ -63,14 +63,14 @@ flowchart TD
 - [ ] `requireAccessible` 的界面说明了 `unknown` 默认会被使用；提供“只用已确认无障碍的路段”（`allowUnknownAccessibility: false`）选项。
 - [ ] `no-route` 时显示 `reasons`；“放宽后有路线”的建议做成按钮，不自动放宽无障碍要求。
 - [ ] 开发环境对每条路线运行 `validatePlannedRoute`，参数与规划时一致。
-- [ ] 外部 Provider 只指向 project 后端；API Key 不在前端代码中；`fetcher` 设置了超时。
+- [ ] 外部 Provider 只指向你自己的后端；API Key 不在前端代码中；`fetcher` 设置了超时。
 
 ## 4. 结果展示 {#results}
 
 - [ ] 显示 `routeStrategy`，`full-external-fallback` 和 `outdoor-only` 有醒目提示。
 - [ ] 时间显示为“约 N 分钟”，并说明是估算值。
 - [ ] 显示 Gopher Way 比例、室外总长和最长室外段。
-- [ ] 每个路线段有类型颜色（`ROUTE_MODE_COLORS`）、长度和说明；中文说明由 project 生成。
+- [ ] 每个路线段有类型颜色（`ROUTE_MODE_COLORS`）、长度和说明；中文说明由应用生成。
 - [ ] 显示电梯、楼梯、楼层名称变化、进出建筑等转换。
 - [ ] 显示全部警告（至少 `unknown-accessibility`、`card-access-unknown`、`assumed-open`、`no-gopher-way`、`stale-status`），不因 `severity: 'info'` 隐藏。
 - [ ] 任何 `unknown` 都显示为“未知”，不显示为“是”或“否”。

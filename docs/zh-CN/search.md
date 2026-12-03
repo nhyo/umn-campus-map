@@ -41,7 +41,7 @@ console.log(results[0]);
 | 参数 | 类型 | 说明 |
 |---|---|---|
 | `index` | `CampusMapIndex \| null` | `CampusMap` 的 `onIndexReady` 给出的索引（88 栋 Gopher Way 建筑，带建筑代码）。可以传 `null`。 |
-| `options.graph` | `RouteGraph` | 加入 `buildings.json` 的全部 304 栋建筑。**project 应总是传入**，否则只能搜到 Gopher Way 建筑。 |
+| `options.graph` | `RouteGraph` | 加入 `buildings.json` 的全部 304 栋建筑。**应总是传入**，否则只能搜到 Gopher Way 建筑。 |
 | `options.aliases` | `Record<string, string[]>` | 建筑 ID → 别名（缩写、旧名、中文名）。只对已有的建筑 ID 生效。 |
 | `options.providerId` | `string` | 默认 `'local'`。 |
 
@@ -53,11 +53,11 @@ console.log(results[0]);
 4. `limit` 默认 8；`campus` 只保留该 site（例如 `'01'`、`'02'`）的建筑。
 
 > [!NOTE]
-> 中文查询（例如“凯勒楼”）只能通过 `aliases` 命中：规范化会把非 ASCII 字母数字替换成空格，所以中文别名会变成空字符串而**无法匹配**。需要中文搜索时，project 应在调用前把中文名映射成建筑 ID 或英文名，或者自己实现一个 `BuildingSearchProvider`。
+> 中文查询（例如“凯勒楼”）只能通过 `aliases` 命中：规范化会把非 ASCII 字母数字替换成空格，所以中文别名会变成空字符串而**无法匹配**。需要中文搜索时，应在调用前把中文名映射成建筑 ID 或英文名，或者自己实现一个 `BuildingSearchProvider`。
 
 ## createRemoteBuildingSearchProvider {#remote}
 
-接入任何搜索服务（校园 API、Mapbox、Google Places……）。地图库只负责调用和整理结果；**URL、Key 和请求格式都由 project 提供**。
+接入任何搜索服务（校园 API、Mapbox、Google Places……）。地图库只负责调用和整理结果；**URL、Key 和请求格式都由调用方提供**。
 
 ```ts
 import { createRemoteBuildingSearchProvider, type BuildingSearchResult } from 'umn-campus-map/routing';
@@ -70,7 +70,7 @@ interface CampusSearchHit {
 
 const remoteSearch = createRemoteBuildingSearchProvider({
 	providerId: 'campus-search',
-	endpoint: '/api/building-search', // project 自己的后端，Key 留在服务端
+	endpoint: '/api/building-search', // 你自己的后端，Key 留在服务端
 	requestMapper: (request, endpoint) => ({
 		url: `${endpoint}?q=${encodeURIComponent(request.query)}&limit=${request.limit ?? 8}`
 	}),
@@ -135,7 +135,7 @@ void endpoint;
 | `label` | `result.label ?? result.name` |
 
 > [!IMPORTANT]
-> 结果中的 `lat` / `lng` 是**建筑标注点**（包围盒中心），只能用来在地图上标出位置。`searchResultToEndpoint` 不会把它们放进端点；project 也不应该自己用 `{ lat, lng }` 作为建筑的起终点，否则路线会从最近的室外道路开始，而不是从建筑的入口或 Gopher Way 节点开始。
+> 结果中的 `lat` / `lng` 是**建筑标注点**（包围盒中心），只能用来在地图上标出位置。`searchResultToEndpoint` 不会把它们放进端点；调用方也不应该自己用 `{ lat, lng }` 作为建筑的起终点，否则路线会从最近的室外道路开始，而不是从建筑的入口或 Gopher Way 节点开始。
 
 > [!NOTE]
 > README 写的是 `searchResultToEndpoint` 返回 `{ buildingId, floor?, accessPointId? }`。实际实现还会带上 `nodeId` 和 `label`，并且在有 `accessPointId` 时把 `buildingId` 设为 `undefined`（因为端点按 `nodeId → accessPointId → buildingId` 的顺序解析）。

@@ -100,7 +100,7 @@ console.log(indoor.floor, indoor.floorSource, indoor.confidence); // '02' 'devic
 
 `findNearestRouteNode(graph, position, { maxDistanceMeters? })` 返回最近的有边节点，或 `null`。有 `position.floor` / `buildingId` 时，室内节点只考虑该楼层 / 建筑，室外节点和入口始终参与。默认**没有距离上限**，请传 `maxDistanceMeters`。
 
-## 节流和重新规划（project 负责） {#throttle}
+## 节流和重新规划（由调用方负责） {#throttle}
 
 地图库只判断“是否应该重新规划”，不决定何时重新规划。本站 `src/site/map/location-tracker.ts` 的规则：
 

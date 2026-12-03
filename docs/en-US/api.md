@@ -10,7 +10,7 @@ sources:
 
 # API reference
 
-This page lists every public runtime export of `umn-campus-map@0.8.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether the project should wrap it, and errors or warnings.
+This page lists every public runtime export of `umn-campus-map@0.8.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
 
 ## Index {#index}
 
@@ -956,7 +956,7 @@ console.log((await createLocalRouteStatusProvider(graph).getStatuses()).length);
 ```ts
 import { createRemoteRouteStatusProvider, type RouteStatus } from 'umn-campus-map/routing';
 
-const remote = createRemoteRouteStatusProvider({ providerId: 'project-status-api', endpoint: '/api/route-status', responseMapper: (json) => json as RouteStatus[] });
+const remote = createRemoteRouteStatusProvider({ providerId: 'status-api', endpoint: '/api/route-status', responseMapper: (json) => json as RouteStatus[] });
 console.log(remote.id);
 ```
 

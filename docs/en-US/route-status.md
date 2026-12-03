@@ -11,7 +11,7 @@ sources:
 ## The bundled statuses are not live {#snapshot}
 
 > [!WARNING]
-> The 0.8.0 `route-status.json` has 1,175 statuses, **all `open`**, all from the project rule `project rule: every connection is open in both directions (no live status is used)`. UMN publishes no live open / closed data for the Gopher Way. So every route has an `assumed-open` warning, and a project must not present a route as "confirmed open".
+> The 0.8.0 `route-status.json` has 1,175 statuses, **all `open`**, all from the data rule `project rule: every connection is open in both directions (no live status is used)`. UMN publishes no live open / closed data for the Gopher Way. So every route has an `assumed-open` warning, and an interface must not present a route as "confirmed open".
 
 One status record:
 
@@ -45,7 +45,7 @@ console.log(getRouteStatusFreshness(graph, new Date('2027-01-01T00:00:00Z')).sta
 - `getRouteStatusFreshness(graph, now = new Date())`: `updatedAt` is the latest of `manifest.sourceRetrievedAt` (or `generatedAt`) and every status's `updatedAt`; `stale` only compares **the manifest's retrieval time** with `staleAfterSeconds` (604,800 seconds = 7 days in 0.8.0).
 
 > [!NOTE]
-> `stale` ignores the `updatedAt` of remote statuses. Even after fresh remote statuses are applied, `stale` stays `true` once the bundled data is older than 7 days, and `planHybridRoute` still adds a `stale-status` (`info`) warning. A project with reliable live statuses can decide from its own refresh time whether to show that warning.
+> `stale` ignores the `updatedAt` of remote statuses. Even after fresh remote statuses are applied, `stale` stays `true` once the bundled data is older than 7 days, and `planHybridRoute` still adds a `stale-status` (`info`) warning. With reliable live statuses, you can decide from your own refresh time whether to show that warning.
 
 ## Applying statuses {#apply}
 
@@ -100,15 +100,15 @@ import {
 
 const graph = await loadRouteGraph();
 const remote = createRemoteRouteStatusProvider({
-	providerId: 'project-status-api',
-	endpoint: '/api/route-status', // the project's own backend
+	providerId: 'status-api',
+	endpoint: '/api/route-status', // your own backend
 	requestMapper: (request, endpoint) => ({
 		url: request.buildingId ? `${endpoint}?building=${encodeURIComponent(request.buildingId)}` : endpoint
 	}),
 	responseMapper: (json) => json as RouteStatus[]
 });
 const status = createFallbackRouteStatusProvider([remote, createLocalRouteStatusProvider(graph)]);
-console.log(status.id); // 'project-status-api>local-snapshot'
+console.log(status.id); // 'status-api>local-snapshot'
 ```
 
 | Factory | Behaviour |
@@ -135,7 +135,7 @@ Suits apps that plan rarely and have a fast status API.
 
 ### Option B: refresh on a schedule (recommended) {#scheduled}
 
-The project fetches and applies statuses at its own pace (every 5 minutes, say, or when the page becomes visible again) and passes the graph with statuses applied when planning. This is a simplified version of this site's `src/site/map/route-status.ts`:
+The app fetches and applies statuses at its own pace (every 5 minutes, say, or when the page becomes visible again) and passes the graph with statuses applied when planning. This is a simplified version of this site's `src/site/map/route-status.ts`:
 
 ```ts
 import {

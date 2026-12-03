@@ -8,7 +8,7 @@ sources:
 
 # 路线图和底层规划
 
-project 的路线功能应使用 [`planHybridRoute`](hybrid-routing)。本页的函数是它下面的一层：适合做数据检查、调试工具、可达性分析，或者实现地图库没有提供的功能。
+路线功能应使用 [`planHybridRoute`](hybrid-routing)。本页的函数是它下面的一层：适合做数据检查、调试工具、可达性分析，或者实现地图库没有提供的功能。
 
 ## RouteGraph {#route-graph}
 
@@ -56,7 +56,7 @@ if (edge) {
 | 字段 | 默认 | 含义 |
 |---|---|---|
 | `accessibleOnly` | `false` | 只用无障碍的边：排除楼梯和 `accessible: false` |
-| `allowUnknownAccessibility` | `true` | 配合 `accessibleOnly`：`unknown` 也算无障碍（**项目规则**） |
+| `allowUnknownAccessibility` | `true` | 配合 `accessibleOnly`：`unknown` 也算无障碍（**数据规则**） |
 | `allowInferredConnections` | `true` | 允许 `inferred` 连接（室外边不受此限制） |
 | `allowUnknownConnections` | `false` | 允许 `unknown` 占位连接 |
 | `allowRestricted` | `false` | 允许 `restricted` 边 |
@@ -100,7 +100,7 @@ console.log(hit?.node.id, hit?.distanceMeters);
 
 ## isOutdoorEdge {#is-outdoor-edge}
 
-`isOutdoorEdge(edge)` 在 `edge.mode` 为 `outdoor` 或 `outdoor-connection` 时返回 `true`。项目规则：室外 OpenStreetMap 道路没有通行限制，`allowInferredConnections` 对它们不生效。
+`isOutdoorEdge(edge)` 在 `edge.mode` 为 `outdoor` 或 `outdoor-connection` 时返回 `true`。数据规则：室外 OpenStreetMap 道路没有通行限制，`allowInferredConnections` 对它们不生效。
 
 ## planRoute {#plan-route}
 
@@ -140,7 +140,7 @@ if (result.found) {
 例如 Keller Hall（`01-165`）→ Williamson Hall（`01-152`）：`planHybridRoute` 返回 434 m 的 `gopher-way-only` 路线；`planRoute` 返回一条 449 m、经入口走室外的路线。
 
 > [!IMPORTANT]
-> 常见的错误类别 `origin-not-found`、`destination-not-found`、`no-path` 在地图库里**只**出现在 `planRoute` 的 `RouteNotFound.reason` 中。`planHybridRoute` 使用的是 `status`（`invalid-input` / `no-route` / `provider-error`）和 `error.code`。本站在 project 层把两者统一，见 [错误、警告和限制](errors#categories)。
+> 常见的错误类别 `origin-not-found`、`destination-not-found`、`no-path` 在地图库里**只**出现在 `planRoute` 的 `RouteNotFound.reason` 中。`planHybridRoute` 使用的是 `status`（`invalid-input` / `no-route` / `provider-error`）和 `error.code`。本站在应用层把两者统一，见 [错误、警告和限制](errors#categories)。
 
 ## 什么时候用底层函数 {#when}
 

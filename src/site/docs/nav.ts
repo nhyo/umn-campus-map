@@ -10,7 +10,7 @@ export const NAV_GROUPS: { id: string; title: Record<Lang, string>; slugs: strin
 	{
 		id: 'start',
 		title: { 'zh-CN': '开始', 'en-US': 'Start' },
-		slugs: ['', 'getting-started', 'architecture']
+		slugs: ['', 'getting-started', 'core-api', 'architecture']
 	},
 	{
 		id: 'data',

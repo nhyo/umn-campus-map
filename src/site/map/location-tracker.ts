@@ -1,4 +1,4 @@
-// Project module: device position → route match → (maybe) reroute.
+// Wrapper module: device position → route match → (maybe) reroute.
 //
 // GPS jitters, and indoors it is often tens of metres off and says nothing about the
 // floor. The tracker therefore throttles fixes, ignores tiny moves, and asks for a

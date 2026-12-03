@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: How a project integrates umn-campus-map 0.8.0 — Gopher Way-first campus walking routes, the data, the API, the limits and the smallest working setup.
+description: Technical documentation for umn-campus-map 0.8.0 — Gopher Way-first campus walking routes, the data, the API, the limits and the smallest working setup.
 sources:
   - README.md
   - DATA_SOURCES.md
@@ -9,10 +9,10 @@ sources:
 
 # UMN-Campus-Map-Project-Integration-Technical-Documentation
 
-This is the integration guide for projects that use [umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.8.0**. It explains which data a project loads, which functions it calls, how it handles what they return, and which jobs stay with the project. Every API, field and default here was checked against the `v0.8.0` source and the bundled data. Where the README says something different, the page concerned points it out.
+[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.8.0** is a campus map data and walking route library. It bundles buildings, the Gopher Way and an outdoor walking network for UMN Twin Cities, and provides search, route planning, position matching and a map component. These docs explain which data to load, which functions to call, how to handle what they return, and which jobs stay with the app that uses it. Every API, field and default here was checked against the `v0.8.0` source and the bundled data. Where the README says something different, the page concerned points it out.
 
 > [!WARNING]
-> Routes planned by umn-campus-map are **not official routes**, **not an accessibility guarantee**, **not a safety guarantee**, and **not a live door, access or construction system**. Times are estimates made by the project. `unknown` does not mean passable. Your interface must show every route's `warnings`; see [Errors, warnings and limits](errors).
+> Routes planned by umn-campus-map are **not official routes**, **not an accessibility guarantee**, **not a safety guarantee**, and **not a live door, access or construction system**. Times are estimates. `unknown` does not mean passable. Your interface must show every route's `warnings`; see [Errors, warnings and limits](errors).
 
 ## Scope {#scope}
 
@@ -24,15 +24,16 @@ This is the integration guide for projects that use [umn-campus-map](https://git
 | Gopher Way first; the nearest access point plus a short walk outside; a full outdoor route only when explicitly allowed | Live closures, construction, door access and opening hours |
 | Accessible routes, avoiding stairs, avoiding elevators, preferring indoors, a cap on outdoor walking | Accessibility certification; weather and traffic |
 | Matching the device position to the route, off-route detection, rerouting | Background navigation, spoken directions |
-| The contracts for favourites, history, preferences and live status providers | Accounts and server-side storage (the project builds these) |
+| The contracts for favourites, history, preferences and live status providers | Accounts and server-side storage (the app builds these) |
 
 ## How to read these docs {#how-to-read}
 
 1. Start with [Getting started](getting-started): installing, the import entry points and a first route.
-2. Then read [Project architecture](architecture): what the project does, what the library does, and the suggested `src/lib/map/*` modules.
-3. While building pages, use [Gopher Way-first hybrid routing](hybrid-routing), [Route results on the map](route-results) and [CampusMap integration](campus-map).
-4. Before release, go through [Errors, warnings and limits](errors), [Testing strategy](testing) and the [Project integration checklist](checklist).
-5. To see it working first, open the [interactive route demo](demo). It uses only the bundled data and needs no API key.
+2. Then read [Core interfaces](core-api): the input and output of the six most used interfaces, and a wrapper file you can copy as it is.
+3. For a full interface, read [Integration architecture](architecture): what the app does, what the library does, and a suggested split into modules.
+4. While building pages, use [Gopher Way-first hybrid routing](hybrid-routing), [Route results on the map](route-results) and [CampusMap integration](campus-map).
+5. Before release, go through [Errors, warnings and limits](errors), [Testing strategy](testing) and the [Release checklist](checklist).
+6. To see it working first, open the [interactive route demo](demo). It uses only the bundled data and needs no API key.
 
 ## 中文 / English switch {#language}
 
@@ -46,7 +47,7 @@ This is the integration guide for projects that use [umn-campus-map](https://git
 
 ```mermaid
 flowchart LR
-  subgraph P[project]
+  subgraph P[Your app]
     UI[Pages and components] --> M[src/lib/map/*]
   end
   subgraph L[umn-campus-map 0.8.0]
@@ -57,12 +58,12 @@ flowchart LR
   M --> R
   UI --> C
   C --> G
-  M -. optional .-> S[project's backend proxy] -. API Key .-> X[External routing / search / status services]
+  M -. optional .-> S[Your backend proxy] -. API Key .-> X[External routing / search / status services]
 ```
 
 ## The smallest integration {#minimal-integration}
 
-With the bundled data only and no outside services, this is all the code a project needs. [Getting started](getting-started) and the [end-to-end examples](examples) explain it in full.
+With the bundled data only and no outside services, this is all the code you need. The input and output of each interface are in [Core interfaces](core-api); full examples are in [End-to-end examples](examples).
 
 ```ts
 import { getRouteInstructions, loadRouteGraph, planHybridRoute, type RouteGraph } from 'umn-campus-map/routing';

@@ -154,7 +154,7 @@ if (first.status === 'no-route') {
 }
 ```
 
-## 8. 远程室外 Provider + 本地后备（需要 project 后端） {#remote-provider}
+## 8. 远程室外 Provider + 本地后备（需要自己的后端） {#remote-provider}
 
 ```ts
 import { createRemoteOutdoorRoutingProvider, planHybridRoute, type RemoteOutdoorRoute } from 'umn-campus-map/routing';
@@ -163,7 +163,7 @@ import { getRouteGraph } from '#site/map/route-data.js';
 const graph = await getRouteGraph();
 const remote = createRemoteOutdoorRoutingProvider({
 	providerId: 'campus-routing-api',
-	endpoint: '/api/walking-route', // project 后端；外部服务的 Key 只保存在后端
+	endpoint: '/api/walking-route', // 你自己的后端；外部服务的 Key 只保存在后端
 	requestMapper: (request, endpoint) => ({
 		url: endpoint,
 		init: { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) }
@@ -182,7 +182,7 @@ const route = await planHybridRoute({
 console.log(route.providerIds, route.warnings.filter((w) => w.code === 'provider-error').map((w) => w.message));
 ```
 
-## 9. 定时刷新实时状态（需要 project 状态接口） {#status-refresh}
+## 9. 定时刷新实时状态（需要自己的状态接口） {#status-refresh}
 
 ```ts
 import { planHybridRoute } from 'umn-campus-map/routing';

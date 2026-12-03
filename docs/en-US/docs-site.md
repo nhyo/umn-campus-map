@@ -27,8 +27,8 @@ umn-campus-map/
     site/AboutPanel.svelte     map home page, About panel (with the docs links)
     site/docs/                 docs shell: i18n, navigation, Markdown rendering, search, components, styles
     site/docs/content.server.ts reads Markdown at build time; navigation, search index, version info
-    site/map/                  project module examples (route-data, route-planner, …)
-    site/components/           project component examples and the route demo
+    site/map/                  wrapper module examples (route-data, route-planner, …)
+    site/components/           UI component examples and the route demo
 ```
 
 All docs code lives in `src/site/` and `src/routes/docs/`. `svelte-package` only packages `src/lib/`, so the npm package is unaffected. The Markdown, `marked`, `highlight.js` and `mermaid` are `devDependencies` only.
@@ -99,11 +99,11 @@ Docs pages are prerendered static HTML; the search indexes are the prerendered `
 
 ## Import paths {#imports}
 
-Examples in the docs import the way a project does (`umn-campus-map/routing`), because projects use the library through its npm package. The docs code inside this repository follows the repository's own convention of subpath imports from `imports` in `package.json`:
+Examples in the docs import the way an app does (`umn-campus-map/routing`), because apps use the library through its npm package. The docs code inside this repository follows the repository's own convention of subpath imports from `imports` in `package.json`:
 
 | Written as | Points to |
 |---|---|
 | `#lib`, `#lib/routing.js` | `src/lib/` (library source) |
 | `#site/map/route-data.js` and so on | `src/site/` (website and docs code) |
 
-When copying `src/site/map/*.ts` into a project, change `#lib/routing.js` to `umn-campus-map/routing`, `#lib` to `umn-campus-map`, and `#site/` to the project's own path (`$lib/` in Kit 2).
+When copying `src/site/map/*.ts` into your app, change `#lib/routing.js` to `umn-campus-map/routing`, `#lib` to `umn-campus-map`, and `#site/` to your own path (`$lib/` in Kit 2).

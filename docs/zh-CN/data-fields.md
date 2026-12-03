@@ -29,8 +29,8 @@ sources:
 |---|---|---|---|---|
 | `mode` | E S | 边：`gopher-way` `hallway` `stairs` `elevator` `outdoor` `outdoor-connection` `entrance-connection` `building-connection` `floor-transition` | 边的种类（规划图层面） | 结果中用 `PlannedRouteLeg.mode`（显示层面，见 [路线结果](route-results#leg-modes)） |
 | `lengthMeters` | E S | `number` | 几何长度（米） | 汇总后显示 |
-| `estimatedSeconds` | E V S | `number`（可缺省） | **项目估算**时间 | 总是显示为“约 … 分钟” |
-| `bidirectional` | E | `boolean \| 'unknown'` | 是否双向 | 0.8.0 全部 `true`（项目规则） |
+| `estimatedSeconds` | E V S | `number`（可缺省） | **估算**时间 | 总是显示为“约 … 分钟” |
+| `bidirectional` | E | `boolean \| 'unknown'` | 是否双向 | 0.8.0 全部 `true`（数据规则） |
 | `direction` | E S | `'both' \| 'forward' \| 'backward' \| 'unknown'` | 可走方向；`unknown` 的边两个方向都会出现在邻接表中 | `unknown` → 警告 `direction-unknown` |
 | `connectionConfidence` | E A | `'official' \| 'inferred' \| 'unknown'` | 连接如何确定 | `inferred` → `inferred-connections`；`unknown` → `unknown-connections` |
 | `connectionMethod` | E | `string` | 推导方法的说明，如 “route point within 3 m of an official elevator point” | 调试 / 详情面板 |
@@ -38,7 +38,7 @@ sources:
 | `transition` | E | `{ type, viaNodeId, requiresVerticalMovement? }` | 经由的转换节点 | 结果中变成 `RouteTransition` |
 | `schematicGeometry` | E | `boolean` | 几何只是两点直线 | 警告 `schematic-geometry`；地图上可画虚线 |
 | `sameBuilding` | E | `boolean` | 由“同楼互通”规则添加 | 警告 `same-building-assumption` |
-| `synthetic` | N | `boolean` | 没有标注入口，按项目规则取建筑离道路最近的点 | 警告 `synthetic-entrance`；说明“推定入口” |
+| `synthetic` | N | `boolean` | 没有标注入口，按数据规则取建筑离道路最近的点 | 警告 `synthetic-entrance`；说明“推定入口” |
 | `gopherWay` | N B | `boolean` | 入口所在建筑有 Gopher Way 且已连入；建筑有 Gopher Way 节点 | 搜索结果中标出“Gopher Way 建筑” |
 | `accessPointId` | N R | `string` | 入口节点对应的 access-points 记录 | 端点可用 `{ accessPointId }` |
 | `connectedNodeId` | A | `string` | 阈值内最近的路线节点（推断） | `resolveRouteEndpoint` 在没有 `graphNodeId` 时用它 |
@@ -53,7 +53,7 @@ sources:
 | 字段 | 出现在 | 类型 / 取值 | 含义 | UI 处理 |
 |---|---|---|---|---|
 | `accessible` | N E A V S | `true \| false \| 'unknown'` | 无障碍 | `unknown` **不能**显示为无障碍 → `unknown-accessibility` |
-| `requiresCard` | N E A V S T | `true \| false \| 'unknown'` | 是否需要 U Card / 门禁 | `unknown` **不能**显示为不需要 → `card-access-unknown`；入口的 `false` 是项目规则 |
+| `requiresCard` | N E A V S T | `true \| false \| 'unknown'` | 是否需要 U Card / 门禁 | `unknown` **不能**显示为不需要 → `card-access-unknown`；入口的 `false` 来自数据规则 |
 | `environment` | E S | `'indoor' \| 'outdoor' \| 'mixed' \| 'unknown'` | 室内 / 室外 | 偏好室内时用于成本 |
 | `status` | N E V S T | `'open' \| 'closed' \| 'restricted' \| 'unknown'` | 开放状态 | `unknown` 不能显示为开放；`open` 且 `statusSource` 以 `project rule` 开头 → “假定开放” |
 | `statusSource` | E S | `string` | 状态不来自 route-status.json 时的原因 | 判断“假定开放”；`applyRouteStatuses` 后为 `route status provider` |
@@ -82,7 +82,7 @@ sources:
 
 | 字段 | 所在类型 | 含义 |
 |---|---|---|
-| `providerId` | `PlannedRouteLeg`、`BuildingSearchResult`、`RouteWarning` | 产生该结果的 Provider：`local-gopher-way`、`local-osm`、`local`、`local-snapshot` 或 project 设置的 ID |
+| `providerId` | `PlannedRouteLeg`、`BuildingSearchResult`、`RouteWarning` | 产生该结果的 Provider：`local-gopher-way`、`local-osm`、`local`、`local-snapshot` 或调用方设置的 ID |
 | `source` | `PlannedRouteLeg` | `'local' \| 'external'` |
 | `matchType`、`score`、`label` | `BuildingSearchResult` | 搜索匹配类型、0–1 分数、显示名称 |
 | `routeStrategy` | `PlannedRoute` | 见 [混合路线](hybrid-routing#strategies) |

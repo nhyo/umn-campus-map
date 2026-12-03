@@ -7,7 +7,7 @@ sources:
 
 # Saved routes and personal data
 
-The library **stores nothing**. Favourites, history and preferences are the project's features. This page describes the recommended data structures; this site's `src/site/map/route-storage.ts` is an implementation on `localStorage`, whose storage backend can be swapped for the project's database API.
+The library **stores nothing**. Favourites, history and preferences are implemented by the app. This page describes the recommended data structures; this site's `src/site/map/route-storage.ts` is an implementation on `localStorage`, whose storage backend can be swapped for your own database API.
 
 ## Store requests, not results {#store-requests}
 
@@ -90,7 +90,7 @@ export async function openSavedRoute(graph: RouteGraph, saved: SavedRoute) {
 | Option | Good for | Watch out for |
 |---|---|---|
 | `localStorage` | Signed-out users, one device | Writes fail in private mode or when the quota is full, so ignore errors; nothing syncs across devices |
-| The project's backend database | Signed-in users, syncing devices | Keep data separate per user ID; the API needs authentication |
+| Your own backend database | Signed-in users, syncing devices | Keep data separate per user ID; the API needs authentication |
 | Both | Store locally first, merge into the server after sign-in | Deduplicate by `id` when merging |
 
 This site's implementation reads and writes through `StorageBackend { read(key), write(key, value) }`, defaults to `localStorage` (key `umn-route-store`), and ignores read and write errors. For a database, implement the same interface or make `createRouteStorage` asynchronous.
@@ -100,13 +100,13 @@ This site's implementation reads and writes through `StorageBackend { read(key),
 - History and favourite places can reveal a user's class schedule and home. Offer a "clear history" button and keep only the latest 20 entries by default.
 - Do not store continuous device positions. The current position used for rerouting is used for that one request only.
 - If history is uploaded to a server, say in the privacy notice what it is used for and how long it is kept.
-- A remote search provider sends search terms to the project's backend (and on to a third party); do not keep queries tied to a user's identity in backend logs.
+- A remote search provider sends search terms to your backend (and on to a third party); do not keep queries tied to a user's identity in backend logs.
 
 ## Ideas for extensions {#extensions}
 
 | Feature | How |
 |---|---|
 | "Start from my location" | Use a `DevicePosition` as the origin; see [Device location](device-navigation#reroute) |
-| Reminders for the route to class | The project builds `SavedRoute`s from the schedule and plans again when reminding |
+| Reminders for the route to class | The app builds `SavedRoute`s from the schedule and plans again when reminding |
 | Sharing a route | Put only building IDs and preferences in the shared URL (such as `?from=01-050&to=01-068&maxOutdoor=350`), never a position; plan again when it is opened |
 | Accessibility profile | Store the default preferences `{ requireAccessible: true, avoidStairs: true }` and show them prominently on the route page |

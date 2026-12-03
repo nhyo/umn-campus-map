@@ -23,7 +23,7 @@ export type { CampusMapIndex, CampusMapProps };
 ```
 
 - Leaflet 在 `onMount` 中动态导入，所以组件可以出现在 SSR 页面中；地图本身只在浏览器渲染。
-- 组件导入了 `leaflet/dist/leaflet.css`，project 不需要再导入。
+- 组件导入了 `leaflet/dist/leaflet.css`，使用方不需要再导入。
 - 父元素需要有高度：`variant="fill"` 时填满父元素；默认 `card` 是从 30rem 起的圆角卡片。
 
 ## Props {#props}

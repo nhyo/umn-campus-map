@@ -108,7 +108,7 @@
 <section class="block" aria-labelledby="docs-title">
 	<h2 id="docs-title">Technical documentation</h2>
 	<p class="small">
-		How to use umn-campus-map in a project: data, routing API, Gopher Way-first planning,
+		How to use umn-campus-map in an app: data, routing API, Gopher Way-first planning,
 		providers, device navigation, CampusMap props, errors and an interactive route demo.
 	</p>
 	<ul class="links">

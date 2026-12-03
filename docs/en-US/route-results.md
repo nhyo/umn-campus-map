@@ -20,7 +20,7 @@ sources:
 | `geometry` | `LineString \| MultiLineString` | Geometry of the whole route (in walking direction) |
 | `edgeIds` | `string[]` | Every edge used, in order; parts from an external provider have no edges |
 | `distanceMeters` | `number` | Total length |
-| `estimatedSeconds` | `number` | Time **estimated by the project** |
+| `estimatedSeconds` | `number` | **Estimated** time |
 | `floors` | `string[]` | The `<buildingId>:<floor>` values passed through, in order |
 | `transitions` | `RouteTransition[]` | Entering and leaving buildings, elevators, stairs, floor name changes |
 | `warnings` | `RouteWarning[]` | Warnings for the whole route (deduplicated) |
@@ -63,7 +63,7 @@ The Barn → Centennial Hall (measured with 0.8.0): `distanceMeters` 988, `estim
 | `elevator` | Elevator | `#b45309` | `Elevator` |
 | `floor-transition` | A floor transition (floor name change and the like) | `#b45309` | `Floor change` |
 
-Import `ROUTE_MODE_COLORS` and `ROUTE_MODE_LABELS` from the root entry `umn-campus-map` (not `umn-campus-map/routing`). `CampusMap` draws with the same colours, so a project's legend and lists should use these two constants. The labels are English only; labels in other languages come from the project (`LEG_LABELS` in this site's `route-format.ts`).
+Import `ROUTE_MODE_COLORS` and `ROUTE_MODE_LABELS` from the root entry `umn-campus-map` (not `umn-campus-map/routing`). `CampusMap` draws with the same colours, so legends and lists should use these two constants. The labels are English only; labels in other languages come from the app (`LEG_LABELS` in this site's `route-format.ts`).
 
 ## Transitions: RouteTransition {#transitions}
 
@@ -98,9 +98,9 @@ Each warning is `{ code, severity: 'info' | 'warning' | 'error', message, edgeId
 
 | `code` | Meaning | Suggested UI text |
 |---|---|---|
-| `estimated-times` | Times are project estimates | "Times are estimates" |
+| `estimated-times` | Times are estimates | "Times are estimates" |
 | `status-unknown` | Some segments have an unknown status | "Whether some segments are open is unknown" |
-| `assumed-open` | Assumed open under the project rules (no live statuses) | "Assumed open; no live opening information" |
+| `assumed-open` | Assumed open under the data rules (no live statuses) | "Assumed open; no live opening information" |
 | `restricted` | Passes a restricted segment | "Some segments are restricted and may be impassable" |
 | `closed` | Passes a closed segment (only with `avoidClosedSegments: false`) | "The route passes a closed segment" |
 | `inferred-connections` | Uses inferred connections | "Some connections are inferred from the data" |
@@ -109,7 +109,7 @@ Each warning is `{ code, severity: 'info' | 'warning' | 'error', message, edgeId
 | `card-access-unknown` | Door / U Card access is unknown | "Some doors may need a U Card" |
 | `same-building-assumption` | Assumes the parts of a building connect | "Assumed connected inside the building; the exact way is not in the data" |
 | `schematic-geometry` | A line is straight between two points, not the actual path | "Straight lines on the map are only schematic" |
-| `outdoor-rule` | Outdoor paths are treated as passable under the project rules | "Outdoor parts ignore weather, construction and traffic" |
+| `outdoor-rule` | Outdoor paths are treated as passable under the data rules | "Outdoor parts ignore weather, construction and traffic" |
 | `outdoor-stairs` | There are steps outdoors | "The outdoor part has steps" |
 | `direction-unknown` | Some edges have an unknown direction | "The direction of travel on some segments is unknown" |
 | `snap-distance` | The distance from a coordinate endpoint to the network is not part of the route | "A short stretch between the start / end and the paths is not planned" |

@@ -154,7 +154,7 @@ if (first.status === 'no-route') {
 }
 ```
 
-## 8. A remote outdoor provider with a local fallback (needs a project backend) {#remote-provider}
+## 8. A remote outdoor provider with a local fallback (needs your own backend) {#remote-provider}
 
 ```ts
 import { createRemoteOutdoorRoutingProvider, planHybridRoute, type RemoteOutdoorRoute } from 'umn-campus-map/routing';
@@ -163,7 +163,7 @@ import { getRouteGraph } from '#site/map/route-data.js';
 const graph = await getRouteGraph();
 const remote = createRemoteOutdoorRoutingProvider({
 	providerId: 'campus-routing-api',
-	endpoint: '/api/walking-route', // the project's backend; the service key stays there
+	endpoint: '/api/walking-route', // your own backend; the service key stays there
 	requestMapper: (request, endpoint) => ({
 		url: endpoint,
 		init: { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) }
@@ -182,7 +182,7 @@ const route = await planHybridRoute({
 console.log(route.providerIds, route.warnings.filter((w) => w.code === 'provider-error').map((w) => w.message));
 ```
 
-## 9. Refreshing live statuses on a schedule (needs a project status API) {#status-refresh}
+## 9. Refreshing live statuses on a schedule (needs your own status API) {#status-refresh}
 
 ```ts
 import { planHybridRoute } from 'umn-campus-map/routing';

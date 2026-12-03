@@ -1,4 +1,4 @@
-// Project module: building lists, floors, search and endpoint checks.
+// Wrapper module: building lists, floors, search and endpoint checks.
 import {
 	createFallbackBuildingSearchProvider,
 	createLocalBuildingSearchProvider,

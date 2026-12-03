@@ -57,7 +57,7 @@ How matching works (source: `search.ts`):
 
 ## createRemoteBuildingSearchProvider {#remote}
 
-Connects any search service (a campus API, Mapbox, Google Places …). The library only makes the call and tidies the results; **the URL, key and request format come from the project**.
+Connects any search service (a campus API, Mapbox, Google Places …). The library only makes the call and tidies the results; **the URL, key and request format come from the caller**.
 
 ```ts
 import { createRemoteBuildingSearchProvider, type BuildingSearchResult } from 'umn-campus-map/routing';
@@ -70,7 +70,7 @@ interface CampusSearchHit {
 
 const remoteSearch = createRemoteBuildingSearchProvider({
 	providerId: 'campus-search',
-	endpoint: '/api/building-search', // the project's own backend, the key stays on the server
+	endpoint: '/api/building-search', // your own backend; the key stays on the server
 	requestMapper: (request, endpoint) => ({
 		url: `${endpoint}?q=${encodeURIComponent(request.query)}&limit=${request.limit ?? 8}`
 	}),
@@ -135,7 +135,7 @@ It returns a `HybridRouteEndpoint`:
 | `label` | `result.label ?? result.name` |
 
 > [!IMPORTANT]
-> A result's `lat` / `lng` is the building's **label point** (the centre of its bounding box) and is only for marking it on the map. `searchResultToEndpoint` does not put it in the endpoint, and a project should not use `{ lat, lng }` as a building's start or end either: the route would start from the nearest outdoor path instead of the building's entrances or Gopher Way nodes.
+> A result's `lat` / `lng` is the building's **label point** (the centre of its bounding box) and is only for marking it on the map. `searchResultToEndpoint` does not put it in the endpoint, and callers should not use `{ lat, lng }` as a building's start or end either: the route would start from the nearest outdoor path instead of the building's entrances or Gopher Way nodes.
 
 > [!NOTE]
 > The README says `searchResultToEndpoint` returns `{ buildingId, floor?, accessPointId? }`. The implementation also includes `nodeId` and `label`, and sets `buildingId` to `undefined` when there is an `accessPointId` (endpoints resolve in the order `nodeId → accessPointId → buildingId`).

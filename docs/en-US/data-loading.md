@@ -23,7 +23,7 @@ flowchart LR
   E --> G[planHybridRoute / search / matching]
 ```
 
-A project usually only calls `loadRouteGraph()`. Use `loadRouteData()` and `parseRouteData()` only when you need the raw data (for example to run `validateRouteData`) or already have the JSON from somewhere else.
+Usually you only call `loadRouteGraph()`. Use `loadRouteData()` and `parseRouteData()` only when you need the raw data (for example to run `validateRouteData`) or already have the JSON from somewhere else.
 
 ## Recommended: load once per page session {#cache}
 
@@ -46,7 +46,7 @@ export function getRouteGraph(): Promise<RouteGraph> {
 This site's `src/site/map/route-data.ts` is a fuller version: it supports self-hosted sources and an `AbortSignal`, and wraps failures in `RouteDataError` (`code: 'data-load-error'`).
 
 > [!NOTE]
-> When no `graph` is passed, `planHybridRoute()` also loads and caches a graph of its own (a module-level variable). That cache cannot be cleared and cannot be shared with the rest of the project, so always load the graph yourself and pass `graph` explicitly.
+> When no `graph` is passed, `planHybridRoute()` also loads and caches a graph of its own (a module-level variable). That cache cannot be cleared and cannot be shared with the rest of your app, so always load the graph yourself and pass `graph` explicitly.
 
 ## Parallel loading {#parallel}
 
@@ -140,7 +140,7 @@ const graph = await loadRouteGraph({ sources });
 > [!IMPORTANT]
 > All nine files must come from the same version (the same `version` and `generatedAt` in `manifest.json`). With mixed versions, edges point at nodes that do not exist and `validateRouteData` reports `edge-node-references` errors. Putting the library version in the folder name (such as `/0.8.0/`) keeps caches from mixing versions.
 
-About the data source: all map data is maintained only in the umn-campus-map repository. A project copies the files of a released version and does not edit them.
+About the data source: all map data is maintained only in the umn-campus-map repository. Users of the library copy the files of a released version and do not edit them.
 
 ## Validating the data {#validate}
 
@@ -172,7 +172,7 @@ The 0.8.0 bundled data gives `ok: true`, 0 errors and 8 `needs-manual-review` wa
 
 ## Handling failures {#failures}
 
-| Situation | What happens | The project should |
+| Situation | What happens | The app should |
 |---|---|---|
 | Network error / offline | `fetch` throws a `TypeError` | Show "data could not be loaded, retry"; do not cache the failure |
 | File 404 / 500 | `Error('Routing data request for … failed with status 404')` | The same; check the self-hosted paths |

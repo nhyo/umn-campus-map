@@ -2,6 +2,19 @@
 // docs/en-US. build-en.mjs copies every code block from the Chinese page into the
 // English page and replaces these strings, so both languages show the same code.
 export const CODE_STRINGS = [
+	// core-api.md
+	['// Node 中需要传入，见下文', '// needed in Node, see below'],
+	['// 取消加载', '// cancels the load'],
+	['// 默认是包内打包的数据文件', '// defaults to the bundled data files'],
+	['// 传 null 即可', '// null is fine'],
+	['// 默认 25 m，按定位精度最多放宽到 50 m', '// default 25 m, widened by the reported accuracy up to 50 m'],
+	['// 不依赖任何框架的封装：保存为 campus-routing.ts 即可使用。', '// A wrapper with no framework dependency: save it as campus-routing.ts and use it.'],
+	['/** 路线图：整个会话只加载一次；加载失败时清掉缓存，下次调用重试。Node 中传入 fetch。 */', '/** The route graph: loaded once per session; a failed load clears the cache so the next call retries. Pass fetch in Node. */'],
+	['/** 按名称、建筑代码或 ID 搜索全部建筑。 */', '/** Searches every building by name, building code or ID. */'],
+	['/** 端点：建筑 ID、搜索结果或端点对象。 */', '/** An endpoint: a building ID, a search result or an endpoint object. */'],
+	['/** 规划一条路线。路线错误不会抛出，统一返回 { ok: false }。 */', '/** Plans a route. Route errors are never thrown; they come back as { ok: false }. */'],
+	['/** 设备是否还在路线上，是否应当重新规划。调用方负责节流。 */', '/** Whether the device is still on the route and whether to plan again. The caller throttles. */'],
+	['// 例如 unknown-building', '// for example unknown-building'],
 	// architecture.md
 	['加载并缓存 RouteGraph；自托管数据源；加载失败重试', 'Load and cache the RouteGraph; self-hosted sources; retry after a failed load'],
 	['建筑列表、Gopher Way 楼层、建筑搜索、搜索结果 → endpoint、端点预检查', 'Building list, Gopher Way floors, building search, search result → endpoint, endpoint pre-check'],
@@ -75,8 +88,8 @@ export const CODE_STRINGS = [
 	['代码块中中文字符串的英文对照', 'English wording of the Chinese strings in code blocks'],
 	['文档外壳：i18n、导航、Markdown 渲染、搜索、组件、样式', 'docs shell: i18n, navigation, Markdown rendering, search, components, styles'],
 	['构建时读取 Markdown，生成导航 / 搜索索引 / 版本信息', 'reads Markdown at build time; navigation, search index, version info'],
-	['project 模块示例（route-data、route-planner……）', 'project module examples (route-data, route-planner, …)'],
-	['project 组件示例和路线 Demo', 'project component examples and the route demo'],
+	['封装模块示例（route-data、route-planner……）', 'wrapper module examples (route-data, route-planner, …)'],
+	['界面组件示例和路线 Demo', 'UI component examples and the route demo'],
 	['地图首页、About 面板（含文档入口）', 'map home page, About panel (with the docs links)'],
 	['地图首页', 'map home page'],
 	['文档路由：/docs、/docs/[lang]/[...slug]、/docs/[lang]/demo、/docs/search/[lang].json', 'docs routes: /docs, /docs/[lang]/[...slug], /docs/[lang]/demo, /docs/search/[lang].json'],
@@ -90,7 +103,7 @@ export const CODE_STRINGS = [
 	['// 严格：只用已知无障碍的边', '// Strict: only edges known to be accessible'],
 	['// UI：显示按钮“允许室外步行到 200 m”，用户点击后：', "// UI: show a button 'Allow outdoor walks up to 200 m'; when the user clicks it:"],
 	['// UI：显示 reasons，并提供“允许完整室外路线（不经过 Gopher Way）”的复选框', "// UI: show the reasons and a checkbox 'Allow a full outdoor route (no Gopher Way)'"],
-	['// project 后端；外部服务的 Key 只保存在后端', "// the project's backend; the service key stays there"],
+	['// 你自己的后端；外部服务的 Key 只保存在后端', '// your own backend; the service key stays there'],
 	['// 失败时阶段 4 自动用本地 OSM', '// stage 4 falls back to local OSM on its own'],
 	['// 不传第二个参数时只用打包快照', '// without the second argument: bundled snapshot only'],
 	['// 总是基于原始图', '// always from the base graph'],
@@ -130,7 +143,8 @@ export const CODE_STRINGS = [
 	['D[(打包路线数据)]', 'D[(Bundled route data)]'],
 	['C[CampusMap 组件]', 'C[CampusMap component]'],
 	['GD[(Gopher Way 图层)]', 'GD[(Gopher Way layers)]'],
-	['M -. 可选 .-> S[project 后端代理]', "M -. optional .-> S[project's backend proxy]"],
+	['subgraph P[你的应用]', 'subgraph P[Your app]'],
+	['M -. 可选 .-> S[你的后端代理]', 'M -. optional .-> S[Your backend proxy]'],
 	['X[外部路线/搜索/状态服务]', 'X[External routing / search / status services]'],
 	['// 1. 整个页面会话只加载一次路线图；加载失败时清掉缓存，下次调用重试。', '// 1. Load the route graph once per page session; drop it on failure so the next call retries.'],
 	['// 2. 规划：Gopher Way 优先，短距离地面连接，默认不允许完整室外 fallback。', '// 2. Plan: Gopher Way first, short outdoor connectors, no full outdoor fallback by default.'],
@@ -142,9 +156,9 @@ export const CODE_STRINGS = [
 	['// 最近 20 条', '// last 20'],
 	['// 默认偏好，不含 allowFullExternalFallback', '// defaults, never allowFullExternalFallback'],
 	// providers.md
-	['// project 后端 /api/walking-route 转发到商业路线服务，并在服务端添加 API Key。', "// The project's backend /api/walking-route forwards to a routing service and adds the key server-side."],
-	['participant B as 浏览器（project 前端）', 'participant B as Browser (project front end)'],
-	['participant P as project 后端 /api/walking-route', 'participant P as project backend /api/walking-route'],
+	['// 你的后端 /api/walking-route 转发到商业路线服务，并在服务端添加 API Key。', '// Your backend /api/walking-route forwards to a routing service and adds the key server-side.'],
+	['participant B as 浏览器（前端）', 'participant B as Browser (front end)'],
+	['participant P as 你的后端 /api/walking-route', 'participant P as Your backend /api/walking-route'],
 	['participant X as 外部路线服务', 'participant X as External routing service'],
 	['B->>P: POST {from, to}（无 Key）', 'B->>P: POST {from, to} (no key)'],
 	['P->>X: 请求 + API Key（服务端环境变量）', 'P->>X: Request + API key (server environment)'],
@@ -154,7 +168,8 @@ export const CODE_STRINGS = [
 	['m · 约 {minutes} 分钟 · Gopher Way', 'm · about {minutes} min · Gopher Way'],
 	// route-status.md
 	['// gopher-way-with-outdoor-connector 474（不关闭时是 gopher-way-only 434）', '// gopher-way-with-outdoor-connector 474 (gopher-way-only 434 when open)'],
-	['// project 自己的后端', "// the project's own backend"],
+	['// 你自己的后端，Key 留在服务端', '// your own backend; the key stays on the server'],
+	['// 你自己的后端', '// your own backend'],
 	['// 总是基于原始图，避免状态叠加', '// always from the base graph, so statuses do not pile up'],
 	['// 规划时：planHybridRoute({ graph: current.graph, … })，并把 current.warning 显示在路线旁边', '// When planning: planHybridRoute({ graph: current.graph, … }) and show current.warning next to the route'],
 	// routing.md
@@ -169,7 +184,6 @@ export const CODE_STRINGS = [
 	['X -- 失败 / 空 --> N[无结果]', 'X -- fails / none --> N[No results]'],
 	['E --> P[planHybridRoute 的 origin / destination]', "E --> P[planHybridRoute's origin / destination]"],
 	["// 例如 '01-165'", "// for example '01-165'"],
-	['// project 自己的后端，Key 留在服务端', "// the project's backend; keys stay on the server"],
 	["// Keller Hall → { buildingId: '01-165', label: 'Keller Hall' }（undefined 字段省略）", "// Keller Hall → { buildingId: '01-165', label: 'Keller Hall' } (undefined fields omitted)"],
 	// testing.md
 	["// 期望：仍然成功（本地 OSM），providerIds 为 ['local-osm']，并有 provider-error 警告", "// Expect: still a route (local OSM), providerIds ['local-osm'], and a provider-error warning"],

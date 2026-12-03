@@ -11,7 +11,7 @@ sources:
 ## 打包的状态不是实时状态 {#snapshot}
 
 > [!WARNING]
-> 0.8.0 的 `route-status.json` 有 1 175 条状态，**全部是 `open`**，来源都是项目规则 `project rule: every connection is open in both directions (no live status is used)`。UMN 没有公开的 Gopher Way 实时开放 / 关闭数据。所以每条路线都有 `assumed-open` 警告，project 不能把路线显示成“已确认开放”。
+> 0.8.0 的 `route-status.json` 有 1 175 条状态，**全部是 `open`**，来源都是数据规则 `project rule: every connection is open in both directions (no live status is used)`。UMN 没有公开的 Gopher Way 实时开放 / 关闭数据。所以每条路线都有 `assumed-open` 警告，界面不能把路线显示成“已确认开放”。
 
 一条状态记录：
 
@@ -45,7 +45,7 @@ console.log(getRouteStatusFreshness(graph, new Date('2027-01-01T00:00:00Z')).sta
 - `getRouteStatusFreshness(graph, now = new Date())`：`updatedAt` 是 `manifest.sourceRetrievedAt`（或 `generatedAt`）与所有状态 `updatedAt` 中最晚的时间；`stale` 只比较 **manifest 的获取时间**与 `staleAfterSeconds`（0.8.0 为 604 800 秒 = 7 天）。
 
 > [!NOTE]
-> `stale` 不看远程状态的 `updatedAt`。也就是说，应用了新的远程状态后，只要打包数据超过 7 天，`stale` 仍然是 `true`，`planHybridRoute` 仍会加一条 `stale-status`（`info`）警告。project 如果接入了可靠的实时状态，可以根据自己的刷新时间判断是否显示这条警告。
+> `stale` 不看远程状态的 `updatedAt`。也就是说，应用了新的远程状态后，只要打包数据超过 7 天，`stale` 仍然是 `true`，`planHybridRoute` 仍会加一条 `stale-status`（`info`）警告。如果接入了可靠的实时状态，可以根据自己的刷新时间判断是否显示这条警告。
 
 ## 应用状态 {#apply}
 
@@ -100,15 +100,15 @@ import {
 
 const graph = await loadRouteGraph();
 const remote = createRemoteRouteStatusProvider({
-	providerId: 'project-status-api',
-	endpoint: '/api/route-status', // project 自己的后端
+	providerId: 'status-api',
+	endpoint: '/api/route-status', // 你自己的后端
 	requestMapper: (request, endpoint) => ({
 		url: request.buildingId ? `${endpoint}?building=${encodeURIComponent(request.buildingId)}` : endpoint
 	}),
 	responseMapper: (json) => json as RouteStatus[]
 });
 const status = createFallbackRouteStatusProvider([remote, createLocalRouteStatusProvider(graph)]);
-console.log(status.id); // 'project-status-api>local-snapshot'
+console.log(status.id); // 'status-api>local-snapshot'
 ```
 
 | 工厂 | 行为 |
@@ -135,7 +135,7 @@ Live status unavailable (timeout); using the bundled snapshot from 2026-12-03T10
 
 ### 方式 B：定时刷新（推荐） {#scheduled}
 
-project 按自己的节奏（例如每 5 分钟，或页面重新可见时）获取状态并应用，规划时传入已应用状态的图。下面是本站 `src/site/map/route-status.ts` 的简化版：
+应用按自己的节奏（例如每 5 分钟，或页面重新可见时）获取状态并应用，规划时传入已应用状态的图。下面是本站 `src/site/map/route-status.ts` 的简化版：
 
 ```ts
 import {

@@ -100,7 +100,7 @@ With `position.floor` set, matching skips indoor edges on other floors.
 
 `findNearestRouteNode(graph, position, { maxDistanceMeters? })` returns the nearest node that has edges, or `null`. With `position.floor` / `buildingId`, indoor nodes are limited to that floor / building; outdoor nodes and entrances always take part. There is **no distance limit** by default, so pass `maxDistanceMeters`.
 
-## Throttling and rerouting (the project's job) {#throttle}
+## Throttling and rerouting (the caller's job) {#throttle}
 
 The library only says whether a reroute is advisable; it does not decide when to reroute. The rules of this site's `src/site/map/location-tracker.ts`:
 

@@ -132,10 +132,11 @@ console.log(graph.nodes.length, graph.edges.length); // 30758 45265
 - `CampusMap` works on SSR pages: Leaflet is only imported in `onMount`.
 - `loadRouteGraph()` requests about 7 MB of JSON (the outdoor network, `outdoor-network.json`, is about 2.8 MB of that; far less after HTTP compression). Load it in the browser when the user opens the route feature, not in every page's `load` function.
 - Do not call `loadRouteGraph()` for every request in a server `+page.server.ts`. On the server, `bundledRouteDataSources` are `file://` URLs that need a custom `fetch`, and each call parses 30,000+ nodes again.
-- For page structure see [Project architecture](architecture); for a complete page see [CampusMap integration](campus-map#page-example).
+- For page structure see [Integration architecture](architecture); for a complete page see [CampusMap integration](campus-map#page-example).
 
 ## Next steps {#next}
 
-- [Project architecture](architecture): which logic lives in the project and which in the library.
+- [Core interfaces](core-api): the six most used interfaces and a wrapper file you can copy.
+- [Integration architecture](architecture): which logic lives in your app and which in the library.
 - [Data model](data-model): every data file and field, especially the `true | false | 'unknown'` tri-state fields.
 - [Gopher Way-first hybrid routing](hybrid-routing): planning stages and preferences.

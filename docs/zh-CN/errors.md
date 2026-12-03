@@ -1,6 +1,6 @@
 ---
 title: 错误、警告和限制
-description: project 层的错误分类与地图库实际返回值的对应关系、提示 / 警告分类、UI 文案，以及数据和功能的已知限制。
+description: 应用层的错误分类与地图库实际返回值的对应关系、提示 / 警告分类、UI 文案，以及数据和功能的已知限制。
 sources:
   - src/lib/routing/hybrid-planner.ts
   - src/lib/routing/endpoints.ts
@@ -12,7 +12,7 @@ sources:
 
 ## 错误分类 {#categories}
 
-地图库在不同函数中用不同方式报告失败（抛出 `EndpointError`、`PlannedRoute.status`、`RouteNotFound.reason`、拒绝的 Promise）。project 应把它们统一成一组类别，页面只按类别显示。本站 `route-planner.ts` 的 `RouteErrorCategory`：
+地图库在不同函数中用不同方式报告失败（抛出 `EndpointError`、`PlannedRoute.status`、`RouteNotFound.reason`、拒绝的 Promise）。应用应把它们统一成一组类别，页面只按类别显示。本站 `route-planner.ts` 的 `RouteErrorCategory`：
 
 | 类别 | 什么时候 | 地图库中的来源 | 用户看到 |
 |---|---|---|---|
@@ -24,7 +24,7 @@ sources:
 | `data-load-error` | 路线数据下载或解析失败 | `loadRouteGraph()` 拒绝 | “路线数据加载失败”，带“重试”按钮 |
 
 > [!NOTE]
-> 地图库里**没有**名为 `origin-not-found` / `destination-not-found` / `no-path` / `data-load-error` 的 `planHybridRoute` 返回值。前三个只出现在旧的 `planRoute` 中；`planHybridRoute` 把端点问题都报告为 `invalid-input`。所以 project 要么在规划前分别预检查两个端点（本站做法），要么解析 `error.message` 的 `origin: ` / `destination: ` 前缀（不推荐：消息文字可能变化）。
+> 地图库里**没有**名为 `origin-not-found` / `destination-not-found` / `no-path` / `data-load-error` 的 `planHybridRoute` 返回值。前三个只出现在旧的 `planRoute` 中；`planHybridRoute` 把端点问题都报告为 `invalid-input`。所以调用方要么在规划前分别预检查两个端点（本站做法），要么解析 `error.message` 的 `origin: ` / `destination: ` 前缀（不推荐：消息文字可能变化）。
 
 ### 端点错误代码到类别 {#endpoint-codes}
 
@@ -93,17 +93,17 @@ export async function planForUi(graph: RouteGraph, origin: HybridRouteEndpoint, 
 
 | 限制 | 0.8.0 实际情况 |
 |---|---|
-| 实时状态 | 没有。1 175 条状态全部按项目规则为 `open` |
+| 实时状态 | 没有。1 175 条状态全部按数据规则为 `open` |
 | 无障碍 | 边的 `accessible`：`true` 774、`false` 79、`unknown` 884；线段：`unknown` 142、`false` 6、`true` 0 |
-| 门禁 | 边的 `requiresCard`：`unknown` 754、`false` 983（入口的 `false` 是项目规则） |
+| 门禁 | 边的 `requiresCard`：`unknown` 754、`false` 983（入口的 `false` 来自数据规则） |
 | 连接可信度 | 边：`official` 211、`inferred` 1 526、`unknown` 0（室外边不计） |
 | 占位节点 | 8 个 `transition:*` 节点、20 条推断边，`needsManualReview: true`，**默认会使用**（转换类型 `unknown`） |
 | 推定入口 | 121 个 `synthetic` 入口（建筑没有标注入口时取离道路最近的点） |
 | 访问点楼层 | `access-points.geojson` 的 `floor` 总是 `'unknown'` |
 | 楼层编码 | 建筑本地编码，不同建筑的同名编码不代表同一高度 |
 | 室内走法 | 同楼连接和入口连接是直线示意（`schematic-geometry`） |
-| 方向 | 全部双向（项目规则）；没有单向数据 |
-| 时间 | 全部是项目估算（步行速度、电梯等待时间等） |
+| 方向 | 全部双向（数据规则）；没有单向数据 |
+| 时间 | 全部是估算值（步行速度、电梯等待时间等） |
 | 覆盖范围 | Twin Cities 校区；`TWIN_CITIES_BOUNDS` 之外没有数据 |
 
 ### 功能 {#feature-limits}
@@ -116,7 +116,7 @@ export async function planForUi(graph: RouteGraph, origin: HybridRouteEndpoint, 
 | 中文搜索 | 本地搜索的规范化会去掉非 ASCII 字符，中文别名不起作用 |
 | 底图 | OpenStreetMap 公共瓦片，需要联网；不能通过 props 更换 |
 | 建筑信息 | `building-info` 只有 87 栋 Gopher Way 建筑 |
-| 远程 Provider 超时 | 地图库不设超时；由 project 的 `fetcher` 设置 |
+| 远程 Provider 超时 | 地图库不设超时；由调用方的 `fetcher` 设置 |
 
 ## 文档与实现的差异 {#discrepancies}
 
@@ -128,6 +128,6 @@ export async function planForUi(graph: RouteGraph, origin: HybridRouteEndpoint, 
 | `EndpointError` | — | `name` 为 `'Error'`；`EndpointErrorCode` 未从入口导出 |
 | `floor-not-in-network` 消息 | — | 楼层列表末尾可能有空项（`02, 04, `） |
 | 错误类别 | 常见写法中的 `origin-not-found` 等 | 只在 `planRoute` 中存在，见上文 |
-| `allowUnknownAccessibility` 默认值 | “unknown 不等于可通行” | 规划时默认把 `unknown` 当作可通行（项目规则）；结果中用警告标出。显示时仍必须把 `unknown` 显示为“未知” |
+| `allowUnknownAccessibility` 默认值 | “unknown 不等于可通行” | 规划时默认把 `unknown` 当作可通行（数据规则）；结果中用警告标出。显示时仍必须把 `unknown` 显示为“未知” |
 | `planHybridRoute` 不传 `graph` | 自动加载 | 加载结果缓存在模块变量中，失败后也不会清除 |
 | `provider-error` 警告消息 | — | 远程 Provider 失败时 ID 重复出现（`remote: remote: HTTP 503`） |

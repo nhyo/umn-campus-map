@@ -1,4 +1,4 @@
-// Project module: favourites, saved routes, history and preferences.
+// Wrapper module: favourites, saved routes, history and preferences.
 //
 // The map library stores nothing. This module keeps the *request* (endpoints and
 // preferences), not the PlannedRoute: geometry and edge ids belong to one data version,

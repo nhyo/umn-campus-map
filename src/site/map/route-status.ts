@@ -1,5 +1,5 @@
-// Project module: route status. The package ships a status snapshot (every connection
-// "open" by project rule); it is not a live campus status service. A project that has a
+// Wrapper module: route status. The package ships a status snapshot (every connection
+// "open" by data rule); it is not a live campus status service. An app that has a
 // real status feed plugs it in here and refreshes it on its own schedule.
 import {
 	applyRouteStatuses,
@@ -14,14 +14,14 @@ import {
 } from '#lib/routing.js';
 
 /**
- * Remote feed (when the project has one) first, bundled snapshot second. The remote
- * endpoint is the project's own backend: it holds any key and maps the upstream data.
+ * Remote feed (when the app has one) first, bundled snapshot second. The remote
+ * endpoint is the app's own backend: it holds any key and maps the upstream data.
  */
 export function createStatusProvider(graph: RouteGraph, remoteEndpoint?: string): RouteStatusProvider {
 	const local = createLocalRouteStatusProvider(graph);
 	if (!remoteEndpoint) return local;
 	const remote = createRemoteRouteStatusProvider({
-		providerId: 'project-status-api',
+		providerId: 'status-api',
 		endpoint: remoteEndpoint,
 		requestMapper: (request, endpoint) => {
 			const url = new URL(endpoint, location.origin);

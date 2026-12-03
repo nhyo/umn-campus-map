@@ -36,7 +36,7 @@ console.log(route.stages);
 
 | | |
 |---|---|
-| Purpose | The one route planning entry point a project should use |
+| Purpose | The one recommended route planning entry point |
 | Import | `import { planHybridRoute } from 'umn-campus-map/routing'` |
 | Parameters | `PlanHybridRouteInput` (see the table below) |
 | Returns | `Promise<PlannedRoute>`; see [Route results](route-results) |
@@ -118,7 +118,7 @@ flowchart TD
 | `allowFullExternalFallback` | `false` | Allow the complete outdoor route of stage 4 |
 | `maxOutdoorDistanceMeters` | `350` | The limit for **each** outdoor walk in metres, not for all outdoor walking together |
 | `requireAccessible` | `false` | Accessibility: no stairs and no `accessible: false` edges |
-| `allowUnknownAccessibility` | `true` | With `requireAccessible`: edges with `accessible: 'unknown'` may still be used (**a project rule**) |
+| `allowUnknownAccessibility` | `true` | With `requireAccessible`: edges with `accessible: 'unknown'` may still be used (**a data rule**) |
 | `avoidStairs` | `false` | No stairs (including outdoor `highway=steps`) |
 | `avoidElevators` | `false` | No elevators |
 | `preferIndoor` | `true` | Outdoor edge cost × 1.5 |
@@ -161,7 +161,7 @@ console.log(prefs.preferShortestTime, prefs.maxOutdoorDistanceMeters); // false 
 | Restricted segment | + 300 (only with `avoidClosedSegments: false`) | `RESTRICTED_PENALTY` |
 | Edge with no time estimate | Length / 1.2 m/s | `edgeSeconds` |
 
-These constants are not exported; they are listed here to explain how routes are chosen. Times are project estimates, not official walking times.
+These constants are not exported; they are listed here to explain how routes are chosen. Times are estimates, not official walking times.
 
 ## Outdoor connectors and the outdoor distance limit {#outdoor-connector}
 
@@ -227,7 +227,7 @@ console.log(fallback.warnings.map((w) => w.code));
 // ['no-gopher-way', 'estimated-times', 'outdoor-stairs', 'outdoor-rule', 'snap-distance']
 ```
 
-The stage 4 provider chain is `[...providers.outdoorRouting, local OSM]`. The project's remote providers are tried first; a failure records a `provider-error` warning and the next one is tried, and local OSM is always last. If they all fail, `status` is `'provider-error'`.
+The stage 4 provider chain is `[...providers.outdoorRouting, local OSM]`. The caller's remote providers are tried first; a failure records a `provider-error` warning and the next one is tried, and local OSM is always last. If they all fail, `status` is `'provider-error'`.
 
 ## When there is no route {#no-route}
 
@@ -257,7 +257,7 @@ UI suggestion: turn the "a route exists if" sentences into buttons (such as "all
 | `createFallbackRoutePlanner(options)` | Returns `{ graph(), plan(request) }`, fixing `graph`, `providers`, default preferences and `buildingName`; each `plan` merges the request's preferences. Good for reuse on a server or in a store. |
 | `getRouteInstructions(route)` | The `instructions` (English) of all legs in one array; for `full-external-fallback` the first line is `This route does not use the Gopher Way indoor network.`; on failure it is `[error.message]`. |
 | `validatePlannedRoute(graph, route, { maxOutdoorDistanceMeters? })` | Checks a result: every edge exists, closed edges are not shown as something else, unknown accessibility is flagged, outdoor parts come from the network or a named provider, external straight lines over 40 m are rejected, and outdoor connectors stay within the limit. Returns a `ValidationReport` (`warnings` is always empty). |
-| `combineRouteLegs(legs, options)` | Combines several `PlannedRouteLeg`s into one `PlannedRoute` (for projects that assemble routes themselves; rarely needed). |
+| `combineRouteLegs(legs, options)` | Combines several `PlannedRouteLeg`s into one `PlannedRoute` (for assembling routes yourself; rarely needed). |
 
 ## Try it on this page {#demo}
 

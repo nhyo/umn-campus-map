@@ -132,10 +132,11 @@ console.log(graph.nodes.length, graph.edges.length); // 30758 45265
 - `CampusMap` 可以在 SSR 页面中使用：Leaflet 在 `onMount` 里才导入。
 - `loadRouteGraph()` 会请求约 7 MB 的 JSON（其中室外路网 `outdoor-network.json` 约 2.8 MB；HTTP 压缩后小很多）。应在浏览器端、用户打开路线功能时再加载，不要放进每个页面的 `load` 函数。
 - 不要在服务端的 `+page.server.ts` 里为每个请求调用 `loadRouteGraph()`：服务端运行时 `bundledRouteDataSources` 是 `file://` 地址，需要自定义 `fetch`，并且每次都会重新解析 30 000+ 个节点。
-- 页面结构建议见 [Project 架构](architecture)，完整页面示例见 [CampusMap 集成](campus-map#page-example)。
+- 页面结构建议见 [接入架构](architecture)，完整页面示例见 [CampusMap 集成](campus-map#page-example)。
 
 ## 下一步 {#next}
 
-- [Project 架构](architecture)：哪些逻辑放在 project，哪些交给地图库。
+- [核心接口](core-api)：六个最常用接口，以及一个可以直接复制使用的封装文件。
+- [接入架构](architecture)：哪些逻辑放在应用里，哪些交给地图库。
 - [数据模型](data-model)：每个数据文件和字段，尤其是 `true | false | 'unknown'` 三态字段。
 - [Gopher Way 优先混合路线](hybrid-routing)：规划阶段和偏好。

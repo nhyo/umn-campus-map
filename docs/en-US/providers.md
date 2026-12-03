@@ -9,7 +9,7 @@ sources:
 
 # External providers
 
-**Everything the library does works without any outside service.** Providers are optional extension points for when a project has a better data source (a commercial routing service, a campus search API, a live status feed). The library includes no vendor SDK and stores no API key.
+**Everything the library does works without any outside service.** Providers are optional extension points for when you have a better data source (a commercial routing service, a campus search API, a live status feed). The library includes no vendor SDK and stores no API key.
 
 ## The four kinds {#kinds}
 
@@ -22,7 +22,7 @@ sources:
 
 Every provider has a read-only `id`, which shows up in `providerIds`, `leg.providerId` and the `providerId` of warnings. A fallback combination's `id` is its members' IDs joined with `>`, such as `remote>local-osm`.
 
-`planHybridRoute` accepts two of these: `providers.outdoorRouting` (one or an array) and `providers.routeStatus`. The project calls search and matching directly.
+`planHybridRoute` accepts two of these: `providers.outdoorRouting` (one or an array) and `providers.routeStatus`. The caller uses search and matching directly.
 
 ## RemoteProviderOptions {#remote-options}
 
@@ -31,7 +31,7 @@ The three remote factories share these options:
 | Field | Required | Notes |
 |---|---|---|
 | `providerId` | Yes | The provider ID |
-| `endpoint` | Yes | The base URL. **It should be the project's own backend**, not the third-party service |
+| `endpoint` | Yes | The base URL. **It should be your own backend**, not the third-party service |
 | `requestMapper` | No | `(request, endpoint) => { url, init? }`: builds the URL and the `fetch` options. Default: `GET endpoint` with no parameters |
 | `responseMapper` | Yes | `(json, request) => Result`: turns the service's JSON into the library's types |
 | `fetcher` | No | A custom `fetch` (tests, request headers, timeouts) |
@@ -47,7 +47,7 @@ The call goes (`remote.ts`): `requestMapper` → `fetch` → on a non-2xx status
 - Only `profile: 'walking'` (or none) is supported; anything else throws `local-osm: only walking is supported`.
 - The origin and destination snap to the nearest outdoor node within `maxSnapMeters` (default **60 m**); if none is found it throws `local-osm: no outdoor way within 60 m of the origin`.
 - From 1 m of snapping, the leg carries a `snap-distance` warning.
-- Stage 4 of `planHybridRoute` always adds a local OSM provider; the project does not need to.
+- Stage 4 of `planHybridRoute` always adds a local OSM provider; you do not need to.
 
 ### A remote routing service {#remote-outdoor}
 
@@ -56,7 +56,7 @@ The call goes (`remote.ts`): `requestMapper` → `fetch` → on a non-2xx status
 ```ts
 import { createRemoteOutdoorRoutingProvider, type RemoteOutdoorRoute } from 'umn-campus-map/routing';
 
-// The project's backend /api/walking-route forwards to a routing service and adds the key server-side.
+// Your backend /api/walking-route forwards to a routing service and adds the key server-side.
 interface BackendRoute {
 	coordinates: [number, number][]; // [lng, lat]
 	meters: number;
@@ -136,8 +136,8 @@ The recommended setup:
 
 ```mermaid
 sequenceDiagram
-  participant B as Browser (project front end)
-  participant P as project backend /api/walking-route
+  participant B as Browser (front end)
+  participant P as Your backend /api/walking-route
   participant X as External routing service
   B->>P: POST {from, to} (no key)
   P->>X: Request + API key (server environment)
@@ -146,7 +146,7 @@ sequenceDiagram
   Note over B: responseMapper → RemoteOutdoorRoute
 ```
 
-The backend keeps the key, limits and caches requests, turns the vendor format into a simple one, and logs failures. The front end's `endpoint` only points at the project's own backend.
+The backend keeps the key, limits and caches requests, turns the vendor format into a simple one, and logs failures. The front end's `endpoint` only points at your own backend.
 
 ## Which features need outside services {#which-need-keys}
 

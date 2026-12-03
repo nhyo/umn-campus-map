@@ -1,28 +1,28 @@
 ---
-title: Project architecture
-description: Where the project's responsibilities end and umn-campus-map's begin, the suggested folder layout, and what each module does.
+title: Integration architecture
+description: Where the app's responsibilities end and umn-campus-map's begin, the suggested folder layout, and what each module does.
 sources:
   - src/lib/routing.ts
   - src/lib/CampusMap.svelte
   - src/site/DirectionsPanel.svelte
 ---
 
-# Project architecture
+# Integration architecture
 
 ## Who does what {#responsibilities}
 
-The library only goes from data to a graph, to a route, to drawing it. Users, storage, secrets, scheduling and the interface belong to the project. Do not patch the library's internals. When you need different behaviour, handle it in the project's wrapper modules or ask for a new library release.
+The library only goes from data to a graph, to a route, to drawing it. Users, storage, secrets, scheduling and the interface belong to the app that uses it. Do not patch the library's internals. When you need different behaviour, handle it in your own wrapper modules or ask for a new library release.
 
-| The project | The library |
+| The app | The library |
 |---|---|
 | User input and UI state (origin, destination, floors, preferences, loading and error states) | Parsing data and building the graph (`loadRouteGraph`, `parseRouteData`, `buildRouteGraph`) |
 | Favourite places, saved routes and history | Gopher Way-first planning (the four stages of `planHybridRoute`) |
-| Browser location permission, `watchPosition`, throttling | Modelling entrances, elevators, stairs and floor changes (bundled data and project rules) |
+| Browser location permission, `watchPosition`, throttling | Modelling entrances, elevators, stairs and floor changes (bundled data and data rules) |
 | API keys and backend proxies | Route results, legs, transitions and warnings (`PlannedRoute`) |
 | Scheduling live status refreshes (when to call a status provider) | Merging statuses (`applyRouteStatuses`) and judging freshness |
 | The navigation UI and when to reroute | Matching a position to a route and the basic reroute check (`matchPositionToRoute().shouldReroute`) |
 | Localized interface text (the library's instructions and warnings are English only) | The props `CampusMap` uses to draw route layers |
-| Showing `unknown` as "unknown" and showing warnings to the user | Marking `unknown`, `inferred` and project rules in the results |
+| Showing `unknown` as "unknown" and showing warnings to the user | Marking `unknown`, `inferred` and values set by data rules in the results |
 
 ## Suggested layout {#layout}
 
@@ -44,7 +44,7 @@ src/lib/components/
 ```
 
 > [!TIP]
-> This website's repository contains an implementation of these modules: `src/site/map/*.ts` and `src/site/components/*.svelte`. The [route demo](demo) is built from them. You can copy them into a project; change the import paths as described in [Docs site](docs-site#imports).
+> This website's repository contains an implementation of these modules: `src/site/map/*.ts` and `src/site/components/*.svelte`. The [route demo](demo) is built from them. You can copy them into your app; change the import paths as described in [Docs site](docs-site#imports).
 
 ## Modules {#modules}
 
@@ -70,7 +70,7 @@ src/lib/components/
 
 ### route-status.ts {#route-status}
 
-- `createStatusProvider(graph, remoteEndpoint?)`: "remote, then the bundled snapshot" when the project has its own status API, otherwise the bundled snapshot alone.
+- `createStatusProvider(graph, remoteEndpoint?)`: "remote, then the bundled snapshot" when you have your own status API, otherwise the bundled snapshot alone.
 - `refreshRouteStatuses(graph, provider)`: call it on a schedule. It returns a new graph with the statuses applied, or on failure the original graph and a `stale-status` warning.
 - See [Route status](route-status).
 

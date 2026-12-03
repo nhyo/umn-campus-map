@@ -1,4 +1,4 @@
-// Project module: turns route data into text for the UI, in zh-CN or en-US.
+// Wrapper module: turns route data into text for the UI, in zh-CN or en-US.
 //
 // The library's `leg.instructions`, `getRouteInstructions()` and `warning.message` are
 // English only. A Chinese UI builds its text from the structured fields instead
@@ -21,7 +21,7 @@ export function formatDistance(meters: number, lang: UiLang): string {
 	return lang === 'zh-CN' ? `${Math.round(meters)} 米` : `${Math.round(meters)} m`;
 }
 
-/** Times are project estimates: always shown as approximate. */
+/** Times are estimates: always shown as approximate. */
 export function formatDuration(seconds: number, lang: UiLang): string {
 	const minutes = Math.max(1, Math.round(seconds / 60));
 	return lang === 'zh-CN' ? `约 ${minutes} 分钟` : `about ${minutes} min`;
@@ -114,7 +114,7 @@ export const TRANSITION_LABELS: Record<UiLang, Record<RouteTransition['type'], s
 /** What the UI should tell the user for each warning code. */
 export const WARNING_ADVICE: Record<UiLang, Record<RouteWarning['code'], string>> = {
 	'zh-CN': {
-		'estimated-times': '时间是项目估算值，不是官方步行时间。',
+		'estimated-times': '时间是估算值，不是官方步行时间。',
 		'status-unknown': '部分路段开放状态未知，不能视为开放。',
 		restricted: '路线经过部分关闭（受限）的路段，出发前请确认。',
 		closed: '路线经过已关闭的路段：只有在允许使用关闭路段时才会出现，应提示用户改线。',
@@ -132,11 +132,11 @@ export const WARNING_ADVICE: Record<UiLang, Record<RouteWarning['code'], string>
 		'outdoor-stairs': '室外路段包含台阶。',
 		'provider-error': '外部服务调用失败，已回退到其他数据来源。',
 		'stale-status': '状态数据不是最新的（或实时状态不可用），只能作参考。',
-		'assumed-open': '按项目规则视为开放、双向通行；没有使用实时状态。',
+		'assumed-open': '按数据规则视为开放、双向通行；没有使用实时状态。',
 		'synthetic-entrance': '该建筑没有标注入口，路线使用离道路最近的建筑边缘点代替。'
 	},
 	'en-US': {
-		'estimated-times': 'Times are project estimates, not official walking times.',
+		'estimated-times': 'Times are estimates, not official walking times.',
 		'status-unknown': 'Some segments have an unknown open / closed status: do not present them as open.',
 		restricted: 'The route uses partly closed (restricted) segments; check before you go.',
 		closed: 'The route uses closed segments (only when closed segments are allowed); offer another route.',
@@ -154,7 +154,7 @@ export const WARNING_ADVICE: Record<UiLang, Record<RouteWarning['code'], string>
 		'outdoor-stairs': 'The outdoor part has steps.',
 		'provider-error': 'An external service failed; another source was used.',
 		'stale-status': 'Status data is not current (or live status is unavailable); treat it as a hint only.',
-		'assumed-open': 'Treated as open in both directions by project rule; no live status is used.',
+		'assumed-open': 'Treated as open in both directions by data rule; no live status is used.',
 		'synthetic-entrance': 'The building has no mapped entrance; the route uses its point closest to an outdoor way.'
 	}
 };

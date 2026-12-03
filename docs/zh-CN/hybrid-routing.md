@@ -36,13 +36,13 @@ console.log(route.stages);
 
 | | |
 |---|---|
-| 用途 | project 唯一应该使用的路线规划入口 |
+| 用途 | 推荐使用的唯一路线规划入口 |
 | 导入 | `import { planHybridRoute } from 'umn-campus-map/routing'` |
 | 参数 | `PlanHybridRouteInput`（见下表） |
 | 返回 | `Promise<PlannedRoute>`，见 [路线结果](route-results) |
 | 抛错 | 路线问题**不抛错**，都在 `status` 中返回；只有不传 `graph` 且数据加载失败时会拒绝（rejected Promise） |
 | 什么时候调用 | 用户点击“规划”、打开保存的路线、偏离路线需要重新规划时 |
-| 是否封装 | 是：project 应只通过一个模块调用它（本站 `route-planner.ts` 的 `planRouteForUi`） |
+| 是否封装 | 是：应用应只通过一个模块调用它（本站 `route-planner.ts` 的 `planRouteForUi`） |
 
 ### 输入 {#input}
 
@@ -118,7 +118,7 @@ flowchart TD
 | `allowFullExternalFallback` | `false` | 允许阶段 4 的完整室外路线 |
 | `maxOutdoorDistanceMeters` | `350` | 每**一段**室外步行的上限（米），不是室外总长 |
 | `requireAccessible` | `false` | 无障碍：排除楼梯和 `accessible: false` 的边 |
-| `allowUnknownAccessibility` | `true` | 配合 `requireAccessible`：`accessible: 'unknown'` 的边也可以使用（**项目规则**） |
+| `allowUnknownAccessibility` | `true` | 配合 `requireAccessible`：`accessible: 'unknown'` 的边也可以使用（**数据规则**） |
 | `avoidStairs` | `false` | 不走楼梯（包括室外 `highway=steps`） |
 | `avoidElevators` | `false` | 不走电梯 |
 | `preferIndoor` | `true` | 室外边成本 × 1.5 |
@@ -161,7 +161,7 @@ console.log(prefs.preferShortestTime, prefs.maxOutdoorDistanceMeters); // false 
 | 受限线段 | + 300（仅 `avoidClosedSegments: false`） | `RESTRICTED_PENALTY` |
 | 没有估算时间的边 | 长度 / 1.2 m/s | `edgeSeconds` |
 
-这些常量没有导出，只在这里说明以便理解路线选择。时间是项目估算，不是官方步行时间。
+这些常量没有导出，只在这里说明以便理解路线选择。时间是估算值，不是官方步行时间。
 
 ## 室外连接和最大室外距离 {#outdoor-connector}
 
@@ -227,7 +227,7 @@ console.log(fallback.warnings.map((w) => w.code));
 // ['no-gopher-way', 'estimated-times', 'outdoor-stairs', 'outdoor-rule', 'snap-distance']
 ```
 
-阶段 4 的 Provider 链是 `[...providers.outdoorRouting, 本地 OSM]`：project 配置的远程 Provider 先试，失败时记录 `provider-error` 警告并试下一个，最后总有本地 OSM。全部失败时 `status: 'provider-error'`。
+阶段 4 的 Provider 链是 `[...providers.outdoorRouting, 本地 OSM]`：调用方配置的远程 Provider 先试，失败时记录 `provider-error` 警告并试下一个，最后总有本地 OSM。全部失败时 `status: 'provider-error'`。
 
 ## 没有路线时 {#no-route}
 
@@ -257,7 +257,7 @@ UI 建议：把“放宽后有路线”的句子做成按钮（例如“允许�
 | `createFallbackRoutePlanner(options)` | 返回 `{ graph(), plan(request) }`：把 `graph`、`providers`、默认偏好和 `buildingName` 固定下来，每次 `plan` 时合并请求偏好。适合在服务端或一个 store 里复用。 |
 | `getRouteInstructions(route)` | 所有路线段的 `instructions`（英文）合成一个数组；`full-external-fallback` 时第一行是 `This route does not use the Gopher Way indoor network.`；失败时是 `[error.message]`。 |
 | `validatePlannedRoute(graph, route, { maxOutdoorDistanceMeters? })` | 检查结果：边都存在、关闭的边没有显示成别的状态、`unknown` 无障碍已标出、室外段来自路网或有名字的 Provider、外部直线段 > 40 m 被拒绝、室外连接不超过上限。返回 `ValidationReport`（`warnings` 总为空）。 |
-| `combineRouteLegs(legs, options)` | 把若干 `PlannedRouteLeg` 合成一条 `PlannedRoute`（project 自己拼接路线时用；一般不需要）。 |
+| `combineRouteLegs(legs, options)` | 把若干 `PlannedRouteLeg` 合成一条 `PlannedRoute`（自己拼接路线时用；一般不需要）。 |
 
 ## 在页面中试一试 {#demo}
 

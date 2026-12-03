@@ -27,8 +27,8 @@ umn-campus-map/
     site/AboutPanel.svelte     地图首页、About 面板（含文档入口）
     site/docs/                 文档外壳：i18n、导航、Markdown 渲染、搜索、组件、样式
     site/docs/content.server.ts 构建时读取 Markdown，生成导航 / 搜索索引 / 版本信息
-    site/map/                  project 模块示例（route-data、route-planner……）
-    site/components/           project 组件示例和路线 Demo
+    site/map/                  封装模块示例（route-data、route-planner……）
+    site/components/           界面组件示例和路线 Demo
 ```
 
 文档代码全部在 `src/site/` 和 `src/routes/docs/` 中，`svelte-package` 只打包 `src/lib/`，所以 npm 包的内容不受影响。Markdown、`marked`、`highlight.js`、`mermaid` 只是 `devDependencies`。
@@ -99,11 +99,11 @@ npm run dev
 
 ## 导入路径 {#imports}
 
-文档正文中的示例按 project 的写法导入（`umn-campus-map/routing`），因为 project 通过 npm 包使用地图库。仓库内的文档代码则沿用本仓库的约定，用 `package.json` 的 `imports` 子路径：
+文档正文中的示例按使用方的写法导入（`umn-campus-map/routing`），因为使用方通过 npm 包使用地图库。仓库内的文档代码则沿用本仓库的约定，用 `package.json` 的 `imports` 子路径：
 
 | 写法 | 指向 |
 |---|---|
 | `#lib`、`#lib/routing.js` | `src/lib/`（地图库源码） |
 | `#site/map/route-data.js` 等 | `src/site/`（网站和文档代码） |
 
-把 `src/site/map/*.ts` 复制到 project 时，把 `#lib/routing.js` 换成 `umn-campus-map/routing`，`#lib` 换成 `umn-campus-map`，`#site/` 换成 project 自己的路径（Kit 2 的 `$lib/`）。
+把 `src/site/map/*.ts` 复制到自己的应用时，把 `#lib/routing.js` 换成 `umn-campus-map/routing`，`#lib` 换成 `umn-campus-map`，`#site/` 换成自己的路径（Kit 2 的 `$lib/`）。

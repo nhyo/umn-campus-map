@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The route planning demo: bundled data only, no API key, no external service.
-	// Uses the project modules (src/site/map) exactly as the docs recommend.
+	// Uses the wrapper modules (src/site/map) exactly as the docs recommend.
 	import { onMount } from 'svelte';
 	import { CampusMap, type CampusMapIndex } from '#lib';
 	import { bundledGopherWaySources } from '#lib/gopher-way-data.js';

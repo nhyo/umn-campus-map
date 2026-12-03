@@ -20,7 +20,7 @@ sources:
 | `geometry` | `LineString \| MultiLineString` | 整条路线的几何（步行方向） |
 | `edgeIds` | `string[]` | 用到的全部边，按顺序；外部 Provider 的段没有边 |
 | `distanceMeters` | `number` | 总长度 |
-| `estimatedSeconds` | `number` | **项目估算**时间 |
+| `estimatedSeconds` | `number` | **估算**时间 |
 | `floors` | `string[]` | 依次经过的 `<buildingId>:<floor>` |
 | `transitions` | `RouteTransition[]` | 进出建筑、电梯、楼梯、楼层名称变化 |
 | `warnings` | `RouteWarning[]` | 整条路线的警告（已去重） |
@@ -63,7 +63,7 @@ The Barn → Centennial Hall（0.8.0 实测）：`distanceMeters` 988，`estimat
 | `elevator` | 电梯 | `#b45309` | `Elevator` |
 | `floor-transition` | 楼层转换（楼层名称变化等） | `#b45309` | `Floor change` |
 
-`ROUTE_MODE_COLORS` 和 `ROUTE_MODE_LABELS` 从根入口 `umn-campus-map` 导入（不是 `umn-campus-map/routing`）。`CampusMap` 用同样的颜色绘制，所以 project 的图例和列表应该用这两个常量。标签只有英文；中文标签由 project 提供（本站 `route-format.ts` 的 `LEG_LABELS`）。
+`ROUTE_MODE_COLORS` 和 `ROUTE_MODE_LABELS` 从根入口 `umn-campus-map` 导入（不是 `umn-campus-map/routing`）。`CampusMap` 用同样的颜色绘制，所以图例和列表应该用这两个常量。标签只有英文；中文标签由应用提供（本站 `route-format.ts` 的 `LEG_LABELS`）。
 
 ## 转换 RouteTransition {#transitions}
 
@@ -98,9 +98,9 @@ The Barn → Centennial Hall（0.8.0 实测）：`distanceMeters` 988，`estimat
 
 | `code` | 含义 | 建议 UI 文字 |
 |---|---|---|
-| `estimated-times` | 时间是项目估算 | “时间为估算值” |
+| `estimated-times` | 时间是估算值 | “时间为估算值” |
 | `status-unknown` | 有状态未知的线段 | “部分线段开放状态未知” |
-| `assumed-open` | 按项目规则假定开放（没有实时状态） | “假定开放，未接入实时开放信息” |
+| `assumed-open` | 按数据规则假定开放（没有实时状态） | “假定开放，未接入实时开放信息” |
 | `restricted` | 经过受限线段 | “部分线段受限，可能无法通行” |
 | `closed` | 经过关闭线段（只在 `avoidClosedSegments: false` 时出现） | “路线经过已关闭线段” |
 | `inferred-connections` | 用到推断的连接 | “部分连接是根据数据推断的” |
@@ -109,7 +109,7 @@ The Barn → Centennial Hall（0.8.0 实测）：`distanceMeters` 988，`estimat
 | `card-access-unknown` | 门禁 / U Card 未知 | “部分门可能需要 U Card” |
 | `same-building-assumption` | 假设同一建筑的各部分互通 | “假设楼内互通，具体走法不在数据中” |
 | `schematic-geometry` | 线是两点直线，不是实际走法 | “地图上的直线只是示意” |
-| `outdoor-rule` | 室外道路按项目规则视为可通行 | “室外路段未考虑天气、施工和交通” |
+| `outdoor-rule` | 室外道路按数据规则视为可通行 | “室外路段未考虑天气、施工和交通” |
 | `outdoor-stairs` | 室外有台阶 | “室外路段有台阶” |
 | `direction-unknown` | 有方向未知的边 | “部分路段的通行方向未知” |
 | `snap-distance` | 坐标端点到路网的距离未计入路线 | “起点 / 终点到路网之间的一小段未规划” |

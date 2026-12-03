@@ -175,7 +175,9 @@ export function renderMarkdown(source: string, lang: Lang, base: string): Render
 				);
 			},
 			code({ text, lang: info }) {
-				const language = (info ?? '').trim().split(/\s+/)[0] || 'text';
+				const [language = 'text', ...flags] = (info ?? '').trim().split(/\s+/).filter(Boolean);
+				// ```ts file=name.ts shows the file name next to the language.
+				const file = flags.find((flag) => flag.startsWith('file='))?.slice(5);
 				codeLanguages.push(language);
 				if (language === 'mermaid') {
 					return (
@@ -189,7 +191,7 @@ export function renderMarkdown(source: string, lang: Lang, base: string): Render
 				const highlighted = hljs.highlight(text, { language: grammar, ignoreIllegals: true }).value;
 				return (
 					`<div class="code-block">` +
-					`<div class="code-head"><span class="code-lang">${escapeHtml(language)}</span>` +
+					`<div class="code-head"><span class="code-lang">${escapeHtml(file ? `${language} · ${file}` : language)}</span>` +
 					`<button type="button" class="copy-button" data-copy data-label="${escapeHtml(strings.copy)}" ` +
 					`data-done="${escapeHtml(strings.copied)}" data-fail="${escapeHtml(strings.copyFailed)}">${escapeHtml(strings.copy)}</button></div>` +
 					`<pre><code class="hljs language-${escapeHtml(grammar)}">${highlighted}</code></pre></div>\n`

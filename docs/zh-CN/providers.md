@@ -9,7 +9,7 @@ sources:
 
 # 外部 Provider
 
-**地图库的所有功能都可以不使用任何外部服务。** Provider 是可选的扩展点：project 有更好的数据源（商业路线服务、校园搜索 API、实时状态源）时接进来。地图库不包含任何厂商 SDK，也不保存任何 API Key。
+**地图库的所有功能都可以不使用任何外部服务。** Provider 是可选的扩展点：有更好的数据源（商业路线服务、校园搜索 API、实时状态源）时接进来。地图库不包含任何厂商 SDK，也不保存任何 API Key。
 
 ## 四类 Provider {#kinds}
 
@@ -22,7 +22,7 @@ sources:
 
 每个 Provider 都有只读的 `id`，会出现在 `providerIds`、`leg.providerId`、警告的 `providerId` 中。fallback 组合的 `id` 是成员 ID 用 `>` 连接，例如 `remote>local-osm`。
 
-`planHybridRoute` 只接受其中两类：`providers.outdoorRouting`（一个或数组）和 `providers.routeStatus`。搜索和匹配由 project 直接调用。
+`planHybridRoute` 只接受其中两类：`providers.outdoorRouting`（一个或数组）和 `providers.routeStatus`。搜索和匹配由调用方直接调用。
 
 ## RemoteProviderOptions {#remote-options}
 
@@ -31,7 +31,7 @@ sources:
 | 字段 | 必需 | 说明 |
 |---|---|---|
 | `providerId` | 是 | Provider ID |
-| `endpoint` | 是 | 基础 URL。**应是 project 自己的后端地址**，而不是第三方服务的地址 |
+| `endpoint` | 是 | 基础 URL。**应是你自己的后端地址**，而不是第三方服务的地址 |
 | `requestMapper` | 否 | `(request, endpoint) => { url, init? }`：生成 URL 和 `fetch` 选项。默认：`GET endpoint`，不带任何参数 |
 | `responseMapper` | 是 | `(json, request) => Result`：把服务的 JSON 转成地图库的类型 |
 | `fetcher` | 否 | 自定义 `fetch`（测试、加请求头、超时） |
@@ -47,7 +47,7 @@ sources:
 - 只支持 `profile: 'walking'`（或不传），其他抛错 `local-osm: only walking is supported`。
 - 起终点吸附到 `maxSnapMeters`（默认 **60 m**）内最近的室外节点；吸附不到时抛错 `local-osm: no outdoor way within 60 m of the origin`。
 - 吸附距离 ≥ 1 m 时，路线段带 `snap-distance` 警告。
-- `planHybridRoute` 的阶段 4 总会自动追加一个本地 OSM Provider，project 不需要自己加。
+- `planHybridRoute` 的阶段 4 总会自动追加一个本地 OSM Provider，不需要自己加。
 
 ### 远程路线服务 {#remote-outdoor}
 
@@ -56,7 +56,7 @@ sources:
 ```ts
 import { createRemoteOutdoorRoutingProvider, type RemoteOutdoorRoute } from 'umn-campus-map/routing';
 
-// project 后端 /api/walking-route 转发到商业路线服务，并在服务端添加 API Key。
+// 你的后端 /api/walking-route 转发到商业路线服务，并在服务端添加 API Key。
 interface BackendRoute {
 	coordinates: [number, number][]; // [lng, lat]
 	meters: number;
@@ -136,8 +136,8 @@ console.log(outdoor.id); // 'campus-routing-api>local-osm'
 
 ```mermaid
 sequenceDiagram
-  participant B as 浏览器（project 前端）
-  participant P as project 后端 /api/walking-route
+  participant B as 浏览器（前端）
+  participant P as 你的后端 /api/walking-route
   participant X as 外部路线服务
   B->>P: POST {from, to}（无 Key）
   P->>X: 请求 + API Key（服务端环境变量）

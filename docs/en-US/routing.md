@@ -8,7 +8,7 @@ sources:
 
 # Route graph and low-level planning
 
-A project's route feature should use [`planHybridRoute`](hybrid-routing). The functions on this page sit one level below it. They are useful for checking data, debugging tools, reachability analysis, or features the library does not offer.
+A route feature should use [`planHybridRoute`](hybrid-routing). The functions on this page sit one level below it. They are useful for checking data, debugging tools, reachability analysis, or features the library does not offer.
 
 ## RouteGraph {#route-graph}
 
@@ -56,7 +56,7 @@ if (edge) {
 | Field | Default | Meaning |
 |---|---|---|
 | `accessibleOnly` | `false` | Only accessible edges: no stairs and no `accessible: false` |
-| `allowUnknownAccessibility` | `true` | With `accessibleOnly`: `unknown` also counts as accessible (**a project rule**) |
+| `allowUnknownAccessibility` | `true` | With `accessibleOnly`: `unknown` also counts as accessible (**a data rule**) |
 | `allowInferredConnections` | `true` | Allow `inferred` connections (outdoor edges are not affected) |
 | `allowUnknownConnections` | `false` | Allow `unknown` placeholder connections |
 | `allowRestricted` | `false` | Allow `restricted` edges |
@@ -100,7 +100,7 @@ console.log(hit?.node.id, hit?.distanceMeters);
 
 ## isOutdoorEdge {#is-outdoor-edge}
 
-`isOutdoorEdge(edge)` returns `true` when `edge.mode` is `outdoor` or `outdoor-connection`. Project rule: outdoor OpenStreetMap paths have no restrictions, and `allowInferredConnections` does not apply to them.
+`isOutdoorEdge(edge)` returns `true` when `edge.mode` is `outdoor` or `outdoor-connection`. Data rule: outdoor OpenStreetMap paths have no restrictions, and `allowInferredConnections` does not apply to them.
 
 ## planRoute {#plan-route}
 
@@ -140,7 +140,7 @@ The key differences from `planHybridRoute`:
 For example, Keller Hall (`01-165`) → Williamson Hall (`01-152`): `planHybridRoute` returns a 434 m `gopher-way-only` route; `planRoute` returns a 449 m route out through an entrance and outdoors.
 
 > [!IMPORTANT]
-> The usual error categories `origin-not-found`, `destination-not-found` and `no-path` appear in the library **only** as `RouteNotFound.reason` of `planRoute`. `planHybridRoute` uses `status` (`invalid-input` / `no-route` / `provider-error`) and `error.code`. This site unifies the two in the project layer; see [Errors, warnings and limits](errors#categories).
+> The usual error categories `origin-not-found`, `destination-not-found` and `no-path` appear in the library **only** as `RouteNotFound.reason` of `planRoute`. `planHybridRoute` uses `status` (`invalid-input` / `no-route` / `provider-error`) and `error.code`. This site unifies the two in the app layer; see [Errors, warnings and limits](errors#categories).
 
 ## When to use the low-level functions {#when}
 

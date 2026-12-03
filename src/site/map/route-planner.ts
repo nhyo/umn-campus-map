@@ -1,6 +1,6 @@
-// Project module: the one place the UI plans routes. It resolves both endpoints first
+// Wrapper module: the one place the UI plans routes. It resolves both endpoints first
 // (so the UI can say which side is wrong), calls planHybridRoute, validates the result
-// and sorts the outcome into the project's error categories.
+// and sorts the outcome into the app-level error categories.
 import {
 	planHybridRoute,
 	resolvePreferences,
@@ -15,7 +15,7 @@ import {
 } from '#lib/routing.js';
 import { checkEndpoint } from './route-endpoints.js';
 
-/** Project-level error categories (see the "Errors, warnings and limits" page). */
+/** App-level error categories (see the "Errors, warnings and limits" page). */
 export type RouteErrorCategory =
 	| 'invalid-input'
 	| 'origin-not-found'
@@ -24,7 +24,7 @@ export type RouteErrorCategory =
 	| 'provider-error'
 	| 'data-load-error';
 
-/** Project-level notices derived from route warnings. */
+/** App-level notices derived from route warnings. */
 export type RouteNoticeCategory =
 	| 'stale-status'
 	| 'unknown-accessibility'

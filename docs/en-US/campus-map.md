@@ -23,7 +23,7 @@ export type { CampusMapIndex, CampusMapProps };
 ```
 
 - Leaflet is imported dynamically in `onMount`, so the component can sit in SSR pages; the map itself only renders in the browser.
-- The component imports `leaflet/dist/leaflet.css`; the project does not need to.
+- The component imports `leaflet/dist/leaflet.css`; you do not need to.
 - The parent element needs a height: `variant="fill"` fills the parent; the default `card` is a rounded card starting at 30rem.
 
 ## Props {#props}

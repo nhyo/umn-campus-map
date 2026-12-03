@@ -1,6 +1,6 @@
 ---
 title: 测试策略
-description: project 应该测试什么、怎样在 Node 中加载真实数据、用假 Provider 测失败路径、位置跟踪的时间注入，以及地图库自身已有的测试。
+description: 使用方应该测试什么、怎样在 Node 中加载真实数据、用假 Provider 测失败路径、位置跟踪的时间注入，以及地图库自身已有的测试。
 sources:
   - tests/hybrid.test.mjs
   - tests/real-data.test.mjs
@@ -13,22 +13,22 @@ sources:
 
 | 层 | 测什么 | 用什么数据 | 工具 |
 |---|---|---|---|
-| 地图库 | 规划算法、Provider、匹配、数据规则 | 小型夹具 + 打包数据 | 地图库自己的测试（project 不需要重复） |
-| project 模块（`src/lib/map/*`） | 错误分类、缓存、预检查、节流、存储 | 打包的真实数据 + 假 Provider | `node:test` 或 Vitest |
+| 地图库 | 规划算法、Provider、匹配、数据规则 | 小型夹具 + 打包数据 | 地图库自己的测试（使用方不需要重复） |
+| 封装模块（例如 `src/lib/map/*`） | 错误分类、缓存、预检查、节流、存储 | 打包的真实数据 + 假 Provider | `node:test` 或 Vitest |
 | 组件 | 加载 / 错误 / 无路线 / 成功四种状态的渲染 | 固定的 `PlannedRoute` 对象 | `@testing-library/svelte` 或 Playwright 组件测试 |
 | 端到端 | 搜索 → 规划 → 地图显示 → 切换偏好 | 真实页面 | Playwright |
 
 > [!NOTE]
-> 本文档站点目前**没有** project 模块或组件的自动化测试；它有的是文档检查（中英文页面和锚点一致、代码块类型检查）、`svelte-check` 和构建时的预渲染检查，见 [文档站点](docs-site#checks)。下面的测试代码是推荐写法。
+> 本文档站点目前**没有**封装模块或组件的自动化测试；它有的是文档检查（中英文页面和锚点一致、代码块类型检查）、`svelte-check` 和构建时的预渲染检查，见 [文档站点](docs-site#checks)。下面的测试代码是推荐写法。
 
 ## 地图库已有的测试 {#library-tests}
 
 地图库仓库的 `npm test`（`node --import ./tests/register.mjs --test tests/*.test.mjs`）包括：
 
 - `tests/hybrid.test.mjs`（小型夹具图）：纯 Gopher Way、楼层和楼梯转换、建筑不解析为中心点；室外连接、选择室外段更短的入口对、按步行距离列出入口、Provider 只走本地无法步行的一侧；无路线的解释、避开关闭的入口、全部关闭时 `no-route`、楼梯永远不算无障碍且 `unknown` 默认算无障碍、Provider 失败时仍返回 `no-route`、无效输入；完整 fallback 只在允许时使用并被标出、远程失败时回退到本地；远程 Provider 映射且 Key 不进包、拒绝直线、搜索本地优先；位置匹配和室内楼层不确定、应用状态。
-- `tests/real-data.test.mjs`（打包数据）：数据检查通过；Keller Hall 楼层之间的纯 Gopher Way 路线；“建筑 A → 短距离步行 → Gopher Way → 短距离步行 → 建筑 B”；St. Paul → Minneapolis 不允许时不交给外部路线；项目规则（全部双向开放、连接路网缺口、入口连接到 Gopher Way 建筑的每层、没有标注入口的建筑取最近点、电梯和楼梯连接每层、不通过入口换层）；兼容性（`planRoute` 仍可用、没有室外路网和建筑列表时仍可用）。
+- `tests/real-data.test.mjs`（打包数据）：数据检查通过；Keller Hall 楼层之间的纯 Gopher Way 路线；“建筑 A → 短距离步行 → Gopher Way → 短距离步行 → 建筑 B”；St. Paul → Minneapolis 不允许时不交给外部路线；数据规则（全部双向开放、连接路网缺口、入口连接到 Gopher Way 建筑的每层、没有标注入口的建筑取最近点、电梯和楼梯连接每层、不通过入口换层）；兼容性（`planRoute` 仍可用、没有室外路网和建筑列表时仍可用）。
 
-project 不需要重复这些测试；升级地图库版本时，在地图库仓库运行一次即可。
+使用方不需要重复这些测试；升级地图库版本时，在地图库仓库运行一次即可。
 
 ## 在 Node 中加载真实数据 {#node-data}
 
@@ -47,7 +47,7 @@ let graph: Promise<RouteGraph> | null = null;
 export const testGraph = () => (graph ??= loadRouteGraph({ fetch: fileFetch }));
 ```
 
-## project 模块应该测的 {#what-to-test}
+## 封装模块应该测的 {#what-to-test}
 
 ### 规划封装 {#planner-tests}
 
@@ -179,6 +179,6 @@ assert.deepEqual(storage.load().preferences, { requireAccessible: true }); // fa
 
 1. 读新版本的 CHANGELOG 和 `DATA_SOURCES.md`。
 2. 在 CI 中运行 `validateRouteData`，比较 `checked` 计数的变化。
-3. 重新运行 project 的规划测试：建筑 ID、楼层、距离的断言可能需要更新（数据会变）。
+3. 重新运行自己的规划测试：建筑 ID、楼层、距离的断言可能需要更新（数据会变）。
 4. 断言策略和类别，而不是精确距离；需要距离时用范围（例如 900–1100 m）。
 5. 更新本文档中的版本号和实测数字。

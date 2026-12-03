@@ -1,6 +1,7 @@
 // Writes every `ts` and `svelte` code block of docs/zh-CN into .snippets/ so that
 // `npm run check:snippets` can type-check them against the library source in src/lib.
-// Blocks marked `ts no-check` are skipped. English code blocks are the same code
+// Blocks marked `ts no-check` are skipped; a block marked `ts file=name.ts` is written
+// as name.ts, so other blocks can import it as './name'. English code blocks are the same code
 // (see build-en.mjs), so the Chinese pages are enough.
 //   node scripts/docs/extract-snippets.mjs
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -63,7 +64,8 @@ for (const page of pages('zh-CN')) {
 		const lines = block.value.split('\n');
 		const body = lines.slice(1, -1).join('\n');
 		const header = `// docs/zh-CN/${page}.md:${block.line + 1}\n`;
-		const name = `${page}-${String(n).padStart(2, '0')}`;
+		const file = flags.find((flag) => flag.startsWith('file='))?.slice(5).replace(/\.(ts|svelte)$/, '');
+		const name = file ?? `${page}-${String(n).padStart(2, '0')}`;
 		if (lang === 'ts') writeFileSync(join(OUT, `${name}.ts`), `${header}${body}\n\nexport {};\n`);
 		else writeFileSync(join(OUT, `${name}.svelte`), `<!-- docs/zh-CN/${page}.md:${block.line + 1} -->\n${body}\n`);
 		count++;

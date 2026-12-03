@@ -1,6 +1,6 @@
 ---
 title: Testing strategy
-description: What a project should test, loading the real data in Node, testing failure paths with fake providers, injecting time into position tracking, and the library's own tests.
+description: What an app should test, loading the real data in Node, testing failure paths with fake providers, injecting time into position tracking, and the library's own tests.
 sources:
   - tests/hybrid.test.mjs
   - tests/real-data.test.mjs
@@ -13,22 +13,22 @@ sources:
 
 | Layer | What to test | Data | Tools |
 |---|---|---|---|
-| Library | Planning algorithms, providers, matching, data rules | Small fixtures + bundled data | The library's own tests (projects need not repeat them) |
-| Project modules (`src/lib/map/*`) | Error categories, caching, pre-checks, throttling, storage | The real bundled data + fake providers | `node:test` or Vitest |
+| Library | Planning algorithms, providers, matching, data rules | Small fixtures + bundled data | The library's own tests (apps need not repeat them) |
+| Wrapper modules (for example `src/lib/map/*`) | Error categories, caching, pre-checks, throttling, storage | The real bundled data + fake providers | `node:test` or Vitest |
 | Components | Rendering of the loading / error / no-route / success states | Fixed `PlannedRoute` objects | `@testing-library/svelte` or Playwright component tests |
 | End to end | Search → plan → map → change preferences | The real page | Playwright |
 
 > [!NOTE]
-> These docs currently have **no** automated tests of project modules or components. What they have are documentation checks (matching Chinese and English pages and anchors, type checks of code blocks), `svelte-check`, and the prerender checks at build time; see [Docs site](docs-site#checks). The test code below is the recommended approach.
+> These docs currently have **no** automated tests of wrapper modules or components. What they have are documentation checks (matching Chinese and English pages and anchors, type checks of code blocks), `svelte-check`, and the prerender checks at build time; see [Docs site](docs-site#checks). The test code below is the recommended approach.
 
 ## The library's existing tests {#library-tests}
 
 `npm test` in the library repository (`node --import ./tests/register.mjs --test tests/*.test.mjs`) covers:
 
 - `tests/hybrid.test.mjs` (a small fixture graph): pure Gopher Way, floor and stair transitions, buildings not resolving to their centre; outdoor connectors, choosing the access point pair with shorter outdoor parts, listing access points by walking distance, providers only used for the side local data cannot walk; explaining no route, avoiding a closed entrance, `no-route` when everything is closed, stairs never counting as accessible and `unknown` counting as accessible by default, `no-route` still returned when a provider fails, invalid input; the full fallback only used when allowed and flagged, falling back to local when the remote fails; remote provider mapping with the key kept out of the package, rejecting straight lines, local-first search; position matching and indoor floor uncertainty, applying statuses.
-- `tests/real-data.test.mjs` (bundled data): the data checks pass; a pure Gopher Way route between Keller Hall floors; "building A → short walk → Gopher Way → short walk → building B"; St. Paul → Minneapolis not handed to an outdoor route unless allowed; the project rules (everything open both ways, gaps in the network joined, entrances linked to every floor of Gopher Way buildings, buildings with no mapped entrance using the nearest point, elevators and stairs linking every floor, no floor change through entrances); compatibility (`planRoute` still works, and so does a graph without the outdoor network or the building list).
+- `tests/real-data.test.mjs` (bundled data): the data checks pass; a pure Gopher Way route between Keller Hall floors; "building A → short walk → Gopher Way → short walk → building B"; St. Paul → Minneapolis not handed to an outdoor route unless allowed; the data rules (everything open both ways, gaps in the network joined, entrances linked to every floor of Gopher Way buildings, buildings with no mapped entrance using the nearest point, elevators and stairs linking every floor, no floor change through entrances); compatibility (`planRoute` still works, and so does a graph without the outdoor network or the building list).
 
-A project does not need to repeat these. When upgrading the library, run them once in the library repository.
+Apps do not need to repeat these. When upgrading the library, run them once in the library repository.
 
 ## Loading the real data in Node {#node-data}
 
@@ -47,7 +47,7 @@ let graph: Promise<RouteGraph> | null = null;
 export const testGraph = () => (graph ??= loadRouteGraph({ fetch: fileFetch }));
 ```
 
-## What project modules should test {#what-to-test}
+## What wrapper modules should test {#what-to-test}
 
 ### The planning wrapper {#planner-tests}
 
@@ -179,6 +179,6 @@ assert.deepEqual(storage.load().preferences, { requireAccessible: true }); // th
 
 1. Read the new version's CHANGELOG and `DATA_SOURCES.md`.
 2. Run `validateRouteData` in CI and compare the `checked` counts.
-3. Run the project's planning tests again: assertions on building IDs, floors and distances may need updating (the data changes).
+3. Run your own planning tests again: assertions on building IDs, floors and distances may need updating (the data changes).
 4. Assert strategies and categories rather than exact distances; when a distance matters, use a range (such as 900–1100 m).
 5. Update the version numbers and measured figures in these docs.

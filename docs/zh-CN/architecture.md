@@ -1,28 +1,28 @@
 ---
-title: Project 架构
-description: project 与 umn-campus-map 的职责边界、推荐目录结构和每个模块的职责。
+title: 接入架构
+description: 应用与 umn-campus-map 的职责边界、推荐目录结构和每个模块的职责。
 sources:
   - src/lib/routing.ts
   - src/lib/CampusMap.svelte
   - src/site/DirectionsPanel.svelte
 ---
 
-# Project 架构
+# 接入架构
 
 ## 职责边界 {#responsibilities}
 
-地图库只做“数据 → 图 → 路线 → 绘制”。用户、存储、密钥、调度和界面都由 project 负责。不要修改地图库内部实现；需要不同行为时，在 project 的封装模块里处理，或者向地图库提交新版本。
+地图库只做“数据 → 图 → 路线 → 绘制”。用户、存储、密钥、调度和界面都由使用它的应用负责。不要修改地图库内部实现；需要不同行为时，在应用自己的封装模块里处理，或者向地图库提交新版本。
 
-| project 负责 | 地图库负责 |
+| 应用负责 | 地图库负责 |
 |---|---|
 | 用户输入和 UI 状态（起终点、楼层、偏好、加载/错误状态） | 数据解析和图构建（`loadRouteGraph`、`parseRouteData`、`buildRouteGraph`） |
 | 收藏地点、路线持久化和历史记录 | Gopher Way 优先路线规划（`planHybridRoute` 的四个阶段） |
-| 浏览器定位权限、`watchPosition`、节流 | 入口、电梯、楼梯和楼层转换建模（打包数据和项目规则） |
+| 浏览器定位权限、`watchPosition`、节流 | 入口、电梯、楼梯和楼层转换建模（打包数据和数据规则） |
 | API Key 和后端代理 | 路线结果、路线段、转换和警告生成（`PlannedRoute`） |
 | 实时状态刷新调度（何时调用状态 Provider） | 状态合并（`applyRouteStatuses`）和新鲜度判断 |
 | 设备导航 UI、重新规划的时机 | 路线匹配和基础重规划判断（`matchPositionToRoute().shouldReroute`） |
 | 中文界面文字（库返回的说明和警告只有英文） | 地图路线图层的显示接口（`CampusMap` 的 props） |
-| 把 `unknown` 显示为“未知”、把警告显示给用户 | 在结果中标出 `unknown`、`inferred`、项目规则 |
+| 把 `unknown` 显示为“未知”、把警告显示给用户 | 在结果中标出 `unknown`、`inferred` 和按数据规则得出的值 |
 
 ## 推荐目录结构 {#layout}
 
@@ -44,7 +44,7 @@ src/lib/components/
 ```
 
 > [!TIP]
-> 本网站仓库自带这套模块的实现：`src/site/map/*.ts` 和 `src/site/components/*.svelte`。[路线 Demo](demo) 就是用它们搭出来的，可以复制到 project 中（复制时改导入路径，见 [文档站点](docs-site#imports)）。
+> 本网站仓库自带这套模块的实现：`src/site/map/*.ts` 和 `src/site/components/*.svelte`。[路线 Demo](demo) 就是用它们搭出来的，可以复制到自己的应用中（复制时改导入路径，见 [文档站点](docs-site#imports)）。
 
 ## 模块职责 {#modules}
 
@@ -70,7 +70,7 @@ src/lib/components/
 
 ### route-status.ts {#route-status}
 
-- `createStatusProvider(graph, remoteEndpoint?)`：有 project 自己的状态接口时“远程 → 打包快照”，否则只用打包快照。
+- `createStatusProvider(graph, remoteEndpoint?)`：有自己的状态接口时“远程 → 打包快照”，否则只用打包快照。
 - `refreshRouteStatuses(graph, provider)`：定时调用，返回已应用状态的新图；失败时返回原图和 `stale-status` 警告。
 - 详见 [路线状态](route-status)。
 

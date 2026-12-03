@@ -10,7 +10,7 @@ sources:
 
 # API 参考
 
-本页列出 `umn-campus-map@0.8.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否需要 project 封装、错误或警告。
+本页列出 `umn-campus-map@0.8.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
 
 ## 索引 {#index}
 
@@ -621,7 +621,7 @@ console.log(local.id, Math.round(leg.distanceMeters)); // local-osm …
 
 | | |
 |---|---|
-| 用途 | 任意路线服务（经 project 后端） |
+| 用途 | 任意路线服务（经你的后端转发） |
 | 导入 | `import { createRemoteOutdoorRoutingProvider } from 'umn-campus-map/routing';` |
 | 签名 | `createRemoteOutdoorRoutingProvider(options: RemoteProviderOptions<OutdoorRoutingRequest, RemoteOutdoorRoute>): OutdoorRoutingProvider` |
 | 参数 | `providerId`、`endpoint`、`requestMapper?`、`responseMapper`、`fetcher?` |
@@ -956,7 +956,7 @@ console.log((await createLocalRouteStatusProvider(graph).getStatuses()).length);
 ```ts
 import { createRemoteRouteStatusProvider, type RouteStatus } from 'umn-campus-map/routing';
 
-const remote = createRemoteRouteStatusProvider({ providerId: 'project-status-api', endpoint: '/api/route-status', responseMapper: (json) => json as RouteStatus[] });
+const remote = createRemoteRouteStatusProvider({ providerId: 'status-api', endpoint: '/api/route-status', responseMapper: (json) => json as RouteStatus[] });
 console.log(remote.id);
 ```
 

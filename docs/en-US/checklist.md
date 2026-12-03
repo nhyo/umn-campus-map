@@ -1,12 +1,12 @@
 ---
-title: Project integration checklist
+title: Release checklist
 description: Go through it before release — data, endpoints, planning, showing results, the map, device location and personal data — with the full integration flowchart.
 sources:
   - src/lib/routing.ts
   - src/lib/CampusMap.svelte
 ---
 
-# Project integration checklist
+# Release checklist
 
 ## Integration flow {#flow}
 
@@ -63,14 +63,14 @@ flowchart TD
 - [ ] The `requireAccessible` option explains that `unknown` is used by default, and an "only confirmed accessible segments" option (`allowUnknownAccessibility: false`) is offered.
 - [ ] `no-route` shows `reasons`; "a route exists if" suggestions are buttons; accessibility requirements are never relaxed automatically.
 - [ ] In development, `validatePlannedRoute` runs on every route with the same parameters as planning.
-- [ ] External providers only point at the project backend; API keys are not in front-end code; `fetcher` sets a timeout.
+- [ ] External providers only point at your own backend; API keys are not in front-end code; `fetcher` sets a timeout.
 
 ## 4. Showing results {#results}
 
 - [ ] `routeStrategy` is shown, with a prominent notice for `full-external-fallback` and `outdoor-only`.
 - [ ] Times read "about N minutes" and are labelled as estimates.
 - [ ] The Gopher Way share, total outdoor length and longest outdoor part are shown.
-- [ ] Each leg has its type colour (`ROUTE_MODE_COLORS`), length and instruction; instructions in the page's language come from the project.
+- [ ] Each leg has its type colour (`ROUTE_MODE_COLORS`), length and instruction; instructions in the page's language come from the app.
 - [ ] Transitions are shown: elevators, stairs, floor name changes, entering and leaving buildings.
 - [ ] Every warning is shown (at least `unknown-accessibility`, `card-access-unknown`, `assumed-open`, `no-gopher-way`, `stale-status`), none hidden for being `severity: 'info'`.
 - [ ] Every `unknown` is shown as "unknown", never as "yes" or "no".

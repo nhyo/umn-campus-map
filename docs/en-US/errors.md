@@ -1,6 +1,6 @@
 ---
 title: Errors, warnings and limits
-description: How the project's error categories map to what the library actually returns, notice categories, UI wording, and the known limits of the data and features.
+description: How an app's error categories map to what the library actually returns, notice categories, UI wording, and the known limits of the data and features.
 sources:
   - src/lib/routing/hybrid-planner.ts
   - src/lib/routing/endpoints.ts
@@ -12,7 +12,7 @@ sources:
 
 ## Error categories {#categories}
 
-The library reports failure in different ways in different functions (a thrown `EndpointError`, `PlannedRoute.status`, `RouteNotFound.reason`, a rejected Promise). A project should turn them into one set of categories and have pages display only categories. `RouteErrorCategory` in this site's `route-planner.ts`:
+The library reports failure in different ways in different functions (a thrown `EndpointError`, `PlannedRoute.status`, `RouteNotFound.reason`, a rejected Promise). An app should turn them into one set of categories and have pages display only categories. `RouteErrorCategory` in this site's `route-planner.ts`:
 
 | Category | When | Where it comes from in the library | What the user sees |
 |---|---|---|---|
@@ -24,7 +24,7 @@ The library reports failure in different ways in different functions (a thrown `
 | `data-load-error` | The route data failed to download or parse | `loadRouteGraph()` rejects | "The route data could not be loaded" with a "retry" button |
 
 > [!NOTE]
-> The library has **no** `planHybridRoute` result named `origin-not-found` / `destination-not-found` / `no-path` / `data-load-error`. The first three only appear in the older `planRoute`; `planHybridRoute` reports every endpoint problem as `invalid-input`. So a project either pre-checks the two endpoints separately before planning (what this site does) or parses the `origin: ` / `destination: ` prefix of `error.message` (not recommended: the wording may change).
+> The library has **no** `planHybridRoute` result named `origin-not-found` / `destination-not-found` / `no-path` / `data-load-error`. The first three only appear in the older `planRoute`; `planHybridRoute` reports every endpoint problem as `invalid-input`. So a caller either pre-checks the two endpoints separately before planning (what this site does) or parses the `origin: ` / `destination: ` prefix of `error.message` (not recommended: the wording may change).
 
 ### Endpoint error codes to categories {#endpoint-codes}
 
@@ -93,17 +93,17 @@ The 250 m threshold of `long-outdoor` is this site's choice (`LONG_OUTDOOR_METER
 
 | Limit | In 0.8.0 |
 |---|---|
-| Live statuses | None. All 1,175 statuses are `open` by project rule |
+| Live statuses | None. All 1,175 statuses are `open` by data rule |
 | Accessibility | Edge `accessible`: `true` 774, `false` 79, `unknown` 884; segments: `unknown` 142, `false` 6, `true` 0 |
-| Door access | Edge `requiresCard`: `unknown` 754, `false` 983 (`false` on entrances is a project rule) |
+| Door access | Edge `requiresCard`: `unknown` 754, `false` 983 (`false` on entrances comes from a data rule) |
 | Connection confidence | Edges: `official` 211, `inferred` 1,526, `unknown` 0 (outdoor edges not counted) |
 | Placeholder nodes | 8 `transition:*` nodes and 20 inferred edges with `needsManualReview: true`, **used by default** (transition type `unknown`) |
 | Assumed entrances | 121 `synthetic` entrances (the point nearest a path when a building has no mapped entrance) |
 | Access point floors | `floor` in `access-points.geojson` is always `'unknown'` |
 | Floor codes | Local to each building; the same code in two buildings does not mean the same height |
 | Indoor paths | Same-building and entrance connections are schematic straight lines (`schematic-geometry`) |
-| Direction | Everything is two-way (project rule); there is no one-way data |
-| Times | All project estimates (walking speed, elevator wait and so on) |
+| Direction | Everything is two-way (data rule); there is no one-way data |
+| Times | All estimates (walking speed, elevator wait and so on) |
 | Coverage | The Twin Cities campuses; no data outside `TWIN_CITIES_BOUNDS` |
 
 ### Features {#feature-limits}
@@ -116,7 +116,7 @@ The 250 m threshold of `long-outdoor` is this site's choice (`LONG_OUTDOOR_METER
 | Chinese search | Local search normalization drops non-ASCII characters, so Chinese aliases do not work |
 | Base map | Public OpenStreetMap tiles; needs a network connection; cannot be changed through props |
 | Building information | `building-info` covers only 87 Gopher Way buildings |
-| Remote provider timeouts | The library sets none; set one in the project's `fetcher` |
+| Remote provider timeouts | The library sets none; set one in the caller's `fetcher` |
 
 ## Where documentation and implementation differ {#discrepancies}
 
@@ -128,6 +128,6 @@ The 250 m threshold of `long-outdoor` is this site's choice (`LONG_OUTDOOR_METER
 | `EndpointError` | — | `name` is `'Error'`; `EndpointErrorCode` is not exported from the entry point |
 | The `floor-not-in-network` message | — | The floor list may end with an empty item (`02, 04, `) |
 | Error categories | `origin-not-found` and the like, as commonly written | Only exist in `planRoute`; see above |
-| Default of `allowUnknownAccessibility` | "unknown does not mean passable" | Planning treats `unknown` as passable by default (project rule) and flags it with a warning. Displays must still show `unknown` as "unknown" |
+| Default of `allowUnknownAccessibility` | "unknown does not mean passable" | Planning treats `unknown` as passable by default (data rule) and flags it with a warning. Displays must still show `unknown` as "unknown" |
 | `planHybridRoute` without `graph` | Loads automatically | The loaded result is cached in a module variable and is not cleared even after a failure |
 | `provider-error` warning message | — | The ID appears twice when a remote provider fails (`remote: remote: HTTP 503`) |

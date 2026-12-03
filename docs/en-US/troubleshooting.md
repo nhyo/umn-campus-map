@@ -17,7 +17,7 @@ sources:
 | `npm install umn-campus-map` gives 404 | The package is not published to the npm registry | Same as above |
 | TypeScript cannot find the `geojson` types | `@types/geojson` is not installed | `npm install -D @types/geojson` |
 | `$lib` does not resolve in SvelteKit (Kit 3) | Kit 3 uses `imports` in `package.json` | Use `#lib/*` subpath imports (how this website's repository does it: [Docs site](docs-site#imports)) |
-| `CampusMap` reports runes errors | The project uses Svelte 4 | Svelte 5 is required |
+| `CampusMap` reports runes errors | The app uses Svelte 4 | Svelte 5 is required |
 
 ## Loading data {#loading}
 

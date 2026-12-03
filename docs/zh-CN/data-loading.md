@@ -23,7 +23,7 @@ flowchart LR
   E --> G[planHybridRoute / 搜索 / 匹配]
 ```
 
-project 通常只调用 `loadRouteGraph()`。`loadRouteData()` 和 `parseRouteData()` 只在需要检查原始数据（例如运行 `validateRouteData`）或从别的地方拿到 JSON 时使用。
+一般只需要调用 `loadRouteGraph()`。`loadRouteData()` 和 `parseRouteData()` 只在需要检查原始数据（例如运行 `validateRouteData`）或从别的地方拿到 JSON 时使用。
 
 ## 推荐做法：整个页面会话只加载一次 {#cache}
 
@@ -46,7 +46,7 @@ export function getRouteGraph(): Promise<RouteGraph> {
 本站的 `src/site/map/route-data.ts` 是更完整的版本：支持自托管数据源、`AbortSignal`，并把失败包装成 `RouteDataError`（`code: 'data-load-error'`）。
 
 > [!NOTE]
-> `planHybridRoute()` 在没有传 `graph` 时也会自己加载并缓存一张图（模块级变量）。但这张缓存不能清除，也不能和 project 的其他代码共用，所以 project 应总是自己加载并显式传入 `graph`。
+> `planHybridRoute()` 在没有传 `graph` 时也会自己加载并缓存一张图（模块级变量）。但这张缓存不能清除，也不能和应用的其他代码共用，所以应当总是自己加载并显式传入 `graph`。
 
 ## 并行加载 {#parallel}
 
@@ -140,7 +140,7 @@ const graph = await loadRouteGraph({ sources });
 > [!IMPORTANT]
 > 9 个文件必须来自同一个版本（`manifest.json` 的 `version` 和 `generatedAt` 相同）。混用版本时边会引用不存在的节点，`validateRouteData` 会报 `edge-node-references` 错误。目录名里带上库版本号（如 `/0.8.0/`）可以避免缓存混版。
 
-数据来源说明：所有地图数据只在 umn-campus-map 仓库中维护；project 只复制发布版本的文件，不修改它们。
+数据来源说明：所有地图数据只在 umn-campus-map 仓库中维护；使用方只复制发布版本的文件，不修改它们。
 
 ## 校验数据 {#validate}
 
@@ -172,7 +172,7 @@ for (const warning of report.warnings) console.log(warning.check, warning.messag
 
 ## 失败处理 {#failures}
 
-| 情况 | 表现 | project 应该 |
+| 情况 | 表现 | 应用应该 |
 |---|---|---|
 | 网络错误 / 离线 | `fetch` 抛出 `TypeError` | 显示“数据加载失败，重试”；不缓存失败 |
 | 文件 404 / 500 | `Error('Routing data request for … failed with status 404')` | 同上；检查自托管路径 |
