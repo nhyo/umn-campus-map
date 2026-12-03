@@ -1,0 +1,479 @@
+{
+	"version": "1.0.0",
+	"generatedAt": "2026-12-03T06:50:04.097Z",
+	"sourceRetrievedAt": "2026-12-03T05:43:33.234Z",
+	"sourceUpdatedAt": "2026-12-02T11:30:43.472Z",
+	"sourceName": "University of Minnesota ArcGIS Online (Gopher Way and accessibility map layers)",
+	"coverage": [
+		"Minneapolis campus, East Bank (site 01)",
+		"Minneapolis campus, West Bank (site 01)",
+		"St. Paul campus (site 02)"
+	],
+	"staleAfterSeconds": 604800,
+	"staleNote": "Status (closures) is a snapshot of the official web map at sourceRetrievedAt, not a live feed. Refetch before relying on it.",
+	"files": {
+		"nodes": "nodes.geojson",
+		"edges": "edges.geojson",
+		"accessPoints": "access-points.geojson",
+		"verticalConnectors": "vertical-connectors.geojson",
+		"segmentAttributes": "segment-attributes.json",
+		"routeStatus": "route-status.json",
+		"outdoorNetwork": "outdoor-network.json"
+	},
+	"outdoorSource": {
+		"source": "OpenStreetMap (Overpass API)",
+		"license": "ODbL 1.0, © OpenStreetMap contributors",
+		"endpoint": "https://overpass-api.de/api/interpreter",
+		"bbox": [
+			44.958,
+			-93.262,
+			44.996,
+			-93.16
+		],
+		"excludedHighway": [
+			"motorway",
+			"motorway_link",
+			"trunk",
+			"trunk_link",
+			"construction",
+			"proposed",
+			"raceway",
+			"bus_guideway",
+			"abandoned",
+			"platform",
+			"corridor"
+		],
+		"osmBase": "2026-12-03T06:41:19Z",
+		"retrievedAt": "2026-12-03T06:43:05.343Z",
+		"rule": "project rule: outdoor ways have no restrictions (anyone may walk them)"
+	},
+	"thresholdsMeters": {
+		"elevatorAttachMeters": 3,
+		"floorNameChangeMeters": 5,
+		"nonAdaMeters": 2,
+		"accessibleElevatorMatchMeters": 6,
+		"elevatorClusterMeters": 4,
+		"entranceNodeMeters": 5,
+		"entranceBuildingMeters": 3,
+		"accessibleConnectionMeters": 4,
+		"stairClusterMeters": 2,
+		"stairRouteMeters": 10,
+		"closureFullFraction": 0.5,
+		"gapCandidateMeters": 5,
+		"entranceOutdoorMeters": 40,
+		"wayfindingAttachMeters": 3,
+		"infoLabelMeters": 10
+	},
+	"estimates": {
+		"walkingMetersPerSecond": 1.2,
+		"stairsMetersPerSecond": 0.6,
+		"elevatorFixedSeconds": 45,
+		"floorTransitionSeconds": 5,
+		"sameBuildingFloorChangeSeconds": 60,
+		"buildingConnectionSeconds": 0,
+		"note": "project defaults, not official figures"
+	},
+	"snapshotCheck": {
+		"bundledSnapshot": "src/lib/data/gopher-way/routes.geojson, different-level.geojson",
+		"matchesOfficial": true,
+		"differences": []
+	},
+	"sources": [
+		{
+			"layer": "GW_ROUTE",
+			"title": "Gopher Way Route",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_ROUTE/FeatureServer/4",
+			"where": "1=1",
+			"featureCount": 121,
+			"dataLastEditDate": "2026-08-07T19:31:23.268Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GW_PORTION_DIFFERENT_LEVEL",
+			"title": "Portion of Route on Different Level",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_PORTION_DIFFERENT_LEVEL/FeatureServer/3",
+			"where": "1=1",
+			"featureCount": 27,
+			"dataLastEditDate": "2026-05-15T19:54:19.155Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GW_ELEVATORS",
+			"title": "Elevator_Points",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_ELEVATORS/FeatureServer/2",
+			"where": "1=1",
+			"featureCount": 140,
+			"dataLastEditDate": "2024-09-26T18:36:22.209Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GW_FLOOR_NAME_CHANGE",
+			"title": "Floor Name Change",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_FLOOR_NAME_CHANGE/FeatureServer/1",
+			"where": "1=1",
+			"featureCount": 36,
+			"dataLastEditDate": "2024-09-26T14:29:30.335Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GW_NON_ADA_ACCESSIBLE",
+			"title": "GW_NON_ADA_ACCESSIBLE",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_NON_ADA_ACCESSIBLE/FeatureServer/0",
+			"where": "1=1",
+			"featureCount": 6,
+			"dataLastEditDate": "2024-09-26T14:21:03.204Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GW_QR_CODE_LOCS",
+			"title": "GW_QR_CODE_LOCS",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_QR_CODE_LOCS/FeatureServer/0",
+			"where": "1=1",
+			"featureCount": 3,
+			"dataLastEditDate": "2024-10-01T16:08:41.113Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GW_INFO_LABELS",
+			"title": "GW_INFO_LABELS",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_INFO_LABELS/FeatureServer/0",
+			"where": "1=1",
+			"featureCount": 1,
+			"dataLastEditDate": "2024-09-26T19:06:09.927Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GW_FP_LINES_STAIRS",
+			"title": "Lines_Clip_Stairs",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_FP_LINES_STAIRS/FeatureServer/6",
+			"where": "SRC_AUTOCAD_LAYER = 'A-FLOR-STRS'",
+			"featureCount": 930,
+			"dataLastEditDate": "2024-09-25T18:41:30.546Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GOPHER_WAY_LEVEL_CONNECTIONS",
+			"title": "GOPHER_WAY_LEVEL_CONNECTIONS",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GOPHER_WAY_LEVEL_CONNECTIONS/FeatureServer/0",
+			"where": "1=1",
+			"featureCount": 162,
+			"dataLastEditDate": "2024-07-09T19:52:09.565Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "Accessible_Exterior_Entrances",
+			"title": "Accessible_Entrances",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/Accessible_Exterior_Entrances/FeatureServer/0",
+			"where": "Site IN ('01','02')",
+			"featureCount": 464,
+			"dataLastEditDate": "2026-08-17T16:51:09.274Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "Accessiblity_Map_Elevators",
+			"title": "Accessiblity_Map_Elevators",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/Accessiblity_Map_Elevators/FeatureServer/0",
+			"where": "Site IN ('01','02')",
+			"featureCount": 216,
+			"dataLastEditDate": "2026-06-25T16:14:43.858Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "Accessibility_Map_Connections",
+			"title": "Accessibility_Map_Connections",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/Accessibility_Map_Connections/FeatureServer/0",
+			"where": "1=1",
+			"featureCount": 66,
+			"dataLastEditDate": "2024-03-19T14:59:18.265Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "EGISADMIN_BUILDING_POLYGON_HOSTED",
+			"title": "EGISADMIN.BUILDING_POLYGON",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/EGISADMIN_BUILDING_POLYGON_HOSTED/FeatureServer/0",
+			"where": "SITE_BUILDING LIKE '01-%' OR SITE_BUILDING LIKE '02-%'",
+			"featureCount": 312,
+			"dataLastEditDate": "2026-12-02T11:30:43.472Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		},
+		{
+			"layer": "GW_WEBMAP_CLOSURES",
+			"title": "Temporary closure sketches in the \"Gopher Way Non-Schematic\" web map",
+			"url": "https://www.arcgis.com/sharing/rest/content/items/7171709069ad4738af674591b0a89136",
+			"featureCount": 8,
+			"dataLastEditDate": "2026-09-20T23:17:17.000Z",
+			"retrievedAt": "2026-12-03T05:43:33.234Z"
+		}
+	],
+	"counts": {
+		"nodes": 779,
+		"nodesByType": {
+			"junction": 329,
+			"endpoint": 21,
+			"elevator": 140,
+			"floor-transition": 47,
+			"wayfinding": 3,
+			"entrance": 239
+		},
+		"edges": 941,
+		"edgesByMode": {
+			"gopher-way": 211,
+			"elevator": 114,
+			"building-connection": 44,
+			"floor-transition": 82,
+			"hallway": 12,
+			"outdoor-connection": 239,
+			"entrance-connection": 239
+		},
+		"edgesByConfidence": {
+			"official": 211,
+			"inferred": 714,
+			"unknown": 16
+		},
+		"segments": 148,
+		"segmentsByAccessible": {
+			"unknown": 142,
+			"false": 6
+		},
+		"segmentsByStatus": {
+			"unknown": 142,
+			"restricted": 3,
+			"closed": 3
+		},
+		"accessPoints": 626,
+		"accessPointsByType": {
+			"building-entrance": 322,
+			"route-connection": 304
+		},
+		"accessPointsConnected": 93,
+		"verticalConnectors": 401,
+		"verticalConnectorsByType": {
+			"elevator": 314,
+			"floor-name-change": 36,
+			"stairs": 51
+		},
+		"verticalConnectorsAttached": 105,
+		"placeholderTransitions": 8,
+		"networkComponents": 2,
+		"connectionCandidates": 1,
+		"sameBuildingLinks": 15,
+		"sameBuildingTransitions": 3,
+		"stairClustersAwayFromRoutes": 57,
+		"outdoorNodes": 29376,
+		"outdoorEdges": 43414,
+		"outdoorEdgesByHighway": {
+			"residential": 4699,
+			"secondary": 1396,
+			"unclassified": 1160,
+			"service": 9965,
+			"tertiary": 1936,
+			"tertiary_link": 31,
+			"pedestrian": 452,
+			"primary": 284,
+			"living_street": 37,
+			"secondary_link": 25,
+			"primary_link": 63,
+			"footway": 21470,
+			"cycleway": 1209,
+			"steps": 331,
+			"path": 303,
+			"emergency_bay": 4,
+			"track": 36,
+			"elevator": 13
+		},
+		"entranceCandidates": 1165,
+		"entrancesLinked": 239,
+		"entrancesWithoutOutdoorWay": 1,
+		"gopherWayBuildings": 88,
+		"gopherWayBuildingsWithEntrance": 78
+	},
+	"needsManualReview": [
+		{
+			"kind": "floor-transition",
+			"nodeId": "transition:44.976934,-93.235020",
+			"between": [
+				"node:01-152:02:44.976934,-93.235020",
+				"node:01-163:0A:44.976934,-93.235020"
+			],
+			"floors": [
+				"02",
+				"0A"
+			],
+			"buildings": [
+				"01-152",
+				"01-163"
+			],
+			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+		},
+		{
+			"kind": "floor-transition",
+			"nodeId": "transition:44.975855,-93.234880",
+			"between": [
+				"node:01-046:0G:44.975855,-93.234880",
+				"node:01-053:0B:44.975855,-93.234880"
+			],
+			"floors": [
+				"0B",
+				"0G"
+			],
+			"buildings": [
+				"01-053",
+				"01-046"
+			],
+			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+		},
+		{
+			"kind": "floor-transition",
+			"nodeId": "transition:44.972627,-93.229845",
+			"between": [
+				"node:01-145:01:44.972627,-93.229845",
+				"node:01-164:0T:44.972627,-93.229845"
+			],
+			"floors": [
+				"01",
+				"0T"
+			],
+			"buildings": [
+				"01-145",
+				"01-164"
+			],
+			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+		},
+		{
+			"kind": "floor-transition",
+			"nodeId": "transition:44.984219,-93.185250",
+			"between": [
+				"node:02-322:0G:44.984219,-93.185250",
+				"node:02-376:0B:44.984219,-93.185250"
+			],
+			"floors": [
+				"0G",
+				"0B"
+			],
+			"buildings": [
+				"02-322",
+				"02-376"
+			],
+			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+		},
+		{
+			"kind": "floor-transition",
+			"nodeId": "transition:44.987678,-93.184184",
+			"between": [
+				"node:02-387:01:44.987678,-93.184184",
+				"node:02-393:02:44.987678,-93.184184"
+			],
+			"floors": [
+				"01",
+				"02"
+			],
+			"buildings": [
+				"02-387",
+				"02-393"
+			],
+			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+		},
+		{
+			"kind": "floor-transition",
+			"nodeId": "transition:44.971676,-93.232060",
+			"between": [
+				"node:01-144:02:44.971676,-93.232060",
+				"node:name:University of Minnesota Medical Ctr - Fairview:01:44.971676,-93.232060"
+			],
+			"floors": [
+				"02",
+				"01"
+			],
+			"buildings": [
+				"01-144",
+				"name:University of Minnesota Medical Ctr - Fairview"
+			],
+			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+		},
+		{
+			"kind": "floor-transition",
+			"nodeId": "transition:44.971002,-93.232851",
+			"between": [
+				"node:01-069:04:44.971002,-93.232851",
+				"node:01-143:02:44.971002,-93.232851"
+			],
+			"floors": [
+				"04",
+				"02"
+			],
+			"buildings": [
+				"01-069",
+				"01-143"
+			],
+			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+		},
+		{
+			"kind": "floor-transition",
+			"nodeId": "transition:44.971366,-93.234084",
+			"between": [
+				"node:01-069:0B:44.971366,-93.234084",
+				"node:01-115:01:44.971366,-93.234084"
+			],
+			"floors": [
+				"01",
+				"0B"
+			],
+			"buildings": [
+				"01-115",
+				"01-069"
+			],
+			"reason": "floor code changes at a shared line end; how people move between the two floors is not in the data"
+		},
+		{
+			"kind": "partial-closure",
+			"segmentId": "routes:23",
+			"coveredFraction": 0.018,
+			"reason": "1.8 % of the segment lies inside the Morrill closure area; which part is closed is not in the data"
+		},
+		{
+			"kind": "partial-closure",
+			"segmentId": "routes:73",
+			"coveredFraction": 0.274,
+			"reason": "27.4 % of the segment lies inside the Magrath closure area; which part is closed is not in the data"
+		},
+		{
+			"kind": "partial-closure",
+			"segmentId": "differentLevel:2",
+			"coveredFraction": 0.116,
+			"reason": "11.6 % of the segment lies inside the Morrill closure area; which part is closed is not in the data"
+		},
+		{
+			"kind": "building-without-entrance",
+			"buildings": [
+				"01-183",
+				"01-212",
+				"02-352",
+				"02-364",
+				"02-365",
+				"02-374",
+				"02-390",
+				"02-410",
+				"name:Graduate Hotel",
+				"name:University of Minnesota Medical Ctr - Fairview"
+			],
+			"reason": "no official or OSM entrance found on these Gopher Way buildings, so their indoor network has no link to outdoor ways"
+		},
+		{
+			"kind": "connection-candidate",
+			"between": [
+				"node:02-352:0B:44.985565,-93.182500",
+				"node:02-410:0B:44.985565,-93.182501"
+			],
+			"floors": [
+				"0B",
+				"0B"
+			],
+			"buildings": [
+				"02-352",
+				"02-410"
+			],
+			"distanceMeters": 0.03,
+			"reason": "line ends of two disconnected parts of the network lie close together but do not share a vertex; not joined"
+		}
+	]
+}

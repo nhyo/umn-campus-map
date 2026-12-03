@@ -31,6 +31,14 @@ abbreviation, address, type, year built, accessibility category, photo and offic
 from the UMN building layer behind campusmaps.umn.edu, through the entry
 `umn-campus-map/building-info`.
 
+The repository also has a new **routing data layer** (not released yet): route nodes and
+connections, building entrances, elevators / stairs / floor-name changes, accessibility, card
+access, direction, indoor/outdoor, estimated times and route status, built from official UMN
+ArcGIS layers. Every record names its source and whether a connection is official, inferred or
+unknown. Use it through the entry `umn-campus-map/routing`; see
+[DATA_SOURCES.md](DATA_SOURCES.md#routing-data). The map now covers the whole Twin Cities campus,
+St. Paul included.
+
 ## Install the component
 
 The package is distributed as a tarball attached to a GitHub Release (it is not on the npm
@@ -76,6 +84,64 @@ info?.detailPageUrl; // official building page, with opening hours
 The entry also exports `buildingInfo` (all records), `buildingInfoSource` (source and retrieval
 date) and the types `CampusBuildingInfo` and `CampusBuildingAddress`. Opening hours are only on
 the official building pages and are not included.
+
+### Routing data
+
+```ts
+import { loadRouteGraph, planRoute } from 'umn-campus-map/routing';
+
+const graph = await loadRouteGraph(); // reads the bundled files in src/lib/data/routing/ (outdoor ways included)
+const route = planRoute(
+	graph,
+	{ buildingId: '01-165', floor: '04' }, // or a node id, { lat, lng } or { accessPointId }
+	{ lat: 44.9762, lng: -93.233 },
+	{ optimize: 'time', accessibleOnly: true, allowUnknownAccessibility: true }
+);
+if (route.found) {
+	route.legs; // grouped by building / floor / kind: walk, elevator, floor-change, building-change, entrance, outdoor
+	route.geometry; // the whole route as one LineString (walking direction)
+	route.totalEstimatedSeconds; // estimate
+	route.warnings; // everything uncertain about this route
+} else {
+	route.reason; // origin-not-found | destination-not-found | no-path
+	route.relaxations; // preference changes that would each find a route
+}
+```
+
+`planRoute` finds the cheapest route with Dijkstra (estimated time by default, metres with
+`optimize: 'distance'`). Closed segments are never used; restricted (partly closed) segments and
+`unknown` placeholder links are not used by default. Inferred links, unknown accessibility and
+floor changes can be penalised (`inferredPenaltySeconds`, `unknownAccessibilityPenaltySeconds`,
+`floorChangePenaltySeconds`). The result's `summary` counts inferred, same-building, outdoor and
+unknown-status steps.
+
+Outdoor ways come from OpenStreetMap (© OpenStreetMap contributors, ODbL) and, by project rule,
+have **no restrictions**: anyone may walk them, either way, at any time (only steps are not
+accessible). Indoor and outdoor networks meet only at building entrances, so routes between
+buildings the Gopher Way does not join, and between Minneapolis and St. Paul, go along outdoor
+ways. For the Gopher Way only, pass `sources` without `outdoorNetwork`:
+
+```ts
+const { outdoorNetwork, ...indoorOnly } = bundledRouteDataSources;
+const graph = await loadRouteGraph({ sources: indoorOnly });
+```
+
+This is not an official route: most indoor links are inferred, most status is unknown, and
+weather, construction and traffic are not considered outdoors.
+
+Other helpers:
+
+- `RouteGraph` holds `nodes`, `edges`, `accessPoints`, `verticalConnectors`,
+  `segmentAttributes`, `routeStatus` and `manifest`, plus lookups by id and an adjacency list.
+- By default `checkEdge()` rejects closed, restricted (partly closed) and `unknown` connections;
+  `inferred` ones are allowed and named in `reasons`. Accessibility, card access and direction are
+  `unknown` when no source has them and are never assumed passable.
+- Also exported: `loadRouteData()`, `parseRouteData()`, `parseOutdoorNetwork()`,
+  `decodePolyline()`, `buildRouteGraph()`, `isOutdoorEdge()`, `reachableFrom()`,
+  `validateRouteData()`, `bundledRouteDataSources` and all types (`RouteNode`, `RouteEdge`,
+  `AccessPointProperties`, `VerticalConnectorProperties`, `SegmentAttributes`, `RouteStatus`,
+  `RouteDataManifest`, …).
+- There is no route-planning UI yet.
 
 ### With your own data (unchanged from 0.1.x)
 
@@ -181,8 +247,8 @@ names, and CORS if it is on another origin). Set it to `none` to show the base m
 
 Site features:
 
-- search the Gopher Way buildings in the current map area (by name, official name,
-  abbreviation, address or data ID);
+- search the Gopher Way buildings of the Twin Cities campus (Minneapolis East Bank, West Bank
+  and St. Paul) by name, official name, abbreviation, address or data ID;
 - building details show the official name, abbreviation, address, type, year built,
   accessibility category and a photo, with a link to the official building page (hours and
   access);
@@ -202,6 +268,10 @@ npm run build      # build the site and package the component
 npm run prepack    # svelte-package + publint -> dist/
 npm pack           # -> umn-campus-map-<version>.tgz
 npm run data:buildings   # refetch building information from the UMN building layer
+npm run data:routing:fetch      # fetch the official ArcGIS layers for routing -> data/sources/arcgis/
+npm run data:routing:osm        # fetch OpenStreetMap ways and entrances -> data/sources/osm/
+npm run data:routing:build      # generate src/lib/data/routing/
+npm run data:routing:validate   # validate the routing data (Node 22.18+ / 23.6+)
 ```
 
 ## Release

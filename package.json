@@ -47,7 +47,13 @@
 			"types": "./dist/building-info.d.ts",
 			"default": "./dist/building-info.js"
 		},
-		"./data/gopher-way/*.geojson": "./dist/data/gopher-way/*.geojson"
+		"./routing": {
+			"types": "./dist/routing.d.ts",
+			"default": "./dist/routing.js"
+		},
+		"./data/gopher-way/*.geojson": "./dist/data/gopher-way/*.geojson",
+		"./data/routing/*.geojson": "./dist/data/routing/*.geojson",
+		"./data/routing/*.json": "./dist/data/routing/*.json"
 	},
 	"scripts": {
 		"dev": "vite dev",
@@ -57,6 +63,10 @@
 		"prepack": "svelte-kit sync && svelte-package && publint",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"data:buildings": "node scripts/fetch-building-info.mjs",
+		"data:routing:fetch": "node scripts/fetch-routing-sources.mjs",
+		"data:routing:osm": "node scripts/fetch-osm-ways.mjs",
+		"data:routing:build": "node scripts/build-routing-data.mjs",
+		"data:routing:validate": "node scripts/validate-routing-data.mjs",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"devDependencies": {

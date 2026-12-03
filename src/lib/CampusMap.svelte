@@ -60,8 +60,11 @@
 		onStatusChange
 	}: CampusMapProps = $props();
 
-	const CAMPUS_SOUTH_WEST: [number, number] = [44.9665, -93.2495];
-	const CAMPUS_NORTH_EAST: [number, number] = [44.982, -93.2205];
+	// Whole Twin Cities campus: Minneapolis East Bank and West Bank, and St. Paul.
+	const CAMPUS_SOUTH_WEST: [number, number] = [44.958, -93.262];
+	const CAMPUS_NORTH_EAST: [number, number] = [44.996, -93.16];
+	// Low enough to show both campuses at once on a phone.
+	const MIN_ZOOM = 13;
 
 	const MAROON = '#7a0019';
 	const GOLD = '#ffcc33';
@@ -306,7 +309,7 @@
 					.map(mapElement, {
 						maxBounds: campusBounds,
 						maxBoundsViscosity: 1,
-						minZoom: 15,
+						minZoom: MIN_ZOOM,
 						maxZoom: 19,
 						zoomControl: false
 					})
@@ -322,7 +325,7 @@
 					attribution: '&copy; OpenStreetMap contributors',
 					bounds: campusBounds,
 					maxZoom: 19,
-					minZoom: 15
+					minZoom: MIN_ZOOM
 				});
 
 				const baseMapLoaded = new Promise<void>((resolve) => {

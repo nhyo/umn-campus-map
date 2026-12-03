@@ -195,7 +195,7 @@
 			variant="fill"
 			selectable
 			showLegend={false}
-			label="UMN Minneapolis campus map with Gopher Way layer"
+			label="UMN Twin Cities campus map with Gopher Way layer"
 			{focusPadding}
 			bind:gopherWayMode
 			bind:selectedBuildingId

@@ -1,0 +1,725 @@
+{
+	"retrievedAt": "2026-12-03T05:43:33.234Z",
+	"organization": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services",
+	"webMap": "https://www.arcgis.com/home/item.html?id=7171709069ad4738af674591b0a89136",
+	"experience": "https://experience.arcgis.com/experience/058494ed354142bb895e9639db34338b/",
+	"layers": [
+		{
+			"name": "GW_ROUTE",
+			"title": "Gopher Way Route",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_ROUTE/FeatureServer/4",
+			"geometryType": "esriGeometryPolyline",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 121,
+			"dataLastEditDate": "2026-08-07T19:31:23.268Z",
+			"schemaLastEditDate": "2026-05-15T19:58:12.703Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "CREATED_USER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "CREATED_DATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "LAST_EDITED_USER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "LAST_EDITED_DATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "SITE_BUILDING_FLOOR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "BLDG_NAME_LABEL",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				}
+			]
+		},
+		{
+			"name": "GW_PORTION_DIFFERENT_LEVEL",
+			"title": "Portion of Route on Different Level",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_PORTION_DIFFERENT_LEVEL/FeatureServer/3",
+			"geometryType": "esriGeometryPolyline",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 27,
+			"dataLastEditDate": "2026-05-15T19:54:19.155Z",
+			"schemaLastEditDate": "2026-05-15T19:54:19.155Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "CREATED_USER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "CREATED_DATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "LAST_EDITED_USER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "LAST_EDITED_DATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "SITE_BUILDING_FLOOR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "BLDG_NAME_LABEL",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				}
+			]
+		},
+		{
+			"name": "GW_ELEVATORS",
+			"title": "Elevator_Points",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_ELEVATORS/FeatureServer/2",
+			"geometryType": "esriGeometryPoint",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 140,
+			"dataLastEditDate": "2024-09-26T18:36:22.209Z",
+			"schemaLastEditDate": "2024-09-26T18:36:22.209Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "SITE_BUILDING_FLOOR",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "GW_FLOOR_NAME_CHANGE",
+			"title": "Floor Name Change",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_FLOOR_NAME_CHANGE/FeatureServer/1",
+			"geometryType": "esriGeometryPoint",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 36,
+			"dataLastEditDate": "2024-09-26T14:29:30.335Z",
+			"schemaLastEditDate": "2024-09-11T19:08:11.719Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "Map_Name",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "GW_NON_ADA_ACCESSIBLE",
+			"title": "GW_NON_ADA_ACCESSIBLE",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_NON_ADA_ACCESSIBLE/FeatureServer/0",
+			"geometryType": "esriGeometryPoint",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 6,
+			"dataLastEditDate": "2024-09-26T14:21:03.204Z",
+			"schemaLastEditDate": "2024-09-25T19:20:57.353Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				}
+			]
+		},
+		{
+			"name": "GW_QR_CODE_LOCS",
+			"title": "GW_QR_CODE_LOCS",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_QR_CODE_LOCS/FeatureServer/0",
+			"geometryType": "esriGeometryPoint",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 3,
+			"dataLastEditDate": "2024-10-01T16:08:41.113Z",
+			"schemaLastEditDate": "2024-09-23T21:15:27.427Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "SHORT_DESCRIPTION",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "LONG_DESCRIPTION",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "GW_INFO_LABELS",
+			"title": "GW_INFO_LABELS",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_INFO_LABELS/FeatureServer/0",
+			"geometryType": "esriGeometryPoint",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 1,
+			"dataLastEditDate": "2024-09-26T19:06:09.927Z",
+			"schemaLastEditDate": "2024-09-26T19:03:47.392Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "LABEL",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "GW_FP_LINES_STAIRS",
+			"title": "Lines_Clip_Stairs",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_FP_LINES_STAIRS/FeatureServer/6",
+			"geometryType": "esriGeometryPolyline",
+			"where": "SRC_AUTOCAD_LAYER = 'A-FLOR-STRS'",
+			"outFields": "OBJECTID,SITE_BUILDING_FLOOR,SRC_AUTOCAD_LAYER",
+			"featureCount": 930,
+			"dataLastEditDate": "2024-09-25T18:41:30.546Z",
+			"schemaLastEditDate": "2024-09-25T18:35:43.057Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "SITE_BUILDING_FLOOR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SITE_BUILDING",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SITE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "BUILDING",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "FLOOR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_LAYER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_FILE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_FILE_MODDATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "ETL_TIMESTAMP",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				}
+			]
+		},
+		{
+			"name": "GOPHER_WAY_LEVEL_CONNECTIONS",
+			"title": "GOPHER_WAY_LEVEL_CONNECTIONS",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GOPHER_WAY_LEVEL_CONNECTIONS/FeatureServer/0",
+			"geometryType": "esriGeometryPoint",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 162,
+			"dataLastEditDate": "2024-07-09T19:52:09.565Z",
+			"schemaLastEditDate": "2024-07-05T16:32:00.161Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "GW_LEVEL",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "GOPHER_WAY_LEVEL_LINES",
+			"title": "GOPHER_WAY_LEVEL_LINES",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GOPHER_WAY_LEVEL_LINES/FeatureServer/0",
+			"geometryType": "esriGeometryPolyline",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 94,
+			"dataLastEditDate": "2024-07-09T19:51:39.039Z",
+			"schemaLastEditDate": "2024-07-05T16:32:00.782Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "ACCESSIBILITY",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "Accessible_Exterior_Entrances",
+			"title": "Accessible_Entrances",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/Accessible_Exterior_Entrances/FeatureServer/0",
+			"geometryType": "esriGeometryPoint",
+			"where": "Site IN ('01','02')",
+			"outFields": "*",
+			"featureCount": 464,
+			"dataLastEditDate": "2026-08-17T16:51:09.274Z",
+			"schemaLastEditDate": "2026-08-17T16:51:09.274Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "CreationDate",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Creator",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "EditDate",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Editor",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "Powered",
+					"type": "esriFieldTypeString",
+					"codedValues": [
+						"Yes",
+						"No"
+					]
+				},
+				{
+					"name": "Interior_BldgToBldg_Connection",
+					"type": "esriFieldTypeString",
+					"codedValues": [
+						"Yes",
+						"No"
+					]
+				},
+				{
+					"name": "Site",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "Accessiblity_Map_Elevators",
+			"title": "Accessiblity_Map_Elevators",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/Accessiblity_Map_Elevators/FeatureServer/0",
+			"geometryType": "esriGeometryPoint",
+			"where": "Site IN ('01','02')",
+			"outFields": "*",
+			"featureCount": 216,
+			"dataLastEditDate": "2026-06-25T16:14:43.858Z",
+			"schemaLastEditDate": "2026-06-25T16:14:43.858Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "CreationDate",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Creator",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "EditDate",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Editor",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "Type_",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "Site",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "Accessibility_Map_Connections",
+			"title": "Accessibility_Map_Connections",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/Accessibility_Map_Connections/FeatureServer/0",
+			"geometryType": "esriGeometryPolyline",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 66,
+			"dataLastEditDate": "2024-03-19T14:59:18.265Z",
+			"schemaLastEditDate": "2024-03-19T14:59:18.265Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "Connection_Type",
+					"type": "esriFieldTypeString",
+					"codedValues": [
+						"Accessible Pedestrian Ramp",
+						"Accessible Pedestrian Skyway",
+						"Accessible Pedestrian Tunnel"
+					]
+				},
+				{
+					"name": "CreationDate",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Creator",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "EditDate",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Editor",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "Accessibility_Map_Slopes",
+			"title": "Accessibility_Map_Slopes",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/Accessibility_Map_Slopes/FeatureServer/0",
+			"geometryType": "esriGeometryPolyline",
+			"where": "1=1",
+			"outFields": "*",
+			"featureCount": 20,
+			"dataLastEditDate": "2024-03-04T20:35:44.703Z",
+			"schemaLastEditDate": "2024-03-11T16:47:26.033Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "CreationDate",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Creator",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "EditDate",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Editor",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "EGISADMIN_BUILDING_POLYGON_HOSTED",
+			"title": "EGISADMIN.BUILDING_POLYGON",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/EGISADMIN_BUILDING_POLYGON_HOSTED/FeatureServer/0",
+			"geometryType": "esriGeometryPolygon",
+			"where": "SITE_BUILDING LIKE '01-%' OR SITE_BUILDING LIKE '02-%'",
+			"outFields": "OBJECTID,SITE_BUILDING,BLDG_NAME_LABEL",
+			"featureCount": 312,
+			"dataLastEditDate": "2026-12-02T11:30:43.472Z",
+			"schemaLastEditDate": "2026-09-14T19:47:04.361Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "SITE_BUILDING",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "BLDG_NAME_LABEL",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_HIERARCHY_PATH",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_CAMPUS_NO",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_CAMPUS_NAME",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_BLDG_NO",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_LEGAL_NAME",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_BLDG_LONG_NAME",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_BLDG_NAME",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_BLDG_ABBR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_ADDRESS1",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_CITY",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_STATE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_ZIP",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_RECORD_FORM",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_BLDG_TYPE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_TRITENURECL",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_ZONE_NAME",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_FM_SUPPORT_STATUS",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_YEAR_ORIG",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_DATE_OCCUPANCY",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "TRI_YEAR_LAST_REMOD",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_BLDG_STAT_NAME",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_TRIRIGA_RECORD_ID",
+					"type": "esriFieldTypeInteger"
+				},
+				{
+					"name": "TRI_SUB_PROPERTY_ID",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_SUB_PROPERTY_NAME",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_DESCRIPTION",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_ADA_NAME",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_NRHP_STATUS",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TRI_GSF",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "TRI_ASF",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "TRI_NSF",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "TRI_SSF",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "TRI_USF",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "TRI_AREA_UNITS",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "BLDG_DETAIL_PAGE_URL",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "GOOGLE_MAPS_URL",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "BLDG_PHOTO_URL",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "MAP_HIGHLIGHT",
+					"type": "esriFieldTypeString",
+					"codedValues": [
+						"Yes",
+						"No"
+					]
+				},
+				{
+					"name": "GEOMETRY_TYPE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "ADA_NAME",
+					"type": "esriFieldTypeString",
+					"codedValues": [
+						"Accessible",
+						"Not Accessible",
+						"Partially Accessible"
+					]
+				},
+				{
+					"name": "CREATED_USER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "CREATED_DATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "LAST_EDITED_USER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "LAST_EDITED_DATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "Shape__Area",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "BLDG_TYPE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "GlobalID",
+					"type": "esriFieldTypeGlobalID"
+				},
+				{
+					"name": "BLDG_NAME_LABEL_SHORT",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "TUNNEL_SECTION",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "FM_DISTRICT_TEAM_URL",
+					"type": "esriFieldTypeString"
+				}
+			]
+		},
+		{
+			"name": "GW_WEBMAP_CLOSURES",
+			"title": "Temporary closure sketches in the \"Gopher Way Non-Schematic\" web map",
+			"url": "https://www.arcgis.com/sharing/rest/content/items/7171709069ad4738af674591b0a89136",
+			"webMapTitle": "Gopher Way Non-Schematic",
+			"webMapModified": "2026-09-20T23:17:17.000Z",
+			"featureCount": 8
+		}
+	]
+}

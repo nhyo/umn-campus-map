@@ -35,7 +35,7 @@
   归到同一建筑；楼层取最后一个 `-` 之后的部分，没有时记为“未指定楼层”。
 - 走廊没有名称字段，只按建筑代码归属。
 - 数字楼层显示为 `Floor N`，其他代码（`0B`、`0G`、`SB` 等）原样显示为 `Level 0B`，不推测含义。
-- 数据中没有路段之间的连接关系。在地图上交叉的线不会被当作相连。
+- 数据中没有路段之间的连接关系。在地图上交叉的线不会被当作相连（路线数据层的连接规则见下文“路线数据”）。
 - 通道长度按线的几何用球面距离计算，是近似值。
 
 ### 附带的数据快照
@@ -53,8 +53,8 @@
 
 在这份快照中：
 
-- 共 89 个建筑；其中 62 个位于当前地图范围（Minneapolis 校区），可以搜索。
-- 另外 27 个建筑（站点 `02`）位于当前地图范围之外，独立站不列出。
+- 共 89 个建筑：站点 `01`（Minneapolis）62 个、站点 `02`（St. Paul）27 个。地图范围覆盖整个双子城校区，
+  全部可以搜索（0.4.0 及以前只覆盖 Minneapolis）。
 - 地图范围内有 29 个“建筑 + 楼层”组合只有路线，没有建筑轮廓或走廊。
 - 2 个建筑没有标准代码，按名称关联：University of Minnesota Medical Ctr - Fairview、Graduate Hotel。
 - **Keller Hall**（`01-165`）：4 楼有建筑轮廓、13 个走廊多边形和 1 条路线（`routes` OBJECTID 60）；
@@ -100,12 +100,170 @@
 
 ### 未提供的信息
 
-开放时间、出入口、详细无障碍信息和步行时间不在附带数据中，独立站不显示。每个建筑都链接到
+开放时间和门禁不在任何附带数据中。出入口、电梯、无障碍和估算时间现在有路线数据层（见上文“路线数据”），
+但独立站界面尚未显示它们。每个建筑都链接到
 官方详情页（开放时间和出入信息），其余请查看官方地图。
+
+### 路线数据（routing）
+
+`src/lib/data/routing/`（入口 `umn-campus-map/routing`）是为个人路线规划准备的数据层：节点、路段、
+出入口、垂直连接、室外道路和状态，每条记录都带来源。它提供数据、读取和校验工具以及路线规划器
+`planRoute`，不包含界面。
+
+| 文件                          | 内容                                                                  |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `nodes.geojson`               | 779 个节点：路线端点/交汇点、电梯点、楼层名称变化点、待核实转换点、二维码指引点、239 个建筑入口 |
+| `edges.geojson`               | 941 条边：路线片段、电梯连接、建筑间连接、同建筑连接、楼层转换、入口连接 |
+| `outdoor-network.json`        | 室外路网（OpenStreetMap）：29376 个节点、43414 条边，紧凑格式         |
+| `access-points.geojson`       | 626 个出入口：无障碍外部入口、建筑间室内连接点、Gopher Way 层级连接点 |
+| `vertical-connectors.geojson` | 401 个垂直连接：电梯、楼层名称变化、楼梯（候选位置）                  |
+| `segment-attributes.json`     | 148 条路段（`routes:<OBJECTID>`、`differentLevel:<OBJECTID>`）的属性  |
+| `route-status.json`           | 路段、垂直连接和出入口的状态（1175 条）                               |
+| `manifest.json`               | 版本、生成时间、来源图层及其更新时间、阈值、估算值、统计、待人工核实清单 |
+
+重新生成：`npm run data:routing:fetch`（抓取官方图层到 `data/sources/arcgis/`）、
+`npm run data:routing:osm`（抓取 OpenStreetMap 室外道路到 `data/sources/osm/`）→
+`npm run data:routing:build` → `npm run data:routing:validate`。
+
+**数据来源**
+
+- 来自本仓库：路段几何和 ID 来自附带的 `routes.geojson`、`different-level.geojson`。生成时会与官方
+  `GW_ROUTE`、`GW_PORTION_DIFFERENT_LEVEL` 逐条比对：本次 148 条全部一致（`manifest.snapshotCheck`），
+  因此原有 `routes:<OBJECTID>` / `differentLevel:<OBJECTID>` ID 原样保留。建筑类型取自 `building-info.ts`。
+- 来自 UMN 官方 ArcGIS（`services1.arcgis.com/NEfPUcqTuMvqwoCp`，公开可查询，未写明许可条款，权利归
+  University of Minnesota）。原始快照保存在 `data/sources/arcgis/`（不进入安装包），`index.json` 记录每个
+  图层的地址、要素数和数据最后编辑时间：
+
+  | 图层                                                   | 用途                                     | 数据最后编辑           |
+  | ------------------------------------------------------ | ---------------------------------------- | ---------------------- |
+  | `GW_ROUTE`、`GW_PORTION_DIFFERENT_LEVEL`               | 路段（与本仓库快照比对）、每条的编辑时间 | 2026-08-07、2026-05-15 |
+  | `GW_ELEVATORS`（140）                                  | Gopher Way 上的电梯点，带楼层代码        | 2024-09-26             |
+  | `GW_FLOOR_NAME_CHANGE`（36）                           | 楼层名称变化点                           | 2024-09-26             |
+  | `GW_NON_ADA_ACCESSIBLE`（6）                           | 不符合 ADA 的连接点                      | 2024-09-26             |
+  | `GW_QR_CODE_LOCS`（3）、`GW_INFO_LABELS`（1）          | 指引点、提示文字                         | 2024-10-01             |
+  | `GW_FP_LINES_STAIRS`（只取 `A-FLOR-STRS`，930）        | 楼梯平面线                               | 2024-09-25             |
+  | `GOPHER_WAY_LEVEL_CONNECTIONS`（162）                  | 示意图中的层级连接点                     | 2024-07-09             |
+  | `Accessible_Exterior_Entrances`（站点 01/02，464）     | 无障碍入口、是否电动门、是否建筑间室内连接 | 2026-08-17           |
+  | `Accessiblity_Map_Elevators`（站点 01/02，216）        | 无障碍地图上的电梯和座椅升降机           | 2026-06-25             |
+  | `Accessibility_Map_Connections`（66）                  | 无障碍隧道、天桥、坡道线                 | 2024-03-19             |
+  | `EGISADMIN_BUILDING_POLYGON_HOSTED`（站点 01/02，312） | 建筑轮廓，用于把点归到建筑               | 2026-12-02             |
+  | 官方网页地图 “Gopher Way Non-Schematic” 的关闭标注      | 临时关闭区域（8 个图形）                 | 2026-09-20（网页地图修改时间） |
+
+  本次抓取时间：2026-12-03T05:43Z（`manifest.sourceRetrievedAt`）。
+- 官方网页地图对图层含义的说明被直接采用：楼层名称变化 =“Taking elevator not required, route continues
+  on same level”；`different-level` = “Portion of Route On Different Level (Floorplan of that level not shown)”。
+
+每条记录都有 `source`、`sourceLayer`、`sourceObjectId`（原始 `OBJECTID`）、`sourceUrl`、
+`sourceUpdatedAt` 和 `convertedAt`。
+
+**连接关系：official / inferred / unknown**
+
+| 边的类型              | 数量 | 可信度     | 依据                                                                 |
+| --------------------- | ---: | ---------- | -------------------------------------------------------------------- |
+| `gopher-way` 路线片段 |  211 | `official` | 官方路线线条本身：线的两端之间可通行                                 |
+| `building-connection` |   44 | `inferred` | 两栋建筑的线端是**同一个数字化顶点**，且楼层代码相同                 |
+| `floor-transition`    |   60 | `inferred` | 楼层代码在共享顶点处变化，且 5 m 内有官方楼层名称变化点              |
+| `elevator`            |  114 | `inferred` | 路线点距官方电梯点不超过 3 m（必要时在线上最近点切分）               |
+| `hallway`（同建筑）   |   12 | `inferred` | 同一建筑、同一楼层但互不连通的部分，在最近的一对节点之间连接（直线示意） |
+| `floor-transition`（同建筑） | 6 | `inferred` | 同一建筑、不同楼层的部分，经 3 个“同建筑楼层转换”节点连接 |
+| `floor-transition`    |   16 | `unknown`  | 不同建筑之间楼层代码变化，但附近没有楼层名称变化点、电梯或楼梯：8 个占位转换节点，需人工核实 |
+| `entrance-connection` |  239 | `inferred` | 建筑入口到同一建筑最近的 Gopher Way 节点（直线示意）                  |
+| `outdoor-connection`  |  239 | `inferred` | 建筑入口到 40 m 内最近的室外路段节点（直线示意）                      |
+| `outdoor`（`outdoor-network.json`） | 43414 | `inferred` | OpenStreetMap 路段，只在共享节点处相连               |
+
+规则：
+
+- 只在线端坐标完全相同（或线端正好落在另一条线的顶点上）时连接；只是在地图上交叉或靠近的线**不**连接。
+  距离不超过 5 m 但不相连的 4 处断点列在 `manifest.needsManualReview`（`connection-candidate`），没有生成边。
+- **同一建筑内不论楼层都视为连通**（项目规则，不是官方数据）：每栋建筑内互不连通的部分，在最近的一对路线
+  节点之间连接，优先同层；跨层时经过一个 `same-building` 楼层转换节点（估算 60 s 换层时间），具体走楼梯
+  还是电梯数据中没有。这些边带 `sameBuilding: true`、`schematicGeometry: true`。官方标为关闭的路段仍然
+  不可通行：Morrill Hall（`01-046`）和 `02-373` 内只靠关闭路段相连的部分不会被这条规则绕过。
+- 节点按“建筑 + 楼层”区分。楼层变化只能经过电梯、楼梯或楼层转换节点，校验脚本会检查这一点。
+- `different-level` 的线不会被当成电梯；楼层编号变化也不会被用来推断电梯。
+- 只看 Gopher Way 本身，路网分成 12 个互不连通的部分；加上室外道路后只剩 `02-352` 一栋孤立（见下文）。
+
+**室外道路（OpenStreetMap）**
+
+- 室外路网来自 OpenStreetMap（Overpass API，© OpenStreetMap contributors，ODbL 1.0）。
+  `npm run data:routing:osm` 抓取地图范围（南 44.958、西 -93.262、北 44.996、东 -93.16）内的全部
+  `highway=*` 路段和 `entrance=*` 节点，存到 `data/sources/osm/ways.json`（不进入安装包），并记录 OSM
+  数据时间（`manifest.outdoorSource.osmBase`）。超出范围的部分被裁掉。
+- 不包括人不能走的道路：`motorway`、`trunk` 及其匝道，以及在建、规划中、废弃的道路等
+  （`manifest.outdoorSource.excludedHighway`）。
+- 生成 29376 个室外节点、43414 条室外边（人行道 21470、服务道路 9965、住宅街道 4699、台阶 331 等），
+  以紧凑格式存在 `outdoor-network.json`（约 2.8 MB，gzip 后约 1 MB），`parseRouteData()` 会把它展开成
+  普通的节点（`osm:<OSM 节点 ID>`）和边（`edge:osm:<way ID>/<序号>`，`mode: 'outdoor'`）。
+- 路段只在 OSM 中共享的节点处相连，不按交叉或靠近来连接（`connectionConfidence: 'inferred'`）。
+- **室外道路没有任何限制**（项目规则，不是官方或 OSM 数据）：所有室外边 `status: 'open'`，
+  `statusSource` 写明这条规则；`requiresCard: false`、`direction: 'both'`。唯一保留的物理事实是台阶
+  （`highway=steps`）不可无障碍通行（`accessible: false`），其余 `accessible: true`。天气、施工和交通
+  都没有考虑。规划时室外边不受 `allowInferredConnections` 和 `inferredPenaltySeconds` 影响；
+  `accessibleOnly` 或 `allowStairs: false` 会避开台阶。
+- 室内外只在建筑入口相连：官方无障碍外部入口（不含建筑间室内连接点）和 OSM `entrance=*` 节点
+  （不含 `emergency`、`exit`、`staircase`、`no`；与官方入口相距 2 m 内的视为重复），且位于有 Gopher Way
+  节点的建筑轮廓上或 3 m 内。每个入口成为一个 `entrance` 节点，连两条示意直线边：
+  - `outdoor-connection`：到 40 m 内最近的室外路段节点，属于室外，`open`；
+  - `entrance-connection`：到同一建筑最近的 Gopher Way 节点（不论楼层，同建筑规则），`status`、门禁、
+    方向都是 `unknown`；入口不可无障碍时为 `false`，否则 `unknown`。
+- 共 1165 个候选入口，239 个接入（1 个 40 m 内没有室外道路）；88 栋有 Gopher Way 节点的建筑中 78 栋有
+  入口。没有入口的 10 栋列在 `manifest.needsManualReview`（`building-without-entrance`）。
+- 接入室外道路后，Gopher Way 节点只剩 St. Paul 的 `02-352`（5 个节点）不与其他部分相连。
+
+**出入口和垂直连接**
+
+- 无障碍入口来自官方图层，位置可信（`locationConfidence: 'official'`），`accessible: true`；
+  `Interior_BldgToBldg_Connection = Yes` 的 142 个点记为 `route-connection`，其余 322 个记为
+  `building-entrance`。所属建筑按点所在或 3 m 内的官方建筑轮廓推断；楼层一律 `unknown`。
+- `connectedNodeId` 只在 5 m 内有路线节点时填写（`inferred`），共 93 个；`connectsToGopherWay` 只会是
+  `true` 或 `unknown`，不会写 `false`。
+- 官方没有“Gopher Way 出入口”和非无障碍入口的数据，因此没有 `gopher-way-entrance`、`building-exit` 记录。
+- `GOPHER_WAY_LEVEL_CONNECTIONS` 来自当前官方地图不再显示的示意图层，`GW_LEVEL` 是层级标签而不是楼层代码，
+  位置记为 `approximate` 并标为需人工核实。
+- 电梯：138 个 Gopher Way 电梯（同一建筑 4 m 内的点合并），其中 75 个接入路网，42 个在 6 m 内匹配到
+  无障碍地图上的电梯（`accessible: true`，其余 `unknown`）。`floors` 只包含已知楼层，通常不完整。
+  另有 176 个无障碍地图上的电梯/座椅升降机未接入路网，只有位置。
+- 楼层名称变化：36 个，`requiresVerticalMovement: false`，其中 30 个接入路网。
+- 楼梯：官方只有楼梯的平面线，没有连接哪些楼层的信息。保留路线 10 m 内的 51 处作为候选位置
+  （`approximate`、`accessible: false`、不接入路网）。
+
+**路段属性**
+
+- `accessible`：6 条路段 2 m 内有官方“不符合 ADA”点，记为 `false`；其余 142 条为 `unknown`。
+  与官方无障碍隧道/天桥/坡道线重合的部分只作为说明（`structure`），不会把整条路段改为无障碍。
+- `requiresCard`、`accessRestriction`、`direction`：所有来源都没有，全部 `unknown`；边的 `bidirectional`
+  也是 `unknown`。
+- `environment`：画在建筑楼层平面上的路段记为 `indoor`（`inferred`）；停车楼内 9 条为 `unknown`。
+  `structure`：隧道 10、天桥 2、坡道 1，其余 `unknown`。
+- 时间是项目估算（`estimated: true`）：步行 1.2 m/s、楼梯 0.6 m/s、电梯固定 45 s、楼层名称变化 5 s，
+  不是官方数据。
+
+**路线状态**
+
+- 官方没有实时状态。唯一的状态信息是官方网页地图上的两处临时关闭标注（Morrill、Magrath），
+  文字为 “This segment of the Gopher Way is temporarily closed.”，没有开始和结束时间。
+- 路段有一半以上落在关闭区域内记为 `closed`（3 条：`routes:54`、`routes:58`、`differentLevel:1`）；
+  只部分落在区域内记为 `restricted`（`partial-closure`，3 条：`routes:23`、`routes:73`、`differentLevel:2`），
+  并列入人工核实清单。`updatedAt` 是网页地图的修改时间（2026-09-20）。
+- 其余路段、全部电梯和出入口都是 `unknown`。室内记录没有一条写成 `open`；只有室外边按项目规则为
+  `open`（带 `statusSource`），校验脚本会拒绝其他 `open`。
+- 状态是抓取时的快照，不是实时数据；`manifest.staleAfterSeconds` 为 7 天，过期后应重新抓取。
+
+**不能用于安全或无障碍承诺的字段**
+
+- 所有 `inferred` 和 `unknown` 的连接、所有估算时间、`environment`、`structure`；
+- `accessible: 'unknown'` 不表示可以通行；`accessible: true` 只代表对应官方图层把该入口或电梯列为无障碍，
+  不代表沿途无障碍；
+- 状态 `unknown` 不表示开放；开放时间、门禁和 U Card 要求请以官方建筑页面为准。
+
+这份数据适合用来开发和测试路线规划（数据结构、加载、过滤），在补齐断点和楼层转换之前不适合为
+真实出行提供导航承诺。室外道路“无限制”是项目规则，不代表某条路此刻可以安全通行。`graph.ts` 的 `checkEdge()` 默认会避开关闭、受限和 `unknown` 的连接。
 
 ### 底图
 
-底图瓦片来自 OpenStreetMap，© OpenStreetMap contributors，ODbL 许可。请遵守
+底图瓦片来自 OpenStreetMap，© OpenStreetMap contributors，ODbL 许可。路线数据中的室外路网
+（`outdoor-network.json`）同样来自 OpenStreetMap，属于 ODbL 下的衍生数据库，再分发时须保留署名并
+遵守 ODbL 的相同方式共享条款。请遵守
 [OSM 瓦片使用政策](https://operations.osmfoundation.org/policies/tiles/)；流量较大的公开部署应改用
 自建或商业瓦片服务。
 
@@ -146,7 +304,7 @@ Coordinates are WGS 84 (EPSG:4326).
 - Numeric floors are shown as `Floor N`; other codes (`0B`, `0G`, `SB`, …) are shown as given,
   for example `Level 0B`, without guessing their meaning.
 - The data has no connections between segments. Lines that cross on the map are not treated as
-  connected.
+  connected (see "Routing data" for the rules of the routing layer).
 - Segment lengths are computed from the line geometry and are approximate.
 
 ### Bundled snapshot
@@ -156,8 +314,9 @@ The bundled files were first taken from the GopherGo course project's `static/da
 the data is maintained: GopherGo no longer keeps its own copy and reads it from this package, and
 updates are made here and shipped in new releases. In that snapshot:
 
-- 89 buildings in total; 62 lie in the current map area (Minneapolis campus) and are searchable.
-- 27 more buildings (site `02`) lie outside the map area and are not listed by the site.
+- 89 buildings in total: 62 on site `01` (Minneapolis) and 27 on site `02` (St. Paul). The map
+  covers the whole Twin Cities campus, so all of them are searchable (up to 0.4.0 only Minneapolis
+  was covered).
 - 29 building floors in the map area have route lines but no outline or hallways.
 - 2 buildings have no standard code and are matched by name: University of Minnesota Medical
   Ctr - Fairview and Graduate Hotel.
@@ -210,12 +369,190 @@ found in the official layer.
 
 ### Not provided
 
-Opening hours, entrances, detailed accessibility information and walking times are not in the
-bundled data, and the site does not show them. Each building links to its official page (hours
+Opening hours and door access are not in any bundled data. Entrances, elevators, accessibility
+and estimated times are now in the routing data layer (see "Routing data"), but the site does not
+show them yet. Each building links to its official page (hours
 and access); see the official maps for the rest.
+
+### Routing data
+
+`src/lib/data/routing/` (entry `umn-campus-map/routing`) is a data layer for personal route
+planning: nodes, edges, access points, vertical connectors and status, with provenance on every
+record, including the outdoor ways. It provides the data, loading and validation helpers and the
+`planRoute` planner; it has no UI.
+
+| File                          | Contents                                                                |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `nodes.geojson`               | 779 nodes: route ends/junctions, elevators, floor-name changes, placeholder transitions, QR wayfinding signs, 239 building entrances |
+| `edges.geojson`               | 941 edges: route pieces, elevator links, building links, same-building links, floor transitions, entrance links |
+| `outdoor-network.json`        | outdoor network (OpenStreetMap): 29,376 nodes, 43,414 edges, compact form |
+| `access-points.geojson`       | 626 points: accessible exterior entrances, interior building-to-building connections, Gopher Way level connections |
+| `vertical-connectors.geojson` | 401 connectors: elevators, floor-name changes, stairs (candidate locations) |
+| `segment-attributes.json`     | attributes of the 148 segments (`routes:<OBJECTID>`, `differentLevel:<OBJECTID>`) |
+| `route-status.json`           | status of segments, connectors and access points (1,175 records)       |
+| `manifest.json`               | version, generation time, source layers and their edit dates, thresholds, estimates, counts, manual-review list |
+
+Regenerate with `npm run data:routing:fetch` (official layers to `data/sources/arcgis/`) and
+`npm run data:routing:osm` (OpenStreetMap ways to `data/sources/osm/`), then
+`npm run data:routing:build` and `npm run data:routing:validate`.
+
+**Sources**
+
+- From this repository: segment geometry and ids come from the bundled `routes.geojson` and
+  `different-level.geojson`. The build compares them feature by feature with the official
+  `GW_ROUTE` and `GW_PORTION_DIFFERENT_LEVEL`; all 148 match (`manifest.snapshotCheck`), so the
+  existing `routes:<OBJECTID>` / `differentLevel:<OBJECTID>` ids are kept. Building types come
+  from `building-info.ts`.
+- From the official UMN ArcGIS organisation (`services1.arcgis.com/NEfPUcqTuMvqwoCp`; publicly
+  queryable, no stated license, rights with the University of Minnesota). Raw snapshots are kept in
+  `data/sources/arcgis/` (not shipped in the package); `index.json` lists each layer's URL,
+  feature count and last data edit. Layers used: `GW_ROUTE`, `GW_PORTION_DIFFERENT_LEVEL`,
+  `GW_ELEVATORS` (140), `GW_FLOOR_NAME_CHANGE` (36), `GW_NON_ADA_ACCESSIBLE` (6),
+  `GW_QR_CODE_LOCS` (3), `GW_INFO_LABELS` (1), `GW_FP_LINES_STAIRS` (stair CAD layer only, 930),
+  `GOPHER_WAY_LEVEL_CONNECTIONS` (162), `Accessible_Exterior_Entrances` (sites 01/02, 464),
+  `Accessiblity_Map_Elevators` (sites 01/02, 216), `Accessibility_Map_Connections` (66),
+  `EGISADMIN_BUILDING_POLYGON_HOSTED` (sites 01/02, 312), and the closure sketches in the official
+  "Gopher Way Non-Schematic" web map (modified 2026-09-20). Retrieved 2026-12-03T05:43Z
+  (`manifest.sourceRetrievedAt`).
+- The official web map's own layer descriptions are used as given: a floor-name change means
+  "Taking elevator not required, route continues on same level"; a different-level line is a
+  "Portion of Route On Different Level (Floorplan of that level not shown)".
+
+Every record has `source`, `sourceLayer`, `sourceObjectId` (the original `OBJECTID`),
+`sourceUrl`, `sourceUpdatedAt` and `convertedAt`.
+
+**Connections: official / inferred / unknown**
+
+| Edge kind             | Count | Confidence | Basis                                                               |
+| --------------------- | ----: | ---------- | ------------------------------------------------------------------- |
+| `gopher-way` piece    |   211 | `official` | the official route line itself                                      |
+| `building-connection` |    44 | `inferred` | two buildings' line ends are **the same digitized vertex**, same floor code |
+| `floor-transition`    |    60 | `inferred` | floor code changes at a shared vertex, official floor-name-change point within 5 m |
+| `elevator`            |   114 | `inferred` | route point within 3 m of an official elevator point (line cut at the closest point if needed) |
+| `hallway` (same building) | 12 | `inferred` | disconnected parts on the same floor of one building, joined at their closest pair of nodes (straight schematic line) |
+| `floor-transition` (same building) | 6 | `inferred` | parts on different floors of one building, joined through 3 same-building transition nodes |
+| `floor-transition`    |    16 | `unknown`  | floor code changes between buildings with no floor-name-change point, elevator or stairs nearby: 8 placeholder nodes for manual review |
+| `entrance-connection` |   239 | `inferred` | building entrance to the nearest Gopher Way node of the same building (straight schematic line) |
+| `outdoor-connection`  |   239 | `inferred` | building entrance to the nearest outdoor way node within 40 m (straight schematic line) |
+| `outdoor` (`outdoor-network.json`) | 43,414 | `inferred` | OpenStreetMap ways, joined only at shared nodes |
+
+- Lines are joined only where their end coordinates are identical (or an end sits exactly on
+  another line's vertex). Lines that only cross or come close are **not** joined. The 4 gaps of
+  5 m or less between disconnected parts are listed in `manifest.needsManualReview`
+  (`connection-candidate`) without edges.
+- **Parts of one building count as connected, whatever the floor** (a project rule, not official
+  data): the disconnected parts inside each building are joined at their closest pair of route
+  nodes, same floor first; across floors through a `same-building` transition node (an estimated
+  60 s to change floors), without saying whether by stairs or elevator. These edges carry
+  `sameBuilding: true` and `schematicGeometry: true`. Officially closed segments stay closed: the
+  parts of Morrill Hall (`01-046`) and `02-373` joined only by closed segments are not bridged.
+- Nodes are per building and floor; a floor change must go through an elevator, stairs or a
+  transition node, and the validator checks this.
+- Different-level lines are never turned into elevators, and floor numbers are never used to
+  infer an elevator.
+- The Gopher Way alone falls into 12 disconnected parts; with the outdoor ways only `02-352` is
+  left cut off (see below).
+
+**Outdoor ways (OpenStreetMap)**
+
+- The outdoor network comes from OpenStreetMap (Overpass API, © OpenStreetMap contributors, ODbL
+  1.0). `npm run data:routing:osm` fetches every `highway=*` way and `entrance=*` node in the map
+  box (south 44.958, west -93.262, north 44.996, east -93.16) to `data/sources/osm/ways.json` (not
+  in the package) and records the OSM data time (`manifest.outdoorSource.osmBase`). Parts outside
+  the box are cut off.
+- Roads people cannot walk on are left out: `motorway`, `trunk` and their links, plus roads under
+  construction, proposed or abandoned (`manifest.outdoorSource.excludedHighway`).
+- The result is 29,376 outdoor nodes and 43,414 outdoor edges (footways 21,470, service roads
+  9,965, residential streets 4,699, steps 331, …), stored compactly in `outdoor-network.json`
+  (about 2.8 MB, 1 MB gzipped). `parseRouteData()` expands it into ordinary nodes
+  (`osm:<OSM node id>`) and edges (`edge:osm:<way id>/<piece>`, `mode: 'outdoor'`).
+- Ways join only at nodes they share in OSM, never because they cross or come close
+  (`connectionConfidence: 'inferred'`).
+- **Outdoor ways have no restrictions** (a project rule, not official or OSM data): every outdoor
+  edge has `status: 'open'` with the rule in `statusSource`, `requiresCard: false` and
+  `direction: 'both'`. The one physical fact kept is that steps (`highway=steps`) are not
+  wheelchair-accessible (`accessible: false`); everything else is `accessible: true`. Weather,
+  construction and traffic are not considered. The planner does not apply
+  `allowInferredConnections` or `inferredPenaltySeconds` to outdoor edges; `accessibleOnly` or
+  `allowStairs: false` avoids steps.
+- Indoor and outdoor networks meet only at building entrances: official accessible exterior
+  entrances (not the interior building-to-building points) and OSM `entrance=*` nodes (not
+  `emergency`, `exit`, `staircase` or `no`; within 2 m of an official entrance counts as a
+  duplicate), on or within 3 m of the footprint of a building with Gopher Way nodes. Each entrance
+  becomes an `entrance` node with two straight schematic edges:
+  - `outdoor-connection` to the nearest outdoor way node within 40 m, outdoor and `open`;
+  - `entrance-connection` to the nearest Gopher Way node of the same building (any floor,
+    same-building rule), with `unknown` status, door access and direction; `accessible` is
+    `false` for an inaccessible entrance, otherwise `unknown`.
+- Of 1,165 candidate entrances, 239 are linked (1 has no outdoor way within 40 m); 78 of the 88
+  buildings with Gopher Way nodes have an entrance. The 10 without are listed in
+  `manifest.needsManualReview` (`building-without-entrance`).
+- With the outdoor ways, the only Gopher Way part still cut off is St. Paul's `02-352` (5 nodes).
+
+**Access points and vertical connectors**
+
+- Accessible entrances are official points (`locationConfidence: 'official'`, `accessible:
+  true`). The 142 with `Interior_BldgToBldg_Connection = Yes` are `route-connection`, the other
+  322 `building-entrance`. The building is inferred from the official footprint containing the
+  point or within 3 m; the floor is always `unknown`.
+- `connectedNodeId` is set only when a route node lies within 5 m (`inferred`; 93 points).
+  `connectsToGopherWay` is only ever `true` or `unknown`, never `false`.
+- No official layer has Gopher Way entrances or non-accessible entrances, so there are no
+  `gopher-way-entrance` or `building-exit` records.
+- `GOPHER_WAY_LEVEL_CONNECTIONS` comes from a schematic layer the current official map no longer
+  shows; `GW_LEVEL` is a level label, not a floor code. Marked `approximate` and for review.
+- Elevators: 138 Gopher Way elevators (points of one building within 4 m merged), 75 attached to
+  the network, 42 matched within 6 m to an elevator on the accessibility map (`accessible: true`;
+  the rest `unknown`). `floors` lists known floors only and is usually incomplete. Another 176
+  accessibility-map elevators / chair lifts are listed with their location only.
+- Floor-name changes: 36, `requiresVerticalMovement: false`, 30 attached to the network.
+- Stairs: the official layer only has stair linework, not the floors stairs join. The 51 clusters
+  within 10 m of a route are kept as candidate locations (`approximate`, `accessible: false`, not
+  attached).
+
+**Segment attributes**
+
+- `accessible`: `false` for the 6 segments within 2 m of an official non-ADA connection point,
+  `unknown` for the other 142. Overlap with official accessible tunnel/skyway/ramp lines is
+  recorded (`structure`) but never makes a whole segment accessible.
+- `requiresCard`, `accessRestriction`, `direction`: no source has them; all `unknown`, and edge
+  `bidirectional` is `unknown` too.
+- `environment`: `indoor` (`inferred`) for lines drawn on a building floor plan; `unknown` for the
+  9 in parking structures. `structure`: tunnel 10, skyway 2, ramp 1, otherwise `unknown`.
+- Times are project estimates (`estimated: true`): walking 1.2 m/s, stairs 0.6 m/s, elevator a
+  fixed 45 s, floor-name change 5 s. They are not official figures.
+
+**Route status**
+
+- There is no official live status. The only status information is two temporary closure areas
+  drawn on the official web map (Morrill, Magrath), labelled "This segment of the Gopher Way is
+  temporarily closed.", with no start or end time.
+- Segments at least half inside a closure area are `closed` (3: `routes:54`, `routes:58`,
+  `differentLevel:1`); segments only partly inside are `restricted` (`partial-closure`, 3:
+  `routes:23`, `routes:73`, `differentLevel:2`) and listed for review. `updatedAt` is the web map's
+  modified time (2026-09-20).
+- Every other segment, elevator and access point is `unknown`. No indoor record is `open`; only
+  outdoor edges are, by project rule (with `statusSource`), and the validator rejects any other
+  `open`.
+- Status is a snapshot from the fetch, not live; `manifest.staleAfterSeconds` is 7 days.
+
+**Fields that must not back safety or accessibility promises**
+
+- every `inferred` or `unknown` connection, every estimated time, `environment` and `structure`;
+- `accessible: 'unknown'` does not mean passable; `accessible: true` only means the official layer
+  lists that entrance or elevator as accessible, not the route around it;
+- status `unknown` does not mean open; check the official building pages for hours, door access
+  and U Card requirements.
+
+The data is fit for developing and testing a route planner (structure, loading, filtering). It is
+not fit for real navigation promises until the gaps and floor transitions are reviewed.
+"Unrestricted" outdoor ways are a project rule, not a statement that a way is safe to walk now.
+`checkEdge()` in `graph.ts` avoids closed, restricted and unknown connections by default.
 
 ### Base map
 
-Tiles come from OpenStreetMap, © OpenStreetMap contributors, under the ODbL. Follow the
+Tiles come from OpenStreetMap, © OpenStreetMap contributors, under the ODbL. The outdoor network
+in the routing data (`outdoor-network.json`) also comes from OpenStreetMap and is a derived
+database under the ODbL: keep the attribution and the share-alike terms when redistributing it. Follow the
 [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/); a high-traffic
 public deployment should use its own or a commercial tile service.

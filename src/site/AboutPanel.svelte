@@ -61,8 +61,8 @@
 <section class="block" aria-labelledby="coverage-title">
 	<h2 id="coverage-title">Coverage</h2>
 	<p>
-		This version covers the Minneapolis campus area shown on the map. Search lists the buildings of
-		the loaded Gopher Way data whose footprint lies in that area.
+		The map covers the whole Twin Cities campus: Minneapolis East Bank and West Bank, and St. Paul.
+		Search lists the buildings of the loaded Gopher Way data whose footprint lies in that area.
 	</p>
 	{#if index && outside.length}
 		<p>
