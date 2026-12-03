@@ -1,25 +1,31 @@
 # umn-campus-map
 
-A Svelte 5 component that shows the University of Minnesota Twin Cities campus on a
-Leaflet map, with a toggleable Gopher Way layer (connected buildings, indoor hallways,
-routes and floor changes) and its legend.
+**简体中文** | [English](README.en.md)
 
-The package contains **no map data**. The host app serves the four Gopher Way GeoJSON
-files and passes their URLs to the component.
+[![Release](https://img.shields.io/github/v/release/nhyo/umn-campus-map?sort=semver)](https://github.com/nhyo/umn-campus-map/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/nhyo/umn-campus-map)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/nhyo/umn-campus-map/total)](https://github.com/nhyo/umn-campus-map/releases)
+[![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-types%20included-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Leaflet 1.9](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet&logoColor=white)](https://leafletjs.com/reference-1.9.4.html)
 
-## Install
+一个 Svelte 5 组件：在 Leaflet 地图上显示明尼苏达大学双城校区（UMN Twin Cities），
+并提供可切换的 Gopher Way 图层（连通建筑、室内走廊、路线和跨楼层路段）及其图例。
 
-The package is distributed as a tarball attached to a GitHub Release (it is not on the
-npm registry). Pin an exact version:
+本包**不含任何地图数据**。四个 Gopher Way GeoJSON 文件由宿主应用提供，再把它们的 URL
+传给组件。
+
+## 安装
+
+本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
 npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.1.1/umn-campus-map-0.1.1.tgz
 ```
 
-Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are
-installed automatically.
+同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
 
-## Usage
+## 用法
 
 ```svelte
 <script lang="ts">
@@ -35,54 +41,51 @@ installed automatically.
 
 <CampusMap {gopherWaySources}>
 	{#snippet toolbar()}
-		<!-- Optional: your own bottom toolbar -->
+		<!-- 可选：自定义底部工具栏 -->
 	{/snippet}
 </CampusMap>
 ```
 
-### Props
+### 参数
 
-| Prop               | Type               | Description                                                                |
-| ------------------ | ------------------ | -------------------------------------------------------------------------- |
-| `gopherWaySources` | `GopherWaySources` | Required. URLs for `buildings`, `hallways`, `routes` and `differentLevel`. |
-| `toolbar`          | `Snippet`          | Optional bottom toolbar. The legend moves up to leave room for it.         |
-| `label`            | `string`           | Accessible label of the map region.                                        |
+| 参数               | 类型               | 说明                                                                 |
+| ------------------ | ------------------ | -------------------------------------------------------------------- |
+| `gopherWaySources` | `GopherWaySources` | 必填。`buildings`、`hallways`、`routes`、`differentLevel` 四个 URL。 |
+| `toolbar`          | `Snippet`          | 可选的底部工具栏。传入后图例会上移，为工具栏留出空间。               |
+| `label`            | `string`           | 地图区域的无障碍标签。                                               |
 
-The URLs are read once when the component mounts.
+URL 只在组件挂载时读取一次。
 
-### Behaviour
+### 行为
 
-- Leaflet is imported after the component mounts, so the component is safe to render
-  with SSR.
-- The plain OpenStreetMap base map is shown first, behind a loading screen. The four
-  GeoJSON files are fetched in parallel; the Gopher Way layer is built after the base
-  map has appeared and is reused on every toggle.
-- The Leaflet stylesheet is imported by the component; no extra CSS import is needed.
-- The map card is `100dvh` tall on narrow screens and becomes a rounded card at
-  `30rem` and wider.
+- Leaflet 在组件挂载后才导入，因此组件可以安全地参与 SSR。
+- 先在加载画面后显示普通 OpenStreetMap 底图；四个 GeoJSON 文件并行请求，Gopher Way
+  图层在底图显示后才构建，之后每次切换都复用同一图层。
+- 组件自带 Leaflet 样式表，无需额外导入 CSS。
+- 窄屏下地图卡片高度为 `100dvh`；宽度达到 `30rem` 及以上时变为圆角卡片。
 
-Base map tiles come from OpenStreetMap; follow the
-[OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+底图瓦片来自 OpenStreetMap，请遵守
+[OSM 瓦片使用政策](https://operations.osmfoundation.org/policies/tiles/)。
 
-## Develop
+## 开发
 
 ```sh
 npm install
-npm run dev        # preview app in src/routes
+npm run dev        # 在 src/routes 中预览
 npm run check      # svelte-check
 npm run prepack    # svelte-package + publint -> dist/
 npm pack           # -> umn-campus-map-<version>.tgz
 ```
 
-To preview the Gopher Way layer locally, copy the GeoJSON files into
-`static/data/gopher-way/`. That folder is git-ignored and never packed.
+如需在本地预览 Gopher Way 图层，请把 GeoJSON 文件复制到 `static/data/gopher-way/`。
+该目录已被 git 忽略，也不会被打进安装包。
 
-## Release
+## 发布
 
-1. Bump `version` in `package.json`.
-2. `npm pack` and check the file list.
-3. Create a GitHub Release `v<version>` and attach `umn-campus-map-<version>.tgz`.
+1. 修改 `package.json` 中的 `version`。
+2. 运行 `npm pack` 并检查文件列表。
+3. 创建 GitHub Release `v<version>`，上传 `umn-campus-map-<version>.tgz` 作为附件。
 
-## License
+## 许可证
 
 [MIT](LICENSE)
