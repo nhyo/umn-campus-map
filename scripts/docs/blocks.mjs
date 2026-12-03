@@ -15,7 +15,7 @@ export const pages = (lang) =>
 		.filter((name) => name.endsWith('.md'))
 		.map((name) => name.slice(0, -3));
 
-export const readPage = (lang, page) => readFileSync(join(DOCS, lang, `${page}.md`), 'utf8');
+export const readPage = (lang, page) => readFileSync(join(DOCS, lang, `${page}.md`), 'utf8').replace(/\r\n/g, '\n');
 
 /**
  * Splits a page into text and code-block parts. A code block part keeps its

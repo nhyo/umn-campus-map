@@ -95,6 +95,19 @@ for (const slug of navSlugs) {
 for (const [key, entry] of pages) {
 	const [lang, slug] = [key.slice(0, 5), key.slice(6)];
 	const page = `docs/${lang}/${fileOf(slug)}.md`;
+	// Mermaid: ASCII ( ) inside an unquoted node label X[...] or X{...} is shape syntax
+	// and breaks the diagram (full-width （） are fine). Quote the label or drop them.
+	for (const block of codeBlocks(entry.source)) {
+		if (block.info !== 'mermaid') continue;
+		block.value.split('\n').forEach((line, i) => {
+			const labels = [
+				...line.matchAll(/[\w-]\[(?!["([/\\])([^\]]*)\]/g),
+				...line.matchAll(/[\w-]\{(?!["{])([^}]*)\}/g)
+			];
+			if (labels.some((m) => /[()]/.test(m[1])))
+				report(`${page}:${block.line + i}`, `Mermaid label with unquoted ( ): ${line.trim()}`);
+		});
+	}
 	for (const match of prose(entry.source).matchAll(/\]\(([^)\s]+)\)/g)) {
 		const target = match[1];
 		if (/^[a-z]+:|^\/|^\./i.test(target)) continue;

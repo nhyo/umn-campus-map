@@ -14,7 +14,7 @@ sources:
 flowchart LR
   Q[User input] --> L[Local search<br/>createLocalBuildingSearchProvider]
   L -- results --> R[BuildingSearchResult list]
-  L -- none --> X[Remote search (optional)<br/>createRemoteBuildingSearchProvider]
+  L -- none --> X[Optional remote search<br/>createRemoteBuildingSearchProvider]
   X -- results --> R
   X -- fails / none --> N[No results]
   R --> E[searchResultToEndpoint]

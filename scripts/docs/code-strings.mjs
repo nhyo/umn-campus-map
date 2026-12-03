@@ -164,7 +164,7 @@ export const CODE_STRINGS = [
 	// search.md
 	['Q[用户输入] --> L[本地搜索<br/>', 'Q[User input] --> L[Local search<br/>'],
 	['L -- 有结果 --> R[BuildingSearchResult 列表]', 'L -- results --> R[BuildingSearchResult list]'],
-	['L -- 空 --> X[远程搜索（可选）<br/>', 'L -- none --> X[Remote search (optional)<br/>'],
+	['L -- 空 --> X[远程搜索（可选）<br/>', 'L -- none --> X[Optional remote search<br/>'],
 	['X -- 有结果 --> R', 'X -- results --> R'],
 	['X -- 失败 / 空 --> N[无结果]', 'X -- fails / none --> N[No results]'],
 	['E --> P[planHybridRoute 的 origin / destination]', "E --> P[planHybridRoute's origin / destination]"],
