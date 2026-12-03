@@ -26,13 +26,18 @@ Since 0.3.0 the package **ships a Gopher Way data snapshot** (four GeoJSON files
 pass your own data URLs. See [DATA_SOURCES.md](DATA_SOURCES.md) for fields, coverage and the
 snapshot.
 
+Since 0.4.0 it also ships **basic information** for those buildings (official name,
+abbreviation, address, type, year built, accessibility category, photo and official page), taken
+from the UMN building layer behind campusmaps.umn.edu, through the entry
+`umn-campus-map/building-info`.
+
 ## Install the component
 
 The package is distributed as a tarball attached to a GitHub Release (it is not on the npm
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.3.0/umn-campus-map-0.3.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.4.0/umn-campus-map-0.4.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
@@ -55,6 +60,22 @@ automatically.
 Vite, webpack 5 and similar bundlers copy the four files into your build. The data is only
 bundled when you import this entry. The raw files are also available as
 `umn-campus-map/data/gopher-way/<name>.geojson`.
+
+### Building information
+
+```ts
+import { getBuildingInfo, formatAddress } from 'umn-campus-map/building-info';
+
+const info = getBuildingInfo('01-165'); // a CampusBuilding.code
+info?.officialName; // 'Kenneth H Keller Hall'
+info?.abbreviation; // 'KHKH'
+formatAddress(info); // '200 Union Street SE, Minneapolis, MN 55455'
+info?.detailPageUrl; // official building page, with opening hours
+```
+
+The entry also exports `buildingInfo` (all records), `buildingInfoSource` (source and retrieval
+date) and the types `CampusBuildingInfo` and `CampusBuildingAddress`. Opening hours are only on
+the official building pages and are not included.
 
 ### With your own data (unchanged from 0.1.x)
 
@@ -160,7 +181,11 @@ names, and CORS if it is on another origin). Set it to `none` to show the base m
 
 Site features:
 
-- search the Gopher Way buildings in the current map area (by name or data ID);
+- search the Gopher Way buildings in the current map area (by name, official name,
+  abbreviation, address or data ID);
+- building details show the official name, abbreviation, address, type, year built,
+  accessibility category and a photo, with a link to the official building page (hours and
+  access);
 - selecting a building moves the map, highlights it and lists the floors in the data;
 - picking a floor shows its outline, hallways and segments, and says so when there is no plan;
 - pick a segment in the list or on the map to see its building, floor, type, length and
@@ -176,6 +201,7 @@ npm run check      # svelte-check
 npm run build      # build the site and package the component
 npm run prepack    # svelte-package + publint -> dist/
 npm pack           # -> umn-campus-map-<version>.tgz
+npm run data:buildings   # refetch building information from the UMN building layer
 ```
 
 ## Release

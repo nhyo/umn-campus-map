@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ExternalLink } from '@lucide/svelte';
 	import type { CampusMapIndex, GopherWayStatus } from '#lib';
+	import { buildingInfo, buildingInfoSource } from '#lib/building-info.js';
 	import { officialLinks, usesBundledData } from './config.js';
 
 	let {
@@ -78,8 +79,9 @@
 	<h2 id="gaps-title">Known gaps</h2>
 	<ul class="gaps">
 		<li>
-			Opening hours, entrances, accessibility details and walking times are not shown: the data
-			has no reliable source for them. Check the official maps.
+			Opening hours, entrances, detailed accessibility information and walking times are not
+			shown here. Each building links to its official page for hours and access; check the
+			official maps for the rest.
 		</li>
 		<li>
 			Segments are shown one at a time. The data does not say which segments connect, so lines
@@ -128,6 +130,14 @@
 				target="_blank"
 				rel="noreferrer">data notes</a
 			>).
+		</li>
+		<li>
+			Building information ({buildingInfo.length} buildings: official name, abbreviation, address,
+			type, year built, accessibility category, photo and official page): the
+			<a href={buildingInfoSource.source} target="_blank" rel="noreferrer"
+				>University of Minnesota building layer</a
+			>
+			behind campusmaps.umn.edu, retrieved {buildingInfoSource.retrievedAt}.
 		</li>
 	</ul>
 	<h3>Official University of Minnesota maps</h3>

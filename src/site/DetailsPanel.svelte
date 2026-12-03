@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { X } from '@lucide/svelte';
+	import { ExternalLink, X } from '@lucide/svelte';
 	import type { CampusBuilding, GopherWaySegment } from '#lib';
+	import { buildingInfoSource, formatAddress, getBuildingInfo } from '#lib/building-info.js';
 	import { formatLength, LAYER_FILES, LAYER_LABELS } from './config.js';
 
 	let {
@@ -25,6 +26,13 @@
 	);
 	const segment = $derived(selectedSegmentId ? segmentsById.get(selectedSegmentId) : undefined);
 	const hasPlan = $derived(!!floor && (floor.hasOutline || floor.hallwayCount > 0));
+	const info = $derived(getBuildingInfo(building.code));
+	const address = $derived(formatAddress(info));
+	let photoFailed = $state(false);
+	$effect(() => {
+		void info?.photoUrl;
+		photoFailed = false;
+	});
 	const totalSegments = $derived(
 		building.floors.reduce((count, entry) => count + entry.segmentIds.length, 0)
 	);
@@ -45,6 +53,54 @@
 			<X size={20} />
 		</button>
 	</header>
+
+	{#if info}
+		<section class="info" aria-labelledby="info-title">
+			<h3 id="info-title" class="visually-hidden">Building information</h3>
+			<div class="info-body">
+				{#if info.photoUrl && !photoFailed}
+					<img
+						class="photo"
+						src={info.photoUrl}
+						alt={`Exterior of ${info.name ?? building.name}`}
+						loading="lazy"
+						referrerpolicy="no-referrer"
+						onerror={() => (photoFailed = true)}
+					/>
+				{/if}
+				<dl>
+					{#if info.officialName && info.officialName !== building.name}
+						<div class="wide"><dt>Official name</dt><dd>{info.officialName}</dd></div>
+					{/if}
+					{#if info.abbreviation}
+						<div><dt>Abbreviation</dt><dd>{info.abbreviation}</dd></div>
+					{/if}
+					{#if address}
+						<div class="wide"><dt>Address</dt><dd>{address}</dd></div>
+					{/if}
+					{#if info.buildingType}
+						<div><dt>Type</dt><dd>{info.buildingType}</dd></div>
+					{/if}
+					{#if info.yearBuilt}
+						<div><dt>Built</dt><dd>{info.yearBuilt}</dd></div>
+					{/if}
+					{#if info.accessibility}
+						<div><dt>Accessibility</dt><dd>{info.accessibility}</dd></div>
+					{/if}
+				</dl>
+			</div>
+			{#if info.detailPageUrl}
+				<a class="official" href={info.detailPageUrl} target="_blank" rel="noreferrer">
+					Hours, access and accessibility on the official building page
+					<ExternalLink size={14} aria-hidden="true" />
+				</a>
+			{/if}
+			<p class="source">
+				Building information from the University of Minnesota building layer, retrieved
+				{buildingInfoSource.retrievedAt}.
+			</p>
+		</section>
+	{/if}
 
 	<fieldset class="floors">
 		<legend>Floor</legend>
@@ -326,8 +382,77 @@
 		font-size: 0.85em;
 	}
 
-	button:focus-visible {
-		outline: 2px solid #7a0019;
-		outline-offset: 2px;
+	.info {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	.info-body {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+	}
+
+	.photo {
+		flex: none;
+		width: 5.5rem;
+		height: 4.25rem;
+		border-radius: 0.5rem;
+		object-fit: cover;
+		background: #f6f2ee;
+	}
+
+	.info dl {
+		display: grid;
+		flex: 1;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.4rem 0.75rem;
+		min-width: 0;
+		margin: 0;
+	}
+
+	.info dl div.wide {
+		grid-column: 1 / -1;
+	}
+
+	.info dd {
+		margin: 0;
+		font-size: 0.88rem;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.official {
+		justify-self: start;
+		color: #7a0019;
+		font-size: 0.88rem;
+		font-weight: 650;
+	}
+
+	.official :global(svg) {
+		margin-left: 0.2rem;
+		vertical-align: -0.1rem;
+	}
+
+	.source {
+		margin: 0;
+		color: #6b6164;
+		font-size: 0.75rem;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	@media (max-width: 480px) {
+		.photo {
+			width: 4.5rem;
+			height: 3.5rem;
+		}
 	}
 </style>

@@ -91,3 +91,40 @@ export interface MapPadding {
 	bottom?: number;
 	left?: number;
 }
+
+/** Postal address of a building. */
+export interface CampusBuildingAddress {
+	street: string;
+	city: string | null;
+	state: string | null;
+	zip: string | null;
+}
+
+/**
+ * Basic building information from the University of Minnesota building layer
+ * (the data behind campusmaps.umn.edu), keyed by the same `<site>-<building>` code
+ * as `CampusBuilding.code`.
+ */
+export interface CampusBuildingInfo {
+	/** `<site>-<building>`, for example `01-165`. */
+	id: string;
+	/** Short display name, for example `Keller Hall`. */
+	name: string | null;
+	/** Legal name, for example `Kenneth H Keller Hall`. */
+	officialName: string | null;
+	/** University building abbreviation, for example `KHKH`. */
+	abbreviation: string | null;
+	address: CampusBuildingAddress | null;
+	/** For example `Minneapolis Campus (01)`. */
+	campus: string | null;
+	/** For example `Academic / Administration`. */
+	buildingType: string | null;
+	/** Year of original construction. */
+	yearBuilt: number | null;
+	/** Accessibility category as published, for example `Accessible`. */
+	accessibility: string | null;
+	/** Official building page (hours, access and accessibility details). */
+	detailPageUrl: string | null;
+	/** Official building photo. */
+	photoUrl: string | null;
+}

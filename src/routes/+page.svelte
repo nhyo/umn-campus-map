@@ -9,6 +9,7 @@
 	} from '#lib';
 	import AboutPanel from '../site/AboutPanel.svelte';
 	import DetailsPanel from '../site/DetailsPanel.svelte';
+	import { getBuildingInfo } from '#lib/building-info.js';
 	import { gopherWaySources } from '../site/config.js';
 
 	let index = $state.raw<CampusMapIndex | null>(null);
@@ -39,13 +40,23 @@
 	const results = $derived.by(() => {
 		const text = query.trim().toLowerCase();
 		if (!text) return [];
-		return searchable
-			.filter(
-				(building) =>
-					building.name.toLowerCase().includes(text) || building.code?.includes(text)
-			)
-			.slice(0, 8);
+		return searchable.filter((building) => searchText(building).includes(text)).slice(0, 8);
 	});
+
+	/** Name, data ID, official name, abbreviation and street address, lower-cased. */
+	function searchText(building: CampusBuilding): string {
+		const info = getBuildingInfo(building.code);
+		return [
+			building.name,
+			building.code,
+			info?.officialName,
+			info?.abbreviation,
+			info?.address?.street
+		]
+			.filter(Boolean)
+			.join(' | ')
+			.toLowerCase();
+	}
 
 	const focusPadding = $derived(wide ? {} : { bottom: sheetHeight });
 	const searchPlaceholder = $derived(
@@ -164,7 +175,11 @@
 							}}
 						>
 							<span>{building.name}</span>
-							<small>{building.floors.map((floor) => floor.label).join(' · ')}</small>
+							<small>
+								{[getBuildingInfo(building.code)?.abbreviation, ...building.floors.map((f) => f.label)]
+									.filter(Boolean)
+									.join(' · ')}
+							</small>
 						</li>
 					{:else}
 						<li class="empty" role="presentation">No Gopher Way building matches “{query}”.</li>

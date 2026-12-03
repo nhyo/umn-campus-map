@@ -71,6 +71,27 @@
   [UMN Campus Maps](https://campusmaps.umn.edu/)。独立站不直接调用这些官方服务；如需改用，
   请先确认其服务条款是否允许第三方站点访问或转载。
 
+### 建筑基础信息
+
+从 0.4.0 起，`src/lib/data/building-info.ts`（入口 `umn-campus-map/building-info`）附带 Gopher Way
+数据中出现的全部 87 个建筑代码的基础信息，全部能在官方图层中找到。
+
+- 来源：University of Minnesota 建筑图层
+  [`EGISADMIN_BUILDING_POLYGON_HOSTED`](https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/EGISADMIN_BUILDING_POLYGON_HOSTED/FeatureServer/0)，即 campusmaps.umn.edu 各张地图共用的建筑数据；
+  抓取日期见 `buildingInfoSource.retrievedAt`（当前为 2026-12-02）。
+- 用 `npm run data:buildings`（`scripts/fetch-building-info.mjs`）重新抓取；按 `SITE_BUILDING`
+  与 Gopher Way 数据的 `<站点>-<建筑>` 代码关联。
+- 字段对应：`BLDG_NAME_LABEL` → `name`，`TRI_LEGAL_NAME` → `officialName`，`TRI_BLDG_ABBR` →
+  `abbreviation`，`TRI_ADDRESS1`/`TRI_CITY`/`TRI_STATE`/`TRI_ZIP` → `address`，`TRI_CAMPUS_NAME` →
+  `campus`，`BLDG_TYPE` → `buildingType`，`TRI_YEAR_ORIG` → `yearBuilt`，`ADA_NAME` →
+  `accessibility`，`BLDG_DETAIL_PAGE_URL` → `detailPageUrl`，`BLDG_PHOTO_URL` → `photoUrl`。
+  链接统一改为 https。
+- 无障碍类别是官方图层的原值（`Accessible` 80 个、`Partially Accessible` 7 个），具体情况以官方
+  详情页为准。
+- 开放时间不在图层中，只写在官方详情页上；本包不抓取网页，只提供详情页链接。照片由官方服务器
+  提供，本包只保存链接。
+- 该图层公开可查询，但没有写明许可条款；数据权利归 University of Minnesota。
+
 ### 独立站的数据配置
 
 - 默认使用附带的数据，构建时作为静态资源一起发布。
@@ -79,8 +100,8 @@
 
 ### 未提供的信息
 
-开放时间、出入口、无障碍信息和步行时间在数据中没有可靠来源，独立站不显示，并引导用户
-查看官方地图。
+开放时间、出入口、详细无障碍信息和步行时间不在附带数据中，独立站不显示。每个建筑都链接到
+官方详情页（开放时间和出入信息），其余请查看官方地图。
 
 ### 底图
 
@@ -156,6 +177,30 @@ updates are made here and shipped in new releases. In that snapshot:
   [UMN Campus Maps](https://campusmaps.umn.edu/). The site does not call these services
   directly; check their terms before using them from a third-party site.
 
+### Building information
+
+Since 0.4.0, `src/lib/data/building-info.ts` (entry `umn-campus-map/building-info`) holds basic
+information for all 87 building codes that appear in the Gopher Way data; every one of them is
+found in the official layer.
+
+- Source: the University of Minnesota building layer
+  [`EGISADMIN_BUILDING_POLYGON_HOSTED`](https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/EGISADMIN_BUILDING_POLYGON_HOSTED/FeatureServer/0), the building data shared by the maps on
+  campusmaps.umn.edu; retrieval date in `buildingInfoSource.retrievedAt` (currently 2026-12-02).
+- Refetch with `npm run data:buildings` (`scripts/fetch-building-info.mjs`). Records are linked
+  by `SITE_BUILDING` to the `<site>-<building>` code of the Gopher Way data.
+- Fields: `BLDG_NAME_LABEL` → `name`, `TRI_LEGAL_NAME` → `officialName`, `TRI_BLDG_ABBR` →
+  `abbreviation`, `TRI_ADDRESS1`/`TRI_CITY`/`TRI_STATE`/`TRI_ZIP` → `address`,
+  `TRI_CAMPUS_NAME` → `campus`, `BLDG_TYPE` → `buildingType`, `TRI_YEAR_ORIG` → `yearBuilt`,
+  `ADA_NAME` → `accessibility`, `BLDG_DETAIL_PAGE_URL` → `detailPageUrl`, `BLDG_PHOTO_URL` →
+  `photoUrl`. Links are rewritten to https.
+- The accessibility category is the layer's own value (`Accessible` for 80, `Partially
+  Accessible` for 7); check the official building page for details.
+- Opening hours are not in the layer, only on the official building pages; the package does not
+  scrape pages and only links to them. Photos are served by the official server; the package
+  only stores their URLs.
+- The layer is publicly queryable but states no license terms; rights in the data stay with the
+  University of Minnesota.
+
 ### Data for the standalone site
 
 - By default the site uses the bundled data, published with the build as static assets.
@@ -165,8 +210,9 @@ updates are made here and shipped in new releases. In that snapshot:
 
 ### Not provided
 
-Opening hours, entrances, accessibility details and walking times have no reliable source in
-the data. The site does not show them and points to the official maps.
+Opening hours, entrances, detailed accessibility information and walking times are not in the
+bundled data, and the site does not show them. Each building links to its official page (hours
+and access); see the official maps for the rest.
 
 ### Base map
 

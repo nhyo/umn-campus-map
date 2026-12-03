@@ -22,12 +22,15 @@
 `umn-campus-map/gopher-way-data` 按需使用；也可以继续传入自己的数据 URL。数据字段、覆盖范围和
 快照信息见 [DATA_SOURCES.md](DATA_SOURCES.md)。
 
+从 0.4.0 起还附带这些建筑的**基础信息**（正式名称、缩写、地址、类型、建成年份、无障碍类别、照片和
+官方详情页），来自 campusmaps.umn.edu 背后的 UMN 建筑图层，通过入口 `umn-campus-map/building-info` 使用。
+
 ## 安装组件
 
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.3.0/umn-campus-map-0.3.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.4.0/umn-campus-map-0.4.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
@@ -48,6 +51,21 @@ npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.3.0/umn-
 `bundledGopherWaySources` 用 `new URL(..., import.meta.url)` 指向包内文件，Vite、webpack 5 等打包工具
 会把四个文件复制到构建产物中。只有导入这个入口时才会打包数据。原始文件也可以通过
 `umn-campus-map/data/gopher-way/<文件名>.geojson` 引用。
+
+### 建筑基础信息
+
+```ts
+import { getBuildingInfo, formatAddress } from 'umn-campus-map/building-info';
+
+const info = getBuildingInfo('01-165'); // 参数为 CampusBuilding.code
+info?.officialName; // 'Kenneth H Keller Hall'
+info?.abbreviation; // 'KHKH'
+formatAddress(info); // '200 Union Street SE, Minneapolis, MN 55455'
+info?.detailPageUrl; // 官方详情页，含开放时间
+```
+
+这个入口还导出 `buildingInfo`（全部记录）、`buildingInfoSource`（来源和抓取日期）以及类型
+`CampusBuildingInfo`、`CampusBuildingAddress`。开放时间只在官方详情页上，包里不包含。
 
 ### 使用自己的数据（与 0.1.x 相同）
 
@@ -148,7 +166,9 @@ npm run dev
 
 独立站功能：
 
-- 搜索当前地图范围内的 Gopher Way 建筑（按名称或数据 ID）；
+- 搜索当前地图范围内的 Gopher Way 建筑（按名称、正式名称、缩写、地址或数据 ID）；
+- 建筑详情显示正式名称、缩写、地址、类型、建成年份、无障碍类别和照片，并链接到官方详情页
+  （开放时间和出入信息）；
 - 选中建筑后移动视野、高亮建筑，并列出数据中有的楼层；
 - 选择楼层后查看建筑轮廓、走廊和该楼层的通道；没有楼层平面时会明确说明；
 - 在列表中或地图上点选通道，查看建筑、楼层、类型、长度和来源（文件、OBJECTID、原始代码）；
@@ -163,6 +183,7 @@ npm run check      # svelte-check
 npm run build      # 构建独立站并打包组件
 npm run prepack    # svelte-package + publint -> dist/
 npm pack           # -> umn-campus-map-<version>.tgz
+npm run data:buildings   # 从 UMN 建筑图层重新抓取建筑基础信息
 ```
 
 ## 发布
