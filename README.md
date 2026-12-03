@@ -82,3 +82,7 @@ To preview the Gopher Way layer locally, copy the GeoJSON files into
 1. Bump `version` in `package.json`.
 2. `npm pack` and check the file list.
 3. Create a GitHub Release `v<version>` and attach `umn-campus-map-<version>.tgz`.
+
+## License
+
+[MIT](LICENSE)
