@@ -1,6 +1,8 @@
 # umn-campus-map
 
-[简体中文](README.md) | **English**
+[简体中文](README.md) | **English** | [Live Demo](https://umn-campus-map.vercel.app/)
+
+> **[Live Demo](https://umn-campus-map.vercel.app/)**: UMN Campus Explorer, ready to use in the browser. The online version currently shows the base map only; the Gopher Way layer will be enabled once a public data source is confirmed (see [DATA_SOURCES.md](DATA_SOURCES.md)).
 
 [![Release](https://img.shields.io/github/v/release/nhyo/umn-campus-map?sort=semver)](https://github.com/nhyo/umn-campus-map/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/nhyo/umn-campus-map)](LICENSE)

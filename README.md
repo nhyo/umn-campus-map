@@ -1,6 +1,8 @@
 # umn-campus-map
 
-**简体中文** | [English](README.en.md)
+**简体中文** | [English](README.en.md) | [在线地图](https://umn-campus-map.vercel.app/)
+
+> **[在线地图](https://umn-campus-map.vercel.app/)**：打开即可使用的 UMN Campus Explorer。线上版目前只提供普通底图，Gopher Way 图层要等公开数据源确认后再开放，详见 [DATA_SOURCES.md](DATA_SOURCES.md)。
 
 [![Release](https://img.shields.io/github/v/release/nhyo/umn-campus-map?sort=semver)](https://github.com/nhyo/umn-campus-map/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/nhyo/umn-campus-map)](LICENSE)
