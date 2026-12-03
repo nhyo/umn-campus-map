@@ -2,7 +2,7 @@
 
 **简体中文** | [English](README.en.md) | [在线地图](https://umn-campus-map.vercel.app/)
 
-> **[在线地图](https://umn-campus-map.vercel.app/)**：打开即可使用的 UMN Campus Explorer。线上版目前只提供普通底图，Gopher Way 图层要等公开数据源确认后再开放，详见 [DATA_SOURCES.md](DATA_SOURCES.md)。
+> **[在线地图](https://umn-campus-map.vercel.app/)**：打开即可使用的 UMN Campus Explorer，可以搜索建筑、选择楼层、点选 Gopher Way 通道并查看详情。
 
 [![Release](https://img.shields.io/github/v/release/nhyo/umn-campus-map?sort=semver)](https://github.com/nhyo/umn-campus-map/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/nhyo/umn-campus-map)](LICENSE)
@@ -18,22 +18,38 @@
 - **UMN Campus Explorer 独立站**（`src/routes`）：基于该组件的公共地图首页，可以搜索建筑、
   选择楼层、点选 Gopher Way 通道并查看详情，同时提供图例、覆盖范围、数据来源和官方地图链接。
 
-发布包**不含任何地图数据**。四个 Gopher Way GeoJSON 文件由宿主应用提供，再把 URL 传给组件。
-数据字段和覆盖情况见 [DATA_SOURCES.md](DATA_SOURCES.md)。
+从 0.3.0 起，发布包**附带一份 Gopher Way 数据快照**（四个 GeoJSON，约 1.1 MB），通过单独的入口
+`umn-campus-map/gopher-way-data` 按需使用；也可以继续传入自己的数据 URL。数据字段、覆盖范围和
+快照信息见 [DATA_SOURCES.md](DATA_SOURCES.md)。
 
 ## 安装组件
 
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.2.0/umn-campus-map-0.2.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.3.0/umn-campus-map-0.3.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
 
 ## 组件用法
 
-### 基本用法（与 0.1.x 相同）
+### 使用包内附带的数据
+
+```svelte
+<script lang="ts">
+	import { CampusMap } from 'umn-campus-map';
+	import { bundledGopherWaySources } from 'umn-campus-map/gopher-way-data';
+</script>
+
+<CampusMap gopherWaySources={bundledGopherWaySources} />
+```
+
+`bundledGopherWaySources` 用 `new URL(..., import.meta.url)` 指向包内文件，Vite、webpack 5 等打包工具
+会把四个文件复制到构建产物中。只有导入这个入口时才会打包数据。原始文件也可以通过
+`umn-campus-map/data/gopher-way/<文件名>.geojson` 引用。
+
+### 使用自己的数据（与 0.1.x 相同）
 
 ```svelte
 <script lang="ts">
@@ -126,9 +142,9 @@ cp .env.example .env   # 设置 VITE_GOPHER_WAY_DATA_URL
 npm run dev
 ```
 
-`VITE_GOPHER_WAY_DATA_URL` 是四个 GeoJSON 文件所在目录的 URL，在构建时写入。本地预览时可以把
-文件复制到 `static/data/gopher-way/`（已被 git 忽略，不会进入安装包），并设为 `/data/gopher-way`。
-不设置时，独立站只显示底图，并在页面上说明数据未配置、给出官方地图链接。
+独立站默认使用包内附带的数据，无需配置。构建变量 `VITE_GOPHER_WAY_DATA_URL` 可以改为读取另一个
+数据目录（需包含四个同名文件，跨域时需允许 CORS）；设为 `none` 时只显示底图，并在页面上说明数据
+未配置、给出官方地图链接。
 
 独立站功能：
 
@@ -157,4 +173,4 @@ npm pack           # -> umn-campus-map-<version>.tgz
 
 ## 许可证
 
-代码采用 [MIT](LICENSE) 许可。地图数据不在本仓库中，其使用条款见 [DATA_SOURCES.md](DATA_SOURCES.md)。
+代码采用 [MIT](LICENSE) 许可。附带的地图数据说明见 [DATA_SOURCES.md](DATA_SOURCES.md)。

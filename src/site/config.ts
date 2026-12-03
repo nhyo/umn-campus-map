@@ -1,24 +1,34 @@
 import type { GopherWaySources } from '#lib';
 
-/**
- * Base URL of the Gopher Way GeoJSON files for the standalone site, set at build
- * time with `VITE_GOPHER_WAY_DATA_URL` (for example `/data/gopher-way` or
- * `https://example.org/gopher-way`). The folder must hold `buildings.geojson`,
- * `hallways.geojson`, `routes.geojson` and `different-level.geojson`.
- *
- * Left empty, the site shows the base map only and says that the data is not
- * configured.
- */
-const dataBaseUrl = (import.meta.env.VITE_GOPHER_WAY_DATA_URL ?? '').trim().replace(/\/+$/, '');
+import { bundledGopherWaySources } from '../lib/gopher-way-data.js';
 
-export const gopherWaySources: GopherWaySources | null = dataBaseUrl
-	? {
-			buildings: `${dataBaseUrl}/buildings.geojson`,
-			hallways: `${dataBaseUrl}/hallways.geojson`,
-			routes: `${dataBaseUrl}/routes.geojson`,
-			differentLevel: `${dataBaseUrl}/different-level.geojson`
-		}
-	: null;
+/**
+ * Where the standalone site reads the Gopher Way GeoJSON from, set at build time
+ * with `VITE_GOPHER_WAY_DATA_URL`:
+ *
+ * - empty (default): the copy bundled with this package;
+ * - a folder URL (for example `https://example.org/gopher-way`) holding
+ *   `buildings.geojson`, `hallways.geojson`, `routes.geojson` and
+ *   `different-level.geojson`;
+ * - `none`: base map only, with a "not configured" notice.
+ */
+const setting = (import.meta.env.VITE_GOPHER_WAY_DATA_URL ?? '').trim().replace(/\/+$/, '');
+
+function sourcesFor(value: string): GopherWaySources | null {
+	if (!value) return bundledGopherWaySources;
+	if (value.toLowerCase() === 'none') return null;
+	return {
+		buildings: `${value}/buildings.geojson`,
+		hallways: `${value}/hallways.geojson`,
+		routes: `${value}/routes.geojson`,
+		differentLevel: `${value}/different-level.geojson`
+	};
+}
+
+export const gopherWaySources: GopherWaySources | null = sourcesFor(setting);
+
+/** `true` when the site uses the data bundled with the package. */
+export const usesBundledData = !setting;
 
 export const officialLinks = [
 	{ label: 'UMN Campus Maps', href: 'https://campusmaps.umn.edu/' },

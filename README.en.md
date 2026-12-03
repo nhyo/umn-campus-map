@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **English** | [Live Demo](https://umn-campus-map.vercel.app/)
 
-> **[Live Demo](https://umn-campus-map.vercel.app/)**: UMN Campus Explorer, ready to use in the browser. The online version currently shows the base map only; the Gopher Way layer will be enabled once a public data source is confirmed (see [DATA_SOURCES.md](DATA_SOURCES.md)).
+> **[Live Demo](https://umn-campus-map.vercel.app/)**: UMN Campus Explorer in the browser. Search buildings, pick a floor, tap a Gopher Way segment and read its details.
 
 [![Release](https://img.shields.io/github/v/release/nhyo/umn-campus-map?sort=semver)](https://github.com/nhyo/umn-campus-map/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/nhyo/umn-campus-map)](LICENSE)
@@ -21,9 +21,10 @@ This repository has two parts:
   component. Search buildings, pick a floor, tap a Gopher Way segment and read its details,
   with a legend, coverage notes, data sources and links to the official maps.
 
-The package contains **no map data**. The host app serves the four Gopher Way GeoJSON files
-and passes their URLs to the component. See [DATA_SOURCES.md](DATA_SOURCES.md) for fields and
-coverage.
+Since 0.3.0 the package **ships a Gopher Way data snapshot** (four GeoJSON files, about
+1.1 MB), available through the separate entry `umn-campus-map/gopher-way-data`; you can still
+pass your own data URLs. See [DATA_SOURCES.md](DATA_SOURCES.md) for fields, coverage and the
+snapshot.
 
 ## Install the component
 
@@ -31,7 +32,7 @@ The package is distributed as a tarball attached to a GitHub Release (it is not 
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.2.0/umn-campus-map-0.2.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.3.0/umn-campus-map-0.3.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
@@ -39,7 +40,23 @@ automatically.
 
 ## Component usage
 
-### Basic (unchanged from 0.1.x)
+### With the bundled data
+
+```svelte
+<script lang="ts">
+	import { CampusMap } from 'umn-campus-map';
+	import { bundledGopherWaySources } from 'umn-campus-map/gopher-way-data';
+</script>
+
+<CampusMap gopherWaySources={bundledGopherWaySources} />
+```
+
+`bundledGopherWaySources` points at the packaged files with `new URL(..., import.meta.url)`, so
+Vite, webpack 5 and similar bundlers copy the four files into your build. The data is only
+bundled when you import this entry. The raw files are also available as
+`umn-campus-map/data/gopher-way/<name>.geojson`.
+
+### With your own data (unchanged from 0.1.x)
 
 ```svelte
 <script lang="ts">
@@ -136,10 +153,10 @@ cp .env.example .env   # set VITE_GOPHER_WAY_DATA_URL
 npm run dev
 ```
 
-`VITE_GOPHER_WAY_DATA_URL` is the URL of the folder that holds the four GeoJSON files, set at
-build time. For a local preview, copy the files into `static/data/gopher-way/` (git-ignored and
-never packed) and set it to `/data/gopher-way`. Left empty, the site shows the base map only,
-says that the data is not configured and links to the official maps.
+The site uses the bundled data by default; no setup is needed. The build variable
+`VITE_GOPHER_WAY_DATA_URL` points it at another data folder instead (with the same four file
+names, and CORS if it is on another origin). Set it to `none` to show the base map only, with a
+"not configured" notice and links to the official maps.
 
 Site features:
 
@@ -169,5 +186,5 @@ npm pack           # -> umn-campus-map-<version>.tgz
 
 ## License
 
-The code is released under the [MIT](LICENSE) license. Map data is not part of this repository;
-see [DATA_SOURCES.md](DATA_SOURCES.md) for its terms.
+The code is released under the [MIT](LICENSE) license. See [DATA_SOURCES.md](DATA_SOURCES.md)
+for the bundled map data.

@@ -10,7 +10,7 @@ declare global {
 	}
 
 	interface ImportMetaEnv {
-		/** Base URL of the Gopher Way GeoJSON files for the standalone site. */
+		/** Gopher Way data folder for the standalone site; empty = bundled copy, `none` = off. */
 		readonly VITE_GOPHER_WAY_DATA_URL?: string;
 	}
 }

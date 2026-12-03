@@ -27,5 +27,5 @@ vite.config.ts.timestamp-*
 # Packed tarballs
 *.tgz
 
-# Gopher Way data is served by the host app, never committed here
+# Local copies of Gopher Way data for experiments (the bundled copy lives in src/lib/data)
 /static/data

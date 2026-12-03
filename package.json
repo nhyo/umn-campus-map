@@ -1,6 +1,6 @@
 {
 	"name": "umn-campus-map",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Svelte 5 component: UMN Twin Cities campus map with a toggleable Gopher Way layer (Leaflet).",
 	"license": "MIT",
 	"keywords": [
@@ -38,7 +38,12 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"svelte": "./dist/index.js"
-		}
+		},
+		"./gopher-way-data": {
+			"types": "./dist/gopher-way-data.d.ts",
+			"default": "./dist/gopher-way-data.js"
+		},
+		"./data/gopher-way/*.geojson": "./dist/data/gopher-way/*.geojson"
 	},
 	"scripts": {
 		"dev": "vite dev",

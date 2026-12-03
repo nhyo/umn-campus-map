@@ -4,10 +4,17 @@
 
 ## 简体中文
 
-### 本仓库与发布包不含的内容
+### 附带的数据
 
-`umn-campus-map` 的源码和 `.tgz` 安装包都**不含** Gopher Way 数据。组件只接收四个 URL，
-数据由使用它的应用自行提供。本地预览用的 `static/data/` 目录已被 git 忽略，也不会被打包。
+从 0.3.0 起，仓库的 `src/lib/data/gopher-way/` 和安装包的 `dist/data/gopher-way/` 附带下文所列的
+四个 GeoJSON 文件（与快照逐字节一致）。使用方式：
+
+- `import { bundledGopherWaySources } from 'umn-campus-map/gopher-way-data'`，把它传给
+  `gopherWaySources`；
+- 或直接引用 `umn-campus-map/data/gopher-way/<文件名>.geojson`；
+- 也可以不用附带数据，继续传入自己的四个 URL。
+
+只导入主入口 `umn-campus-map` 时，打包工具不会复制这些数据文件。
 
 ### Gopher Way 图层
 
@@ -31,9 +38,9 @@
 - 数据中没有路段之间的连接关系。在地图上交叉的线不会被当作相连。
 - 通道长度按线的几何用球面距离计算，是近似值。
 
-### 验收用数据快照
+### 附带的数据快照
 
-本地验证使用 GopherGo 课程项目 `static/data/gopher-way/` 中的四个文件：
+附带的文件取自 GopherGo 课程项目 `static/data/gopher-way/`：
 
 | 文件                      | 要素数 | SHA-256（前 16 位） |
 | ------------------------- | -----: | ------------------- |
@@ -53,21 +60,20 @@
 
 ### 数据来源与使用条款
 
-- 这份快照来自 GopherGo 课程项目。原始出处和使用条款需由数据提供方确认。在确认之前，
-  不要把这些文件公开托管，也不要提交到公开仓库。
-- 官方 Gopher Way 地图：
+- 这份快照来自 GopherGo 课程项目。仓库维护者已确认它可以公开发布，并随本包一起分发。
+- MIT 许可只适用于本仓库的代码。数据的原始权利归其原始所有者；如需在其他场合使用，请以
+  原始出处的条款为准。
+- 快照可能落后于官方地图。官方 Gopher Way 地图：
   [Gopher Way interactive map](https://experience.arcgis.com/experience/058494ed354142bb895e9639db34338b/)、
   [Gopher Way 使用说明](https://pts.umn.edu/walk-bike-and-scooter/getting-around/gopher-way)、
   [UMN Campus Maps](https://campusmaps.umn.edu/)。独立站不直接调用这些官方服务；如需改用，
   请先确认其服务条款是否允许第三方站点访问或转载。
 
-### 公开独立站的数据配置
+### 独立站的数据配置
 
-- 通过构建变量 `VITE_GOPHER_WAY_DATA_URL` 指定数据目录（见 `.env.example`）。
-- 可以填写同源路径（如 `/data/gopher-way`，把文件放进部署产物的 `static/`），也可以填写允许
-  跨域（CORS）的外部地址。
-- 不配置时，独立站仍可浏览普通底图，并显示“数据未配置”和官方地图链接。
-- 公开站点的 Gopher Way 模式需要在实际数据源上单独验证。
+- 默认使用附带的数据，构建时作为静态资源一起发布。
+- 构建变量 `VITE_GOPHER_WAY_DATA_URL` 可指向另一个数据目录（见 `.env.example`），外部地址需允许
+  跨域（CORS）；设为 `none` 时只显示底图，并显示“数据未配置”和官方地图链接。
 
 ### 未提供的信息
 
@@ -82,11 +88,18 @@
 
 ## English
 
-### Not included in this repository or the package
+### Bundled data
 
-Neither the source nor the `.tgz` package contains Gopher Way data. The component only takes
-four URLs; the host app serves the files. The local preview folder `static/data/` is
-git-ignored and never packed.
+Since 0.3.0 the repository's `src/lib/data/gopher-way/` and the package's
+`dist/data/gopher-way/` hold the four GeoJSON files listed below (byte-identical to the
+snapshot). To use them:
+
+- `import { bundledGopherWaySources } from 'umn-campus-map/gopher-way-data'` and pass it as
+  `gopherWaySources`;
+- or reference `umn-campus-map/data/gopher-way/<name>.geojson` directly;
+- or ignore them and keep passing your own four URLs.
+
+Importing only the main entry `umn-campus-map` does not make bundlers copy the data files.
 
 ### Gopher Way layers
 
@@ -113,10 +126,10 @@ Coordinates are WGS 84 (EPSG:4326).
   connected.
 - Segment lengths are computed from the line geometry and are approximate.
 
-### Snapshot used for acceptance
+### Bundled snapshot
 
-Local checks use the four files in the GopherGo course project's `static/data/gopher-way/`
-(feature counts and hashes in the table above). In that snapshot:
+The bundled files come from the GopherGo course project's `static/data/gopher-way/` (feature
+counts and hashes in the table above). In that snapshot:
 
 - 89 buildings in total; 62 lie in the current map area (Minneapolis campus) and are searchable.
 - 27 more buildings (site `02`) lie outside the map area and are not listed by the site.
@@ -129,23 +142,22 @@ Local checks use the four files in the GopherGo course project's `static/data/go
 
 ### Origin and terms
 
-- The snapshot comes from the GopherGo course project. Its original source and terms of use
-  must be confirmed with the data provider. Until then, do not host these files publicly or
-  commit them to a public repository.
-- Official Gopher Way maps:
+- The snapshot comes from the GopherGo course project. The repository maintainer has confirmed
+  that it may be published and distributed with this package.
+- The MIT license covers the code in this repository only. Rights in the data stay with its
+  original owners; for other uses, follow the terms of the original source.
+- The snapshot may lag behind the official map. Official Gopher Way maps:
   [Gopher Way interactive map](https://experience.arcgis.com/experience/058494ed354142bb895e9639db34338b/),
   [Gopher Way guide](https://pts.umn.edu/walk-bike-and-scooter/getting-around/gopher-way),
   [UMN Campus Maps](https://campusmaps.umn.edu/). The site does not call these services
   directly; check their terms before using them from a third-party site.
 
-### Data for a public site
+### Data for the standalone site
 
-- Set the data folder with the build variable `VITE_GOPHER_WAY_DATA_URL` (see `.env.example`).
-- Use a same-origin path (such as `/data/gopher-way`, with the files in the deployed `static/`)
-  or an external URL that allows CORS.
-- Without it, the site still shows the base map, says that the data is not configured and links
-  to the official maps.
-- Gopher Way mode on a public site must be checked separately against the real data source.
+- By default the site uses the bundled data, published with the build as static assets.
+- The build variable `VITE_GOPHER_WAY_DATA_URL` can point at another data folder (see
+  `.env.example`; external URLs must allow CORS). Set it to `none` to show the base map only,
+  with a "not configured" notice and links to the official maps.
 
 ### Not provided
 

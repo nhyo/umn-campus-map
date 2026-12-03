@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ExternalLink } from '@lucide/svelte';
 	import type { CampusMapIndex, GopherWayStatus } from '#lib';
-	import { officialLinks } from './config.js';
+	import { officialLinks, usesBundledData } from './config.js';
 
 	let {
 		status,
@@ -117,10 +117,17 @@
 			>)
 		</li>
 		<li>
-			Gopher Way layers: GeoJSON files configured by the site operator{dataConfigured
-				? ''
-				: ' (not configured)'}, with fields <code>SITE_BUILDING_FLOOR</code>,
-			<code>BLDG_NAME_LABEL</code> and <code>OBJECTID</code>.
+			Gopher Way layers: {#if !dataConfigured}not configured{:else if usesBundledData}the GeoJSON
+				snapshot bundled with
+				<a href="https://github.com/nhyo/umn-campus-map" target="_blank" rel="noreferrer"
+					>umn-campus-map</a
+				>{:else}GeoJSON files configured by the site operator{/if}, with fields
+			<code>SITE_BUILDING_FLOOR</code>, <code>BLDG_NAME_LABEL</code> and <code>OBJECTID</code>
+			(<a
+				href="https://github.com/nhyo/umn-campus-map/blob/main/DATA_SOURCES.md"
+				target="_blank"
+				rel="noreferrer">data notes</a
+			>).
 		</li>
 	</ul>
 	<h3>Official University of Minnesota maps</h3>
