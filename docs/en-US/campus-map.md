@@ -35,6 +35,7 @@ export type { CampusMapIndex, CampusMapProps };
 | `label` | `string` | `'UMN Twin Cities Gopher Way map'` | Accessible label of the map region; pass one in the page's language |
 | `variant` | `'card' \| 'fill'` | `'card'` | Layout |
 | `showLegend` | `boolean` | `true` | Shows a legend in Gopher Way mode |
+| `maxZoom` | `number` | `22` | Highest zoom level (13–22); past 19 the base map tiles are scaled up while Gopher Way shapes stay sharp |
 | `selectable` | `boolean` | `false` | Lets the user select buildings, hallways and routes by clicking |
 | `gopherWayMode` | `boolean` (bindable) | `false` | Whether the Gopher Way layers are shown |
 | `selectedBuildingId` | `string \| null` (bindable) | `null` | The selected building (`CampusBuilding.id`) |
@@ -232,4 +233,4 @@ This site's [route demo](demo) is the full version of this example: search, floo
 | The Gopher Way switch is grey | No `gopherWaySources`, or loading failed (`onStatusChange` received `error`) |
 | The route does not show | A failed route was passed (`status !== 'success'`), or the same `plannedRoute` object was modified (pass a new object) |
 | Panels cover the map on mobile | Use `focusPadding` |
-| Base map tiles are slow or refused | They are the public OpenStreetMap tiles; 0.8.0 has no prop to change the tile URL |
+| Base map tiles are slow or refused | They are the public OpenStreetMap tiles; 0.9.0 has no prop to change the tile URL |

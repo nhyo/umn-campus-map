@@ -35,6 +35,7 @@ export type { CampusMapIndex, CampusMapProps };
 | `label` | `string` | `'UMN Twin Cities Gopher Way map'` | 地图区域的无障碍标签；中文页面应传中文 |
 | `variant` | `'card' \| 'fill'` | `'card'` | 布局 |
 | `showLegend` | `boolean` | `true` | Gopher Way 模式下显示图例 |
+| `maxZoom` | `number` | `22` | 最大缩放级别（13–22）；超过 19 级时底图瓦片放大显示，Gopher Way 图形仍然清晰 |
 | `selectable` | `boolean` | `false` | 允许点击建筑、走廊和路线来选择 |
 | `gopherWayMode` | `boolean`（可绑定） | `false` | 是否显示 Gopher Way 图层 |
 | `selectedBuildingId` | `string \| null`（可绑定） | `null` | 选中的建筑（`CampusBuilding.id`） |
@@ -232,4 +233,4 @@ export type { CampusMapIndex, CampusMapProps };
 | Gopher Way 开关是灰的 | 没有传 `gopherWaySources`，或加载失败（`onStatusChange` 收到 `error`） |
 | 路线不显示 | 传入了失败的路线（`status !== 'success'`）；或者 `plannedRoute` 是同一个对象被修改了（应传新对象） |
 | 地图在移动端被面板挡住 | 用 `focusPadding` |
-| 底图瓦片加载慢或被拒 | 使用的是 OpenStreetMap 公共瓦片；0.8.0 没有修改瓦片地址的 prop |
+| 底图瓦片加载慢或被拒 | 使用的是 OpenStreetMap 公共瓦片；0.9.0 没有修改瓦片地址的 prop |

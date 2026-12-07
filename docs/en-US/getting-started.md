@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install umn-campus-map 0.8.0, the import entry points, what it depends on, and a first Gopher Way-first route.
+description: Install umn-campus-map 0.9.0, the import entry points, what it depends on, and a first Gopher Way-first route.
 sources:
   - package.json
   - src/lib/index.ts
@@ -13,10 +13,10 @@ sources:
 
 ## Install {#install}
 
-umn-campus-map is **not published to the npm registry**. Version 0.8.0 ships as a GitHub Release asset (`umn-campus-map-0.8.0.tgz`, about 1.7 MB) that contains the built `dist/`:
+umn-campus-map is **not published to the npm registry**. Version 0.9.0 ships as a GitHub Release asset (`umn-campus-map-0.9.0.tgz`, about 1.7 MB) that contains the built `dist/`:
 
 ```powershell
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.8.0/umn-campus-map-0.8.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.9.0/umn-campus-map-0.9.0.tgz
 ```
 
 Your `package.json` then contains:
@@ -24,13 +24,13 @@ Your `package.json` then contains:
 ```json
 {
 	"dependencies": {
-		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.8.0/umn-campus-map-0.8.0.tgz"
+		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.9.0/umn-campus-map-0.9.0.tgz"
 	}
 }
 ```
 
 > [!WARNING]
-> Do not install with `npm install github:nhyo/umn-campus-map#v0.8.0`. The repository's `.gitignore` excludes `dist/`, and the `prepare` script only runs `svelte-kit sync`, so a package installed from Git has no `dist/` to import.
+> Do not install with `npm install github:nhyo/umn-campus-map#v0.9.0`. The repository's `.gitignore` excludes `dist/`, and the `prepare` script only runs `svelte-kit sync`, so a package installed from Git has no `dist/` to import.
 
 ## Requirements {#requirements}
 

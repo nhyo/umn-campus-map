@@ -17,6 +17,12 @@
 		variant?: 'card' | 'fill';
 		/** Show the built-in Gopher Way legend in Gopher Way mode. Default `true`. */
 		showLegend?: boolean;
+		/**
+		 * Highest zoom level, from 13 to 22. Default `22`. OpenStreetMap has no tiles past 19,
+		 * so above that the base map is scaled up (and blurs) while the Gopher Way buildings,
+		 * hallways and routes stay sharp.
+		 */
+		maxZoom?: number;
 		/** Let users click buildings, hallways and routes to select them. Default `false`. */
 		selectable?: boolean;
 		/** Gopher Way mode on or off. Bindable. */
@@ -78,6 +84,7 @@
 		label = 'UMN Twin Cities Gopher Way map',
 		variant = 'card',
 		showLegend = true,
+		maxZoom,
 		selectable = false,
 		gopherWayMode = $bindable(false),
 		selectedBuildingId = $bindable(null),
@@ -101,6 +108,20 @@
 	const CAMPUS_NORTH_EAST: [number, number] = [44.996, -93.16];
 	// Low enough to show both campuses at once on a phone.
 	const MIN_ZOOM = 13;
+	// OpenStreetMap serves tiles up to zoom 19; deeper levels scale those tiles up.
+	const OSM_MAX_NATIVE_ZOOM = 19;
+	// Past this the scaled-up base map is too blurred to be of use.
+	const MAX_ZOOM_LIMIT = 22;
+	// Close enough by default to read indoor hallways; the Gopher Way shapes stay sharp.
+	const DEFAULT_MAX_ZOOM = MAX_ZOOM_LIMIT;
+	// Selections are never zoomed in further than this, whatever `maxZoom` allows.
+	const FOCUS_MAX_ZOOM = 18;
+
+	const zoomLimit = $derived(
+		typeof maxZoom === 'number' && Number.isFinite(maxZoom)
+			? Math.min(MAX_ZOOM_LIMIT, Math.max(MIN_ZOOM, Math.round(maxZoom)))
+			: DEFAULT_MAX_ZOOM
+	);
 
 	const MAROON = '#7a0019';
 	const GOLD = '#ffcc33';
@@ -178,7 +199,7 @@
 				number,
 				number
 			],
-			maxZoom: 18
+			maxZoom: Math.min(FOCUS_MAX_ZOOM, untrack(() => zoomLimit))
 		};
 	}
 
@@ -273,6 +294,15 @@
 
 	$effect(() => {
 		onStatusChange?.(gopherWayStatus);
+	});
+
+	// Follow later changes to `maxZoom`; the map zooms out if it is past the new limit.
+	$effect(() => {
+		const limit = zoomLimit;
+		if (!mapReady || !map || !baseLayer) return;
+		if (baseLayer.options.maxZoom === limit && map.getMaxZoom() === limit) return;
+		baseLayer.options.maxZoom = limit;
+		map.setMaxZoom(limit);
 	});
 
 	// Normalise the selection, draw its highlight and move the map to it.
@@ -396,7 +426,7 @@
 						maxBounds: campusBounds,
 						maxBoundsViscosity: 1,
 						minZoom: MIN_ZOOM,
-						maxZoom: 19,
+						maxZoom: untrack(() => zoomLimit),
 						zoomControl: false
 					})
 					.setView([44.974, -93.234], 16);
@@ -414,7 +444,8 @@
 				baseLayer = leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 					attribution: '&copy; OpenStreetMap contributors',
 					bounds: campusBounds,
-					maxZoom: 19,
+					maxNativeZoom: OSM_MAX_NATIVE_ZOOM,
+					maxZoom: untrack(() => zoomLimit),
 					minZoom: MIN_ZOOM
 				});
 

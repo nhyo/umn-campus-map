@@ -10,7 +10,7 @@ sources:
 
 # API reference
 
-This page lists every public runtime export of `umn-campus-map@0.8.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
+This page lists every public runtime export of `umn-campus-map@0.9.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
 
 ## Index {#index}
 

@@ -73,7 +73,7 @@ The package is distributed as a tarball attached to a GitHub Release (it is not 
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.8.0/umn-campus-map-0.8.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.9.0/umn-campus-map-0.9.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
@@ -432,6 +432,7 @@ to it and highlights its default floor.
 | `label`              | `string`                            | Accessible label of the map region.                                           |
 | `variant`            | `'card' \| 'fill'`                  | `card` (default): rounded card from 30rem up. `fill`: fills its parent.       |
 | `showLegend`         | `boolean`                           | Show the built-in legend. Default `true`.                                     |
+| `maxZoom`            | `number`                            | Highest zoom level, 13–22. Default `22`. OpenStreetMap has no tiles past 19, so the base map is scaled up (and blurs) there; Gopher Way shapes stay sharp. |
 | `selectable`         | `boolean`                           | Let users tap buildings, hallways and routes to select them. Default `false`. |
 | `gopherWayMode`      | `boolean` (bindable)                | Gopher Way mode on or off.                                                    |
 | `selectedBuildingId` | `string \| null` (bindable)         | `CampusBuilding.id` of the selected building.                                 |

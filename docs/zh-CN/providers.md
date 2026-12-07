@@ -156,6 +156,6 @@ sequenceDiagram
 | 建筑搜索 | 304 栋建筑的英文名、ID、代码、别名 | 可以加上模糊搜索、中文、房间名 |
 | 路线状态 | 打包快照：全部“假定开放” | 真实的关闭和施工信息 |
 | 位置匹配 | 本地匹配 | 地图库没有远程匹配工厂；需要时自己实现 `MapMatcherProvider` |
-| 地图底图 | `CampusMap` 使用 OpenStreetMap 公共瓦片 `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`（不需要 Key，但需要联网，并受 OSM 瓦片使用政策约束；流量大的正式部署应换用自己的瓦片服务，而 0.8.0 的 `CampusMap` 没有提供修改瓦片地址的 prop） | — |
+| 地图底图 | `CampusMap` 使用 OpenStreetMap 公共瓦片 `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`（不需要 Key，但需要联网，并受 OSM 瓦片使用政策约束；流量大的正式部署应换用自己的瓦片服务，而 0.9.0 的 `CampusMap` 没有提供修改瓦片地址的 prop） | — |
 
 本文档站点和 Demo 没有接入任何外部服务，也不需要任何 API Key。

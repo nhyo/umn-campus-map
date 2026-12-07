@@ -57,7 +57,7 @@ Demo。地图顶栏的 Documentation 和 About 面板也有文档入口。
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.8.0/umn-campus-map-0.8.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.9.0/umn-campus-map-0.9.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
@@ -388,6 +388,7 @@ GPS 在室内不可靠，也不知道楼层：楼层只来自用户/设备给的
 | `label`              | `string`                          | 地图区域的无障碍标签。                                                   |
 | `variant`            | `'card' \| 'fill'`                | `card`（默认）：30rem 以上显示为圆角卡片。`fill`：填满父元素。           |
 | `showLegend`         | `boolean`                         | 是否显示内置图例，默认 `true`。                                          |
+| `maxZoom`            | `number`                          | 最大缩放级别，13–22，默认 `22`。OpenStreetMap 只有到 19 级的瓦片，再往上底图会放大变模糊，Gopher Way 建筑、走廊和路线仍然清晰。 |
 | `selectable`         | `boolean`                         | 是否允许点按建筑、走廊和路线进行选择，默认 `false`。                     |
 | `gopherWayMode`      | `boolean`（可绑定）               | Gopher Way 模式开关。                                                    |
 | `selectedBuildingId` | `string \| null`（可绑定）        | 当前建筑的 `CampusBuilding.id`。                                         |
