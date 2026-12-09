@@ -3,6 +3,7 @@ title: API 参考
 description: 地图库全部公开导出：用途、导入、参数、返回值、示例、失败情况、调用时机、是否封装和错误。
 sources:
   - src/lib/routing.ts
+  - src/lib/routing-core.ts
   - src/lib/index.ts
   - src/lib/building-info.ts
   - src/lib/gopher-way-data.ts
@@ -10,7 +11,7 @@ sources:
 
 # API 参考
 
-本页列出 `umn-campus-map@0.13.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
+本页列出 `umn-campus-map@0.14.0` 的全部公开运行时导出（类型导出见各主题页）。路线 API 另有一个不含自带数据的入口，见[两个入口](#entries)。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
 
 ## 索引 {#index}
 
@@ -23,6 +24,36 @@ sources:
 - **位置匹配**: [`matchPositionToRoute`](#match-position-to-route), [`findNearestRouteNode`](#find-nearest-route-node), [`createLocalMapMatcherProvider`](#create-local-map-matcher-provider)
 - **路线状态**: [`getRouteStatus`](#get-route-status), [`getRouteStatusFreshness`](#get-route-status-freshness), [`applyRouteStatuses`](#apply-route-statuses), [`createLocalRouteStatusProvider`](#create-local-route-status-provider), [`createRemoteRouteStatusProvider`](#create-remote-route-status-provider), [`createFallbackRouteStatusProvider`](#create-fallback-route-status-provider)
 - **地图组件和显示数据**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`CAMPUS_MAP_LABELS_ZH_CN`](#labels), [`resolveTheme`](#theme), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
+
+## 两个入口 {#entries}
+
+路线 API 有两个入口，导出的名字相同：
+
+| 入口 | 自带的 UMN 数据 | 适合 |
+|---|---|---|
+| `umn-campus-map/routing` | 有：不传数据时加载打包的 9 个文件 | 直接使用 UMN 校园数据的网站 |
+| `umn-campus-map/routing/core` | 没有：不导出 `bundledRouteDataSources`，也不引用任何数据文件 | 使用者有自己的数据集，或者不想把 UMN 数据打进网站 |
+
+只要从 `umn-campus-map/routing` 导入任何东西（哪怕只是 `DATA_FORMAT_VERSION`），Vite 等打包工具就会把这 9 个文件（约 7 MB）复制进构建产物，和代码用没用到无关。`umn-campus-map/routing/core` 的依赖链里没有这些文件。
+
+在 `umn-campus-map/routing/core` 里，原来会退回到自带数据的参数改为必填：
+
+| API | `routing/core` 里必填 | 缺少时 |
+|---|---|---|
+| `planHybridRoute` | `input.graph`（没有 `loadOptions`） | 拒绝，`TypeError` |
+| `createFallbackRoutePlanner` | `options.graph` 或 `options.loadGraph`（`() => Promise<RouteGraph>`，第一次规划时调用一次；没有 `loadOptions`） | 立即抛出 `TypeError` |
+| `loadRouteData` / `loadRouteGraph` | `options.sources` | 拒绝，`TypeError` |
+
+其他导出在两个入口里是同一个函数，行为相同。
+
+```ts
+import { loadRouteGraph, planHybridRoute, type RouteDataSources } from 'umn-campus-map/routing/core';
+
+declare const sources: RouteDataSources;
+const graph = await loadRouteGraph({ sources });
+const route = await planHybridRoute({ graph, origin: { buildingId: '01-050' }, destination: { buildingId: '01-068' } });
+console.log(route.status);
+```
 
 ## 数据加载 {#data}
 
@@ -53,7 +84,7 @@ console.log(Object.keys(bundledRouteDataSources).length); // 9
 | 用途 | 并行下载并解析数据文件，不建图 |
 | 导入 | `import { loadRouteData } from 'umn-campus-map/routing';` |
 | 签名 | `loadRouteData(options?: LoadRouteDataOptions): Promise<RouteData>` |
-| 参数 | `options.sources?`、`options.fetch?`、`options.signal?` |
+| 参数 | `options.sources?`（`routing/core` 里必填）、`options.fetch?`、`options.signal?` |
 | 返回值 | `Promise<RouteData>` |
 | 失败情况 | 任一文件网络错误、非 2xx 或 JSON 错误时拒绝；中止时 `AbortError` |
 | 什么时候调用 | 只需要原始数据（校验、统计）时 |
@@ -164,7 +195,7 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 | 失败情况 | 不抛错，问题在 `errors` 中 |
 | 什么时候调用 | CI、自托管数据上传前 |
 | 是否封装 | 否 |
-| 错误 / 警告 | 0.8.0：8 个 `needs-manual-review` 警告 |
+| 错误 / 警告 | 0.8.0：8 个 `needs-manual-review` 警告；没传 `bounds` 时，越界的 `coordinates` 错误信息末尾提示可以传 `bounds` |
 
 ```ts
 import { loadRouteData, validateRouteData } from 'umn-campus-map/routing';
@@ -381,9 +412,9 @@ console.log(reachableFrom(graph, 'entrance:official:288', { accessibleOnly: true
 | 用途 | Gopher Way 优先的四阶段规划 |
 | 导入 | `import { planHybridRoute } from 'umn-campus-map/routing';` |
 | 签名 | `planHybridRoute(input: PlanHybridRouteInput): Promise<PlannedRoute>` |
-| 参数 | `graph`、`origin`、`destination`、`waypoints?`、`preferences?`、`allowOutdoorConnector?`、`allowFullExternalFallback?`、`providers?`、`maxCandidateAccessPoints?`、`maxCandidatePairs?`、`buildingName?`、`loadOptions?`、`maxSnapMeters?` |
+| 参数 | `graph`（`routing/core` 里必填）、`origin`、`destination`、`waypoints?`、`preferences?`、`allowOutdoorConnector?`、`allowFullExternalFallback?`、`providers?`、`maxCandidateAccessPoints?`、`maxCandidatePairs?`、`buildingName?`、`loadOptions?`（`routing/core` 里没有）、`maxSnapMeters?` |
 | 返回值 | `Promise<PlannedRoute>` |
-| 失败情况 | 不抛路线错误：`status` 为 `invalid-input` / `no-route` / `provider-error`；不传 `graph` 且加载失败时拒绝 |
+| 失败情况 | 不抛路线错误：`status` 为 `invalid-input` / `no-route` / `provider-error`；不传 `graph` 且加载失败时拒绝；`routing/core` 里不传 `graph` 时以 `TypeError` 拒绝 |
 | 什么时候调用 | 每次用户请求路线 |
 | 是否封装 | **是**（统一错误分类、校验结果） |
 | 错误 / 警告 | `error.code`：`EndpointError` 代码、`no-route`、`provider-error`；警告见路线结果页 |
@@ -510,7 +541,7 @@ console.log(DEFAULT_HYBRID_ROUTE_PREFERENCES.maxOutdoorDistanceMeters); // 350
 | 用途 | 固定 `graph` / `providers` / 默认偏好的规划器 |
 | 导入 | `import { createFallbackRoutePlanner } from 'umn-campus-map/routing';` |
 | 签名 | `createFallbackRoutePlanner(options?: FallbackRoutePlannerOptions): { graph(): Promise<RouteGraph>; plan(request): Promise<PlannedRoute> }` |
-| 参数 | `graph?`、`loadOptions?`、`providers?`、`preferences?`、`buildingName?` |
+| 参数 | `graph?`、`loadOptions?`、`providers?`、`preferences?`、`buildingName?`；`routing/core` 里必须传 `graph` 或 `loadGraph`，没有 `loadOptions` |
 | 返回值 | `{ graph, plan }` |
 | 失败情况 | 同 `planHybridRoute`；图加载失败时 Promise 被缓存，之后的调用都会失败 |
 | 什么时候调用 | 服务端或一个全局 store |

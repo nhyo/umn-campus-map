@@ -112,7 +112,7 @@ export async function planBetween(originBuildingId: string, destinationBuildingI
 
 | 内容 | 值 |
 |---|---|
-| 地图库 | `umn-campus-map@0.13.0`（Git 标签 `v0.13.0`） |
+| 地图库 | `umn-campus-map@0.14.0`（Git 标签 `v0.14.0`） |
 | 路线数据 | `manifest.json` 的 `version: 1.0.0`，`generatedAt: 2026-12-03T10:27:10.119Z` |
 | 文档 | 与地图库同一版本，随网站一起发布 |
 

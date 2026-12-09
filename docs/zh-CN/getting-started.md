@@ -1,6 +1,6 @@
 ---
 title: 快速开始
-description: 安装 umn-campus-map 0.13.0、三个导入入口、依赖要求和第一条 Gopher Way 优先路线。
+description: 安装 umn-campus-map 0.14.0、导入入口、依赖要求和第一条 Gopher Way 优先路线。
 sources:
   - package.json
   - src/lib/index.ts
@@ -13,10 +13,10 @@ sources:
 
 ## 安装 {#install}
 
-umn-campus-map **没有发布到 npm registry**。0.13.0 以 GitHub Release 附件的形式发布（`umn-campus-map-0.13.0.tgz`，约 1.7 MB），里面是构建好的 `dist/`：
+umn-campus-map **没有发布到 npm registry**。0.14.0 以 GitHub Release 附件的形式发布（`umn-campus-map-0.14.0.tgz`，约 1.7 MB），里面是构建好的 `dist/`：
 
 ```powershell
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.13.0/umn-campus-map-0.13.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.14.0/umn-campus-map-0.14.0.tgz
 ```
 
 安装后 `package.json` 中会出现：
@@ -24,13 +24,13 @@ npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.13.0/umn
 ```json
 {
 	"dependencies": {
-		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.13.0/umn-campus-map-0.13.0.tgz"
+		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.14.0/umn-campus-map-0.14.0.tgz"
 	}
 }
 ```
 
 > [!WARNING]
-> 不要用 `npm install github:nhyo/umn-campus-map#v0.13.0`。仓库的 `.gitignore` 忽略了 `dist/`，而 `prepare` 脚本只运行 `svelte-kit sync`，从 Git 安装得到的包没有可导入的 `dist/`。
+> 不要用 `npm install github:nhyo/umn-campus-map#v0.14.0`。仓库的 `.gitignore` 忽略了 `dist/`，而 `prepare` 脚本只运行 `svelte-kit sync`，从 Git 安装得到的包没有可导入的 `dist/`。
 
 ## 依赖要求 {#requirements}
 
@@ -44,13 +44,14 @@ npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.13.0/umn
 
 地图库**不依赖**任何第三方地图 SDK、路线 SDK 或 API Key。
 
-## 三个导入入口 {#entry-points}
+## 导入入口 {#entry-points}
 
 | 入口 | 内容 | 什么时候导入 |
 |---|---|---|
 | `umn-campus-map` | `CampusMap` 组件、`ROUTE_MODE_COLORS`、`ROUTE_MODE_LABELS`、`floorLabel`、`UNSPECIFIED_FLOOR` 和地图类型 | 显示地图的页面 |
 | `umn-campus-map/gopher-way-data` | `bundledGopherWaySources`：四个 Gopher Way 图层文件的 URL | 显示 Gopher Way 图层时传给 `gopherWaySources` |
 | `umn-campus-map/routing` | 全部路线函数、Provider、类型和 `bundledRouteDataSources` | 规划路线、搜索建筑、匹配位置 |
+| `umn-campus-map/routing/core` | 和 `umn-campus-map/routing` 相同，但不含 `bundledRouteDataSources`，也不引用打包的数据文件；`graph` / `sources` 必须自己传 | 使用自己的数据集，或者不想把 UMN 路线数据（约 7 MB）打进网站，见 [两个入口](api#entries) |
 | `umn-campus-map/building-info` | `buildingInfo`、`getBuildingInfo()`、`formatAddress()` | 显示建筑地址、照片、官方页面链接 |
 
 另外，`package.json` 的 `exports` 还允许直接引用数据文件：`umn-campus-map/data/gopher-way/*.geojson`、`umn-campus-map/data/routing/*.geojson`、`umn-campus-map/data/routing/*.json`。一般不需要，见 [数据加载和缓存](data-loading#self-hosting)。

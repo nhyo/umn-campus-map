@@ -52,6 +52,10 @@
 			"types": "./dist/routing.d.ts",
 			"default": "./dist/routing.js"
 		},
+		"./routing/core": {
+			"types": "./dist/routing-core.d.ts",
+			"default": "./dist/routing-core.js"
+		},
 		"./data/gopher-way/*.geojson": "./dist/data/gopher-way/*.geojson",
 		"./data/routing/*.geojson": "./dist/data/routing/*.geojson",
 		"./data/routing/*.json": "./dist/data/routing/*.json",

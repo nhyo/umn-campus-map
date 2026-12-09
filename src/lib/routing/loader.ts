@@ -1,6 +1,6 @@
-import { buildRouteGraph, type RouteGraph } from './graph.js';
-import { parseRouteData } from './parse.js';
-import type { RawRouteData, RouteData, RouteDataSources } from './types.js';
+import type { RouteGraph } from './graph.js';
+import * as core from './fetch.js';
+import type { RouteData, RouteDataSources } from './types.js';
 
 /**
  * URLs of the routing files shipped with this package. Importing this module makes
@@ -27,20 +27,7 @@ export interface LoadRouteDataOptions {
 
 /** Fetches and parses the routing files (in parallel). */
 export async function loadRouteData(options: LoadRouteDataOptions = {}): Promise<RouteData> {
-	const sources = options.sources ?? bundledRouteDataSources;
-	const doFetch = options.fetch ?? fetch;
-	const keys = (Object.keys(sources) as (keyof RouteDataSources)[]).filter((key) => sources[key]);
-	const values = await Promise.all(
-		keys.map(async (key) => {
-			const response = await doFetch(sources[key]!, { signal: options.signal });
-			if (!response.ok) {
-				throw new Error(`Routing data request for ${sources[key]} failed with status ${response.status}`);
-			}
-			return response.json() as Promise<unknown>;
-		})
-	);
-	const raw = Object.fromEntries(keys.map((key, i) => [key, values[i]])) as unknown as RawRouteData;
-	return parseRouteData(raw);
+	return core.loadRouteData({ ...options, sources: options.sources ?? bundledRouteDataSources });
 }
 
 /**
@@ -52,5 +39,5 @@ export async function loadRouteData(options: LoadRouteDataOptions = {}): Promise
  * ```
  */
 export async function loadRouteGraph(options: LoadRouteDataOptions = {}): Promise<RouteGraph> {
-	return buildRouteGraph(await loadRouteData(options));
+	return core.loadRouteGraph({ ...options, sources: options.sources ?? bundledRouteDataSources });
 }

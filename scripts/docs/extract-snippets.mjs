@@ -32,6 +32,7 @@ writeFileSync(
 				paths: {
 					'umn-campus-map': lib('index.ts'),
 					'umn-campus-map/routing': lib('routing.ts'),
+					'umn-campus-map/routing/core': lib('routing-core.ts'),
 					'umn-campus-map/gopher-way-data': lib('gopher-way-data.ts'),
 					'umn-campus-map/building-info': lib('building-info.ts'),
 					'#lib': lib('index.ts'),

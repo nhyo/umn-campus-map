@@ -1,7 +1,7 @@
 // Hybrid route planner: Gopher Way first, short outdoor connectors between Gopher Way
 // access points next, and a full outdoor route from a provider only as a last resort.
+// This is the core version: it never loads the bundled data (see bundled-planner.ts).
 import { isOutdoorEdge, type RouteGraph } from './graph.js';
-import { loadRouteGraph, type LoadRouteDataOptions } from './loader.js';
 import {
 	CONNECTOR_PENALTY,
 	OUTDOOR_COST_FACTOR,
@@ -46,13 +46,11 @@ import { applyRouteStatuses, getRouteStatusFreshness } from './status.js';
 import type { RouteNode, ValidationIssue, ValidationReport } from './types.js';
 
 export interface PlanHybridRouteInput extends HybridRouteRequest {
-	/** The routing graph; loaded with `loadRouteGraph()` (and cached) when left out. */
-	graph?: RouteGraph;
+	/** The routing graph, from `loadRouteGraph({ sources })` or `buildRouteGraph(...)`. */
+	graph: RouteGraph;
 	providers?: RoutingProviders;
 	/** Building names for instructions; default: names in the routing data. */
 	buildingName?: BuildingNamer;
-	/** Options for loading the graph when `graph` is not given. */
-	loadOptions?: LoadRouteDataOptions;
 	/** How far a `{ lat, lng }` endpoint may be from the network. Default 75 m. */
 	maxSnapMeters?: number;
 }
@@ -504,8 +502,6 @@ async function planPart(
 	};
 }
 
-let cachedGraph: Promise<RouteGraph> | null = null;
-
 /**
  * Plans a route that uses the Gopher Way as much as it can:
  * 1. Gopher Way only (`gopher-way-only`);
@@ -519,7 +515,12 @@ let cachedGraph: Promise<RouteGraph> | null = null;
  * has `status: 'no-route'` and `reasons`.
  */
 export async function planHybridRoute(input: PlanHybridRouteInput): Promise<PlannedRoute> {
-	let graph = input.graph ?? (await (cachedGraph ??= loadRouteGraph(input.loadOptions)));
+	if (!input?.graph) {
+		throw new TypeError(
+			'planHybridRoute from umn-campus-map/routing/core needs input.graph; build one with loadRouteGraph({ sources }) or buildRouteGraph(...), or import from umn-campus-map/routing to use the bundled UMN data.'
+		);
+	}
+	let graph = input.graph;
 	const warnings: RouteWarning[] = [];
 	if (input.providers?.routeStatus) {
 		try {
@@ -638,23 +639,34 @@ export function getRouteInstructions(route: PlannedRoute, networkName = DEFAULT_
 	return lines;
 }
 
-export interface FallbackRoutePlannerOptions {
-	graph?: RouteGraph;
-	loadOptions?: LoadRouteDataOptions;
+interface FallbackRoutePlannerBase {
 	providers?: RoutingProviders;
 	/** Defaults merged under each request's preferences. */
 	preferences?: Partial<HybridRoutePreferences>;
 	buildingName?: BuildingNamer;
 }
 
+/** Give the graph itself, or a function that loads it (called once, on first use). */
+export type FallbackRoutePlannerOptions = FallbackRoutePlannerBase &
+	(
+		| { graph: RouteGraph; loadGraph?: () => Promise<RouteGraph> }
+		| { graph?: undefined; loadGraph: () => Promise<RouteGraph> }
+	);
+
 /**
  * A planner with its providers set up once. Providers are tried in order (remote
  * first, for example) and the bundled local network is always there underneath, so a
  * failing remote provider falls back to local data.
  */
-export function createFallbackRoutePlanner(options: FallbackRoutePlannerOptions = {}) {
+export function createFallbackRoutePlanner(options: FallbackRoutePlannerOptions) {
+	if (!options?.graph && typeof options?.loadGraph !== 'function') {
+		throw new TypeError(
+			'createFallbackRoutePlanner from umn-campus-map/routing/core needs options.graph or options.loadGraph; import from umn-campus-map/routing to use the bundled UMN data.'
+		);
+	}
+	const { loadGraph } = options;
 	let graph: Promise<RouteGraph> | null = options.graph ? Promise.resolve(options.graph) : null;
-	const getGraph = () => (graph ??= loadRouteGraph(options.loadOptions));
+	const getGraph = () => (graph ??= loadGraph!());
 	return {
 		graph: getGraph,
 		async plan(request: HybridRouteRequest & { providers?: RoutingProviders }): Promise<PlannedRoute> {

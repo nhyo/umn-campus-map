@@ -3,6 +3,8 @@ title: Data loading and caching
 description: Using bundledRouteDataSources, loadRouteData and loadRouteGraph; caching, cancelling, self-hosting and handling failures.
 sources:
   - src/lib/routing/loader.ts
+  - src/lib/routing/fetch.ts
+  - src/lib/routing-core.ts
   - src/lib/routing/parse.ts
   - src/lib/routing/validate.ts
   - src/lib/routing/graph.ts
@@ -141,6 +143,17 @@ const graph = await loadRouteGraph({ sources });
 > All nine files must come from the same version (the same `version` and `generatedAt` in `manifest.json`). With mixed versions, edges point at nodes that do not exist and `validateRouteData` reports `edge-node-references` errors. Putting the library version in the folder name (such as `/0.8.0/`) keeps caches from mixing versions.
 
 About the data source: all map data is maintained only in the umn-campus-map repository. Users of the library copy the files of a released version and do not edit them.
+
+### Leaving the UMN data out of the build {#core-entry}
+
+Any import from `umn-campus-map/routing` puts the nine packaged files into the build, even when you pass your own `sources`. When all data comes from your own server, or you use a data set for another campus, import from `umn-campus-map/routing/core` instead: the export names are the same, but `sources` is required and the build has none of the UMN files. See [API reference: Two entries](api#entries).
+
+```ts
+import { loadRouteGraph, type RouteDataSources } from 'umn-campus-map/routing/core';
+
+declare const sources: RouteDataSources;
+const graph = await loadRouteGraph({ sources });
+```
 
 ## Validating the data {#validate}
 

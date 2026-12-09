@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install umn-campus-map 0.13.0, the import entry points, what it depends on, and a first Gopher Way-first route.
+description: Install umn-campus-map 0.14.0, the import entry points, what it depends on, and a first Gopher Way-first route.
 sources:
   - package.json
   - src/lib/index.ts
@@ -13,10 +13,10 @@ sources:
 
 ## Install {#install}
 
-umn-campus-map is **not published to the npm registry**. Version 0.13.0 ships as a GitHub Release asset (`umn-campus-map-0.13.0.tgz`, about 1.7 MB) that contains the built `dist/`:
+umn-campus-map is **not published to the npm registry**. Version 0.14.0 ships as a GitHub Release asset (`umn-campus-map-0.14.0.tgz`, about 1.7 MB) that contains the built `dist/`:
 
 ```powershell
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.13.0/umn-campus-map-0.13.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.14.0/umn-campus-map-0.14.0.tgz
 ```
 
 Your `package.json` then contains:
@@ -24,13 +24,13 @@ Your `package.json` then contains:
 ```json
 {
 	"dependencies": {
-		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.13.0/umn-campus-map-0.13.0.tgz"
+		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.14.0/umn-campus-map-0.14.0.tgz"
 	}
 }
 ```
 
 > [!WARNING]
-> Do not install with `npm install github:nhyo/umn-campus-map#v0.13.0`. The repository's `.gitignore` excludes `dist/`, and the `prepare` script only runs `svelte-kit sync`, so a package installed from Git has no `dist/` to import.
+> Do not install with `npm install github:nhyo/umn-campus-map#v0.14.0`. The repository's `.gitignore` excludes `dist/`, and the `prepare` script only runs `svelte-kit sync`, so a package installed from Git has no `dist/` to import.
 
 ## Requirements {#requirements}
 
@@ -51,6 +51,7 @@ The library does **not** depend on any third-party map SDK, routing SDK or API k
 | `umn-campus-map` | The `CampusMap` component, `ROUTE_MODE_COLORS`, `ROUTE_MODE_LABELS`, `floorLabel`, `UNSPECIFIED_FLOOR` and the map types | A page shows the map |
 | `umn-campus-map/gopher-way-data` | `bundledGopherWaySources`: URLs of the four Gopher Way layer files | You show the Gopher Way layers (pass it to `gopherWaySources`) |
 | `umn-campus-map/routing` | Every routing function, provider and type, plus `bundledRouteDataSources` | You plan routes, search buildings or match positions |
+| `umn-campus-map/routing/core` | The same as `umn-campus-map/routing`, without `bundledRouteDataSources` and with no reference to the packaged data files; you pass `graph` / `sources` yourself | You use your own data set, or do not want the UMN routing data (about 7 MB) in your site; see [Two entries](api#entries) |
 | `umn-campus-map/building-info` | `buildingInfo`, `getBuildingInfo()`, `formatAddress()` | You show a building's address, photo or official page |
 
 The `exports` field of `package.json` also allows importing the data files directly: `umn-campus-map/data/gopher-way/*.geojson`, `umn-campus-map/data/routing/*.geojson` and `umn-campus-map/data/routing/*.json`. You rarely need this; see [Data loading and caching](data-loading#self-hosting).

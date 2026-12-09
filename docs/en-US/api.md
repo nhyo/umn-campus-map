@@ -3,6 +3,7 @@ title: API reference
 description: Every public export of the map library: purpose, import, parameters, return value, example, failures, when to call, wrapping and errors.
 sources:
   - src/lib/routing.ts
+  - src/lib/routing-core.ts
   - src/lib/index.ts
   - src/lib/building-info.ts
   - src/lib/gopher-way-data.ts
@@ -10,7 +11,7 @@ sources:
 
 # API reference
 
-This page lists every public runtime export of `umn-campus-map@0.13.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
+This page lists every public runtime export of `umn-campus-map@0.14.0` (type exports are covered on the topic pages). The routing API also has an entry without the bundled data; see [Two entries](#entries). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
 
 ## Index {#index}
 
@@ -23,6 +24,36 @@ This page lists every public runtime export of `umn-campus-map@0.13.0` (type exp
 - **Position matching**: [`matchPositionToRoute`](#match-position-to-route), [`findNearestRouteNode`](#find-nearest-route-node), [`createLocalMapMatcherProvider`](#create-local-map-matcher-provider)
 - **Route status**: [`getRouteStatus`](#get-route-status), [`getRouteStatusFreshness`](#get-route-status-freshness), [`applyRouteStatuses`](#apply-route-statuses), [`createLocalRouteStatusProvider`](#create-local-route-status-provider), [`createRemoteRouteStatusProvider`](#create-remote-route-status-provider), [`createFallbackRouteStatusProvider`](#create-fallback-route-status-provider)
 - **Map component and display data**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`CAMPUS_MAP_LABELS_ZH_CN`](#labels), [`resolveTheme`](#theme), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
+
+## Two entries {#entries}
+
+The routing API has two entries with the same export names:
+
+| Entry | Bundled UMN data | For |
+|---|---|---|
+| `umn-campus-map/routing` | Yes: loads the nine packaged files when you give no data | Sites that use the UMN campus data as it is |
+| `umn-campus-map/routing/core` | No: no `bundledRouteDataSources`, and no reference to any data file | Users with their own data set, or who do not want the UMN data in their site |
+
+Importing anything from `umn-campus-map/routing` (even just `DATA_FORMAT_VERSION`) makes Vite and other bundlers copy these nine files (about 7 MB) into the build, whether the code uses them or not. Nothing that `umn-campus-map/routing/core` imports refers to them.
+
+In `umn-campus-map/routing/core`, the parameters that used to fall back to the bundled data are required:
+
+| API | Required in `routing/core` | When missing |
+|---|---|---|
+| `planHybridRoute` | `input.graph` (there is no `loadOptions`) | Rejects with a `TypeError` |
+| `createFallbackRoutePlanner` | `options.graph` or `options.loadGraph` (`() => Promise<RouteGraph>`, called once, on the first plan; there is no `loadOptions`) | Throws a `TypeError` at once |
+| `loadRouteData` / `loadRouteGraph` | `options.sources` | Rejects with a `TypeError` |
+
+Every other export is the same function in both entries and behaves the same.
+
+```ts
+import { loadRouteGraph, planHybridRoute, type RouteDataSources } from 'umn-campus-map/routing/core';
+
+declare const sources: RouteDataSources;
+const graph = await loadRouteGraph({ sources });
+const route = await planHybridRoute({ graph, origin: { buildingId: '01-050' }, destination: { buildingId: '01-068' } });
+console.log(route.status);
+```
 
 ## Data loading {#data}
 
@@ -53,7 +84,7 @@ console.log(Object.keys(bundledRouteDataSources).length); // 9
 | Purpose | Fetches and parses the data files in parallel without building the graph |
 | Import | `import { loadRouteData } from 'umn-campus-map/routing';` |
 | Signature | `loadRouteData(options?: LoadRouteDataOptions): Promise<RouteData>` |
-| Parameters | `options.sources?`, `options.fetch?`, `options.signal?` |
+| Parameters | `options.sources?` (required in `routing/core`), `options.fetch?`, `options.signal?` |
 | Returns | `Promise<RouteData>` |
 | Failures | Rejects on any network error, non-2xx response or bad JSON; `AbortError` when aborted |
 | When to call | When only the raw data is needed (validation, statistics) |
@@ -164,7 +195,7 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 | Failures | Does not throw; problems are in `errors` |
 | When to call | In CI, before uploading self-hosted data |
 | Wrap it? | No |
-| Errors / warnings | 0.8.0: 8 `needs-manual-review` warnings |
+| Errors / warnings | 0.8.0: 8 `needs-manual-review` warnings; without `bounds`, an out-of-bounds `coordinates` error ends with a hint to pass `bounds` |
 
 ```ts
 import { loadRouteData, validateRouteData } from 'umn-campus-map/routing';
@@ -381,9 +412,9 @@ console.log(reachableFrom(graph, 'entrance:official:288', { accessibleOnly: true
 | Purpose | Four-stage, Gopher Way-first planning |
 | Import | `import { planHybridRoute } from 'umn-campus-map/routing';` |
 | Signature | `planHybridRoute(input: PlanHybridRouteInput): Promise<PlannedRoute>` |
-| Parameters | `graph`, `origin`, `destination`, `waypoints?`, `preferences?`, `allowOutdoorConnector?`, `allowFullExternalFallback?`, `providers?`, `maxCandidateAccessPoints?`, `maxCandidatePairs?`, `buildingName?`, `loadOptions?`, `maxSnapMeters?` |
+| Parameters | `graph` (required in `routing/core`), `origin`, `destination`, `waypoints?`, `preferences?`, `allowOutdoorConnector?`, `allowFullExternalFallback?`, `providers?`, `maxCandidateAccessPoints?`, `maxCandidatePairs?`, `buildingName?`, `loadOptions?` (not in `routing/core`), `maxSnapMeters?` |
 | Returns | `Promise<PlannedRoute>` |
-| Failures | Routing problems are not thrown: `status` is `invalid-input` / `no-route` / `provider-error`; rejects only when it loads the graph itself and that fails |
+| Failures | Routing problems are not thrown: `status` is `invalid-input` / `no-route` / `provider-error`; rejects only when it loads the graph itself and that fails; in `routing/core`, rejects with a `TypeError` without `graph` |
 | When to call | On every route request |
 | Wrap it? | **Yes** (one error taxonomy, validation) |
 | Errors / warnings | `error.code`: `EndpointError` codes, `no-route`, `provider-error`; warnings on the route results page |
@@ -510,7 +541,7 @@ console.log(DEFAULT_HYBRID_ROUTE_PREFERENCES.maxOutdoorDistanceMeters); // 350
 | Purpose | A planner with `graph` / `providers` / default preferences set once |
 | Import | `import { createFallbackRoutePlanner } from 'umn-campus-map/routing';` |
 | Signature | `createFallbackRoutePlanner(options?: FallbackRoutePlannerOptions): { graph(): Promise<RouteGraph>; plan(request): Promise<PlannedRoute> }` |
-| Parameters | `graph?`, `loadOptions?`, `providers?`, `preferences?`, `buildingName?` |
+| Parameters | `graph?`, `loadOptions?`, `providers?`, `preferences?`, `buildingName?`; `routing/core` needs `graph` or `loadGraph` and has no `loadOptions` |
 | Returns | `{ graph, plan }` |
 | Failures | As `planHybridRoute`; a failed graph load stays cached, so later calls fail too |
 | When to call | Server side or one global store |

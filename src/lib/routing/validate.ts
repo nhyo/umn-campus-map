@@ -313,10 +313,11 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 
 	// 10. Coordinates inside the data's box (the Twin Cities campuses by default).
 	const b = options.bounds ?? TWIN_CITIES_BOUNDS;
+	const boundsHint = options.bounds ? '' : '; pass the bounds option for data outside the default area';
 	const checkCoord = (id: string, lng: number, lat: number) => {
 		count('coordinates');
 		if (!(lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east)) {
-			error('coordinates', `coordinate ${lat}, ${lng} outside the data bounds`, id);
+			error('coordinates', `coordinate ${lat}, ${lng} outside the data bounds${boundsHint}`, id);
 		}
 	};
 	for (const node of data.nodes) checkCoord(node.id, node.lng, node.lat);

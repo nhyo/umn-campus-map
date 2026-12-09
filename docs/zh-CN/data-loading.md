@@ -3,6 +3,8 @@ title: 数据加载和缓存
 description: bundledRouteDataSources、loadRouteData、loadRouteGraph 的使用方式，缓存、取消、自托管和失败处理。
 sources:
   - src/lib/routing/loader.ts
+  - src/lib/routing/fetch.ts
+  - src/lib/routing-core.ts
   - src/lib/routing/parse.ts
   - src/lib/routing/validate.ts
   - src/lib/routing/graph.ts
@@ -141,6 +143,17 @@ const graph = await loadRouteGraph({ sources });
 > 9 个文件必须来自同一个版本（`manifest.json` 的 `version` 和 `generatedAt` 相同）。混用版本时边会引用不存在的节点，`validateRouteData` 会报 `edge-node-references` 错误。目录名里带上库版本号（如 `/0.8.0/`）可以避免缓存混版。
 
 数据来源说明：所有地图数据只在 umn-campus-map 仓库中维护；使用方只复制发布版本的文件，不修改它们。
+
+### 不打包 UMN 数据 {#core-entry}
+
+只要从 `umn-campus-map/routing` 导入，打包的 9 个文件就会进入构建产物，即使你传了自己的 `sources`。如果数据全部来自自己的服务器，或者用的是别的园区的数据集，改从 `umn-campus-map/routing/core` 导入：导出的名字相同，但 `sources` 必填，构建产物里不会有 UMN 的文件。详见 [API 参考：两个入口](api#entries)。
+
+```ts
+import { loadRouteGraph, type RouteDataSources } from 'umn-campus-map/routing/core';
+
+declare const sources: RouteDataSources;
+const graph = await loadRouteGraph({ sources });
+```
 
 ## 校验数据 {#validate}
 

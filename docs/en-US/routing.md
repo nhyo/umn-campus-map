@@ -104,7 +104,7 @@ console.log(hit?.node.id, hit?.distanceMeters);
 
 ## planRoute {#plan-route}
 
-`planRoute` is the single-pass shortest path planner of earlier versions (still exported in 0.13.0). It has **no** staged Gopher Way-first logic and no outdoor distance limit.
+`planRoute` is the single-pass shortest path planner of earlier versions (still exported in 0.14.0). It has **no** staged Gopher Way-first logic and no outdoor distance limit.
 
 ```ts
 import { loadRouteGraph, planRoute } from 'umn-campus-map/routing';
