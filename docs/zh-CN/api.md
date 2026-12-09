@@ -10,7 +10,7 @@ sources:
 
 # API 参考
 
-本页列出 `umn-campus-map@0.10.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
+本页列出 `umn-campus-map@0.11.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
 
 ## 索引 {#index}
 
@@ -22,7 +22,7 @@ sources:
 - **建筑搜索**: [`createLocalBuildingSearchProvider`](#create-local-building-search-provider), [`createRemoteBuildingSearchProvider`](#create-remote-building-search-provider), [`createFallbackBuildingSearchProvider`](#create-fallback-building-search-provider), [`searchResultToEndpoint`](#search-result-to-endpoint)
 - **位置匹配**: [`matchPositionToRoute`](#match-position-to-route), [`findNearestRouteNode`](#find-nearest-route-node), [`createLocalMapMatcherProvider`](#create-local-map-matcher-provider)
 - **路线状态**: [`getRouteStatus`](#get-route-status), [`getRouteStatusFreshness`](#get-route-status-freshness), [`applyRouteStatuses`](#apply-route-statuses), [`createLocalRouteStatusProvider`](#create-local-route-status-provider), [`createRemoteRouteStatusProvider`](#create-remote-route-status-provider), [`createFallbackRouteStatusProvider`](#create-fallback-route-status-provider)
-- **地图组件和显示数据**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
+- **地图组件和显示数据**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`CAMPUS_MAP_LABELS_ZH_CN`](#labels), [`resolveTheme`](#theme), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
 
 ## 数据加载 {#data}
 
@@ -1013,20 +1013,64 @@ console.log(createFallbackRouteStatusProvider([remote, local]).id);
 
 | | |
 |---|---|
-| 用途 | 路线段颜色和英文标签（与地图一致） |
+| 用途 | 路线段的默认颜色和英文标签（与不传 `theme`、`labels` 时的地图一致） |
 | 导入 | `import { ROUTE_MODE_COLORS, ROUTE_MODE_LABELS } from 'umn-campus-map';` |
 | 签名 | `const ROUTE_MODE_COLORS: Record<PlannedLegMode, string>; const ROUTE_MODE_LABELS: Record<PlannedLegMode, string>` |
 | 参数 | 无（常量） |
 | 返回值 | `Record<PlannedLegMode, string>` |
 | 失败情况 | — |
 | 什么时候调用 | 图例、步骤列表 |
-| 是否封装 | 中文标签自己提供 |
+| 是否封装 | 其他语言用 `CAMPUS_MAP_LABELS_ZH_CN.routeModes` 或自己的标签 |
 | 错误 / 警告 | 无 |
 
 ```ts
 import { ROUTE_MODE_COLORS, ROUTE_MODE_LABELS } from 'umn-campus-map';
 
 console.log(ROUTE_MODE_COLORS['gopher-way'], ROUTE_MODE_LABELS['gopher-way']); // #7a0019 Gopher Way
+```
+
+### CAMPUS_MAP_LABELS_ZH_CN / DEFAULT_LABELS / resolveLabels {#labels}
+
+| | |
+|---|---|
+| 用途 | 地图文字：英文默认值、简体中文、补全部分覆盖 |
+| 导入 | `import { CAMPUS_MAP_LABELS_ZH_CN, DEFAULT_LABELS, resolveLabels } from 'umn-campus-map';` |
+| 签名 | `const DEFAULT_LABELS: CampusMapLabels; const CAMPUS_MAP_LABELS_ZH_CN: CampusMapLabels; resolveLabels(overrides?: CampusMapLabelOverrides \| null): CampusMapLabels` |
+| 参数 | `overrides`：要替换的部分 |
+| 返回值 | 完整的 `CampusMapLabels`，缺的部分用英文补上 |
+| 失败情况 | — |
+| 什么时候调用 | 通常直接把常量或部分覆盖传给 `labels`；在地图外复用同样的文字时调用 `resolveLabels` |
+| 是否封装 | 其他语言可以仿照 `CAMPUS_MAP_LABELS_ZH_CN` 写一份 |
+| 错误 / 警告 | 无 |
+
+```ts
+import { CAMPUS_MAP_LABELS_ZH_CN, DEFAULT_LABELS, resolveLabels } from 'umn-campus-map';
+
+const labels = resolveLabels({ zoomIn: 'Plus', routeModes: { stairs: 'Treppe' } });
+console.log(labels.zoomIn, labels.zoomOut, labels.routeModes.stairs); // Plus Zoom out Treppe
+console.log(DEFAULT_LABELS.routeSummary(988, 12)); // 988 m · about 12 min
+console.log(CAMPUS_MAP_LABELS_ZH_CN.routeModes.elevator === DEFAULT_LABELS.routeModes.elevator); // false
+```
+
+### DEFAULT_THEME / resolveTheme {#theme}
+
+| | |
+|---|---|
+| 用途 | 地图颜色：UMN 默认配色，补全部分覆盖 |
+| 导入 | `import { DEFAULT_THEME, resolveTheme } from 'umn-campus-map';` |
+| 签名 | `const DEFAULT_THEME: CampusMapTheme; resolveTheme(overrides?: CampusMapThemeOverrides \| null): CampusMapTheme` |
+| 参数 | `overrides`：要替换的颜色 |
+| 返回值 | 完整的 `CampusMapTheme`；只给 `primary` 时，Gopher Way 路线段也用它 |
+| 失败情况 | — |
+| 什么时候调用 | 页面其他部分要和地图同色时 |
+| 是否封装 | 可以把学校配色放进一个常量 |
+| 错误 / 警告 | 无；颜色值不做检查，直接交给 CSS 和 Leaflet |
+
+```ts
+import { DEFAULT_THEME, resolveTheme } from 'umn-campus-map';
+
+const theme = resolveTheme({ primary: '#003366' });
+console.log(theme.routeModes['gopher-way'], theme.accent === DEFAULT_THEME.accent); // #003366 true
 ```
 
 ### floorLabel / UNSPECIFIED_FLOOR {#floor-label}

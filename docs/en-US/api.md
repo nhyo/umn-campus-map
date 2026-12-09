@@ -10,7 +10,7 @@ sources:
 
 # API reference
 
-This page lists every public runtime export of `umn-campus-map@0.10.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
+This page lists every public runtime export of `umn-campus-map@0.11.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
 
 ## Index {#index}
 
@@ -22,7 +22,7 @@ This page lists every public runtime export of `umn-campus-map@0.10.0` (type exp
 - **Building search**: [`createLocalBuildingSearchProvider`](#create-local-building-search-provider), [`createRemoteBuildingSearchProvider`](#create-remote-building-search-provider), [`createFallbackBuildingSearchProvider`](#create-fallback-building-search-provider), [`searchResultToEndpoint`](#search-result-to-endpoint)
 - **Position matching**: [`matchPositionToRoute`](#match-position-to-route), [`findNearestRouteNode`](#find-nearest-route-node), [`createLocalMapMatcherProvider`](#create-local-map-matcher-provider)
 - **Route status**: [`getRouteStatus`](#get-route-status), [`getRouteStatusFreshness`](#get-route-status-freshness), [`applyRouteStatuses`](#apply-route-statuses), [`createLocalRouteStatusProvider`](#create-local-route-status-provider), [`createRemoteRouteStatusProvider`](#create-remote-route-status-provider), [`createFallbackRouteStatusProvider`](#create-fallback-route-status-provider)
-- **Map component and display data**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
+- **Map component and display data**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`CAMPUS_MAP_LABELS_ZH_CN`](#labels), [`resolveTheme`](#theme), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
 
 ## Data loading {#data}
 
@@ -1013,20 +1013,64 @@ console.log(createFallbackRouteStatusProvider([remote, local]).id);
 
 | | |
 |---|---|
-| Purpose | Leg colours and English labels (same as the map) |
+| Purpose | Default leg colours and English labels (as on a map without `theme` and `labels`) |
 | Import | `import { ROUTE_MODE_COLORS, ROUTE_MODE_LABELS } from 'umn-campus-map';` |
 | Signature | `const ROUTE_MODE_COLORS: Record<PlannedLegMode, string>; const ROUTE_MODE_LABELS: Record<PlannedLegMode, string>` |
 | Parameters | None (constants) |
 | Returns | `Record<PlannedLegMode, string>` |
 | Failures | — |
 | When to call | Legends, step lists |
-| Wrap it? | Provide labels for other languages |
+| Wrap it? | For other languages use `CAMPUS_MAP_LABELS_ZH_CN.routeModes` or your own labels |
 | Errors / warnings | None |
 
 ```ts
 import { ROUTE_MODE_COLORS, ROUTE_MODE_LABELS } from 'umn-campus-map';
 
 console.log(ROUTE_MODE_COLORS['gopher-way'], ROUTE_MODE_LABELS['gopher-way']); // #7a0019 Gopher Way
+```
+
+### CAMPUS_MAP_LABELS_ZH_CN / DEFAULT_LABELS / resolveLabels {#labels}
+
+| | |
+|---|---|
+| Purpose | Map text: the English defaults, Simplified Chinese, and filling partial overrides in |
+| Import | `import { CAMPUS_MAP_LABELS_ZH_CN, DEFAULT_LABELS, resolveLabels } from 'umn-campus-map';` |
+| Signature | `const DEFAULT_LABELS: CampusMapLabels; const CAMPUS_MAP_LABELS_ZH_CN: CampusMapLabels; resolveLabels(overrides?: CampusMapLabelOverrides \| null): CampusMapLabels` |
+| Parameters | `overrides`: the parts to replace |
+| Returns | A complete `CampusMapLabels`, the missing parts in English |
+| Failures | — |
+| When to call | Usually pass a constant or partial overrides to `labels` directly; call `resolveLabels` to reuse the same text outside the map |
+| Wrap it? | Write one like `CAMPUS_MAP_LABELS_ZH_CN` for another language |
+| Errors / warnings | None |
+
+```ts
+import { CAMPUS_MAP_LABELS_ZH_CN, DEFAULT_LABELS, resolveLabels } from 'umn-campus-map';
+
+const labels = resolveLabels({ zoomIn: 'Plus', routeModes: { stairs: 'Treppe' } });
+console.log(labels.zoomIn, labels.zoomOut, labels.routeModes.stairs); // Plus Zoom out Treppe
+console.log(DEFAULT_LABELS.routeSummary(988, 12)); // 988 m · about 12 min
+console.log(CAMPUS_MAP_LABELS_ZH_CN.routeModes.elevator === DEFAULT_LABELS.routeModes.elevator); // false
+```
+
+### DEFAULT_THEME / resolveTheme {#theme}
+
+| | |
+|---|---|
+| Purpose | Map colours: the UMN defaults, and filling partial overrides in |
+| Import | `import { DEFAULT_THEME, resolveTheme } from 'umn-campus-map';` |
+| Signature | `const DEFAULT_THEME: CampusMapTheme; resolveTheme(overrides?: CampusMapThemeOverrides \| null): CampusMapTheme` |
+| Parameters | `overrides`: the colours to replace |
+| Returns | A complete `CampusMapTheme`; a `primary` alone is also used for Gopher Way legs |
+| Failures | — |
+| When to call | When other parts of the page should match the map |
+| Wrap it? | Keep your school's colours in one constant |
+| Errors / warnings | None; colours are not checked and go straight to CSS and Leaflet |
+
+```ts
+import { DEFAULT_THEME, resolveTheme } from 'umn-campus-map';
+
+const theme = resolveTheme({ primary: '#003366' });
+console.log(theme.routeModes['gopher-way'], theme.accent === DEFAULT_THEME.accent); // #003366 true
 ```
 
 ### floorLabel / UNSPECIFIED_FLOOR {#floor-label}

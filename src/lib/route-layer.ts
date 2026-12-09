@@ -11,45 +11,41 @@ import type {
 	PlannedRouteLeg,
 	RouteTransition
 } from './routing/hybrid-types.js';
+import {
+	DEFAULT_LABELS,
+	DEFAULT_THEME,
+	escapeHtml,
+	type CampusMapLabels,
+	type CampusMapTheme
+} from './presentation.js';
 
 type Leaflet = typeof import('leaflet');
 
-/** Line colour per leg mode. Outdoor legs are blue, indoor legs maroon / purple. */
-export const ROUTE_MODE_COLORS: Record<PlannedLegMode, string> = {
-	'gopher-way': '#7a0019',
-	'indoor-hallway': '#a23b5c',
-	entrance: '#6b4fa0',
-	'outdoor-connector': '#1d64d8',
-	'outdoor-walk': '#1d64d8',
-	stairs: '#b45309',
-	elevator: '#b45309',
-	'floor-transition': '#b45309'
-};
+/** Default line colour per leg mode. Outdoor legs are blue, indoor legs maroon / purple. */
+export const ROUTE_MODE_COLORS: Record<PlannedLegMode, string> = DEFAULT_THEME.routeModes;
 
-/** Short labels used by the legend and the instruction box. */
-export const ROUTE_MODE_LABELS: Record<PlannedLegMode, string> = {
-	'gopher-way': 'Gopher Way',
-	'indoor-hallway': 'Indoor hallway',
-	entrance: 'Building entrance',
-	'outdoor-connector': 'Short outdoor walk',
-	'outdoor-walk': 'Outdoor walk',
-	stairs: 'Stairs',
-	elevator: 'Elevator',
-	'floor-transition': 'Floor change'
-};
+/** Default (English) short labels used by the legend and the instruction box. */
+export const ROUTE_MODE_LABELS: Record<PlannedLegMode, string> = DEFAULT_LABELS.routeModes;
 
 const CLOSED_COLOR = '#d1001f';
 const RESTRICTED_COLOR = '#e07800';
-const ACTIVE_COLOR = '#ffcc33';
 const ALTERNATIVE_COLOR = '#6b6567';
+
+/** Text and colours the route is drawn with. */
+export interface RouteLayerLook {
+	labels: CampusMapLabels;
+	theme: CampusMapTheme;
+}
+
+const DEFAULT_LOOK: RouteLayerLook = { labels: DEFAULT_LABELS, theme: DEFAULT_THEME };
 
 export interface RouteLayerHandlers {
 	onEdgeClick?: (edgeId: string, leg: PlannedRouteLeg, legIndex: number) => void;
 	onNodeClick?: (nodeId: string) => void;
 }
 
-function legStyle(leg: PlannedRouteLeg): PathOptions {
-	const color = ROUTE_MODE_COLORS[leg.mode];
+function legStyle(leg: PlannedRouteLeg, theme: CampusMapTheme): PathOptions {
+	const color = theme.routeModes[leg.mode];
 	const outdoor = leg.mode === 'outdoor-connector' || leg.mode === 'outdoor-walk';
 	return {
 		color,
@@ -65,42 +61,34 @@ function legStyle(leg: PlannedRouteLeg): PathOptions {
 function markerIcon(L: Leaflet, text: string, className: string, title: string) {
 	return L.divIcon({
 		className: `campus-route-marker ${className}`,
-		html: `<span aria-hidden="true">${text}</span><span class="campus-route-sr">${title}</span>`,
+		html: `<span aria-hidden="true">${text}</span><span class="campus-route-sr">${escapeHtml(title)}</span>`,
 		iconSize: [28, 28],
 		iconAnchor: [14, 14]
 	});
 }
 
-function transitionIcon(L: Leaflet, transition: RouteTransition) {
+function transitionIcon(L: Leaflet, transition: RouteTransition, labels: CampusMapLabels) {
+	const name = labels.transitions;
 	switch (transition.type) {
 		case 'elevator':
-			return markerIcon(L, '⇅', 'campus-route-transition', 'Elevator');
+			return markerIcon(L, '⇅', 'campus-route-transition', name.elevator);
 		case 'stairs':
-			return markerIcon(L, '▟', 'campus-route-transition', 'Stairs');
+			return markerIcon(L, '▟', 'campus-route-transition', name.stairs);
 		case 'enter-building':
-			return markerIcon(L, '→', 'campus-route-door', 'Enter building');
+			return markerIcon(L, '→', 'campus-route-door', name['enter-building']);
 		case 'exit-building':
-			return markerIcon(L, '←', 'campus-route-door', 'Leave building');
+			return markerIcon(L, '←', 'campus-route-door', name['exit-building']);
 		default:
-			return markerIcon(L, '↕', 'campus-route-transition', 'Floor change');
+			return markerIcon(L, '↕', 'campus-route-transition', name.unknown);
 	}
 }
 
-function transitionTitle(transition: RouteTransition): string {
+function transitionTitle(transition: RouteTransition, labels: CampusMapLabels): string {
 	const floors =
 		transition.fromFloor && transition.toFloor && transition.fromFloor !== transition.toFloor
-			? ` (floor ${transition.fromFloor} → ${transition.toFloor})`
+			? labels.floorChange(transition.fromFloor, transition.toFloor)
 			: '';
-	const kind: Record<RouteTransition['type'], string> = {
-		elevator: 'Elevator',
-		stairs: 'Stairs',
-		'floor-name-change': 'Floor name change',
-		'same-building': 'Same-building connection',
-		unknown: 'Floor change',
-		'enter-building': 'Enter building',
-		'exit-building': 'Leave building'
-	};
-	return kind[transition.type] + floors;
+	return labels.transitions[transition.type] + floors;
 }
 
 /** Draws other route options under the main route. */
@@ -126,8 +114,10 @@ export function drawPlannedRoute(
 	group: LayerGroup,
 	route: PlannedRoute | null | undefined,
 	activeEdgeIds: Iterable<string> | null | undefined,
-	handlers: RouteLayerHandlers
+	handlers: RouteLayerHandlers,
+	look: RouteLayerLook = DEFAULT_LOOK
 ): LatLngBounds | null {
+	const { labels, theme } = look;
 	group.clearLayers();
 	if (!route || route.status !== 'success' || !route.legs.length) return null;
 
@@ -151,14 +141,14 @@ export function drawPlannedRoute(
 
 	route.legs.forEach((leg, legIndex) => {
 		const parts = leg.segments.length ? leg.segments : [{ edgeId: '', geometry: leg.geometry, status: leg.status }];
-		const style = legStyle(leg);
+		const style = legStyle(leg, theme);
 		for (const part of parts) {
 			if (part.edgeId && active.has(part.edgeId)) {
 				add(
 					L.geoJSON(part.geometry, {
 						pane,
 						interactive: false,
-						style: { color: ACTIVE_COLOR, weight: 15, opacity: 0.95, lineCap: 'round' }
+						style: { color: theme.accent, weight: 15, opacity: 0.95, lineCap: 'round' }
 					})
 				);
 			}
@@ -170,9 +160,13 @@ export function drawPlannedRoute(
 					handlers.onEdgeClick?.(edgeId, leg, legIndex);
 				});
 			}
-			const status = part.status === 'closed' ? 'Closed' : part.status === 'restricted' ? 'Restricted' : '';
+			const status =
+				part.status === 'closed' ? labels.closed : part.status === 'restricted' ? labels.restricted : '';
+			// Tooltip strings are HTML in Leaflet: escape them.
 			line.bindTooltip(
-				`${ROUTE_MODE_LABELS[leg.mode]}${leg.source === 'external' ? ` (${leg.providerId})` : ''}${status ? ` · ${status}` : ''}`,
+				escapeHtml(
+					`${labels.routeModes[leg.mode]}${leg.source === 'external' ? ` (${leg.providerId})` : ''}${status ? ` · ${status}` : ''}`
+				),
 				{ sticky: true }
 			);
 			add(line);
@@ -196,12 +190,12 @@ export function drawPlannedRoute(
 	for (const transition of route.transitions) {
 		if (transition.type === 'same-building' || transition.type === 'floor-name-change') continue;
 		const marker = L.marker([transition.lat, transition.lng], {
-			icon: transitionIcon(L, transition),
-			title: transitionTitle(transition),
+			icon: transitionIcon(L, transition, labels),
+			title: transitionTitle(transition, labels),
 			keyboard: false,
 			interactive: true
 		});
-		marker.bindTooltip(transitionTitle(transition));
+		marker.bindTooltip(escapeHtml(transitionTitle(transition, labels)));
 		if (transition.nodeId && handlers.onNodeClick) {
 			const nodeId = transition.nodeId;
 			marker.on('click', (event) => {
@@ -215,8 +209,8 @@ export function drawPlannedRoute(
 	const first = route.legs[0].from;
 	const last = route.legs[route.legs.length - 1].to;
 	for (const [point, text, className, title] of [
-		[first, 'A', 'campus-route-start', `Start: ${first.label ?? ''}`],
-		[last, 'B', 'campus-route-end', `Destination: ${last.label ?? ''}`]
+		[first, 'A', 'campus-route-start', labels.start(first.label ?? '')],
+		[last, 'B', 'campus-route-end', labels.destination(last.label ?? '')]
 	] as const) {
 		const marker = L.marker([point.lat, point.lng], {
 			icon: markerIcon(L, text, className, title),
@@ -238,7 +232,12 @@ export function drawPlannedRoute(
 }
 
 /** Device position: a dot, plus the accuracy circle when the accuracy is known. */
-export function drawDevicePosition(L: Leaflet, group: LayerGroup, position: DevicePosition | null | undefined) {
+export function drawDevicePosition(
+	L: Leaflet,
+	group: LayerGroup,
+	position: DevicePosition | null | undefined,
+	labels: CampusMapLabels = DEFAULT_LABELS
+) {
 	group.clearLayers();
 	if (!position || !Number.isFinite(position.lat) || !Number.isFinite(position.lng)) return;
 	const center: [number, number] = [position.lat, position.lng];
@@ -254,8 +253,8 @@ export function drawDevicePosition(L: Leaflet, group: LayerGroup, position: Devi
 		}).addTo(group);
 	}
 	const label = [
-		'Your position',
-		position.floor ? `floor ${position.floor}` : 'floor unknown',
+		labels.yourPosition,
+		position.floor ? labels.floor(position.floor) : labels.floorUnknown,
 		position.accuracyMeters ? `±${Math.round(position.accuracyMeters)} m` : ''
 	]
 		.filter(Boolean)
@@ -268,6 +267,6 @@ export function drawDevicePosition(L: Leaflet, group: LayerGroup, position: Devi
 		fillColor: '#1d64d8',
 		fillOpacity: 1
 	})
-		.bindTooltip(label)
+		.bindTooltip(escapeHtml(label))
 		.addTo(group);
 }

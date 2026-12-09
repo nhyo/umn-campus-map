@@ -73,7 +73,7 @@ The package is distributed as a tarball attached to a GitHub Release (it is not 
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.10.0/umn-campus-map-0.10.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.11.0/umn-campus-map-0.11.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
@@ -432,6 +432,11 @@ to it and highlights its default floor.
 | `label`              | `string`                            | Accessible label of the map region.                                           |
 | `variant`            | `'card' \| 'fill'`                  | `card` (default): rounded card from 30rem up. `fill`: fills its parent.       |
 | `showLegend`         | `boolean`                           | Show the built-in legend. Default `true`.                                     |
+| `showZoomControls`   | `boolean`                           | Show the zoom in / out buttons. Default `true`.                               |
+| `showModeToggle`     | `boolean`                           | Show the map mode button. Default `true`; `bind:gopherWayMode` works without it. |
+| `showModeBadge`      | `boolean`                           | Show the mode badge in Gopher Way mode. Default `true`.                       |
+| `labels`             | `CampusMapLabelOverrides`           | Map text, all or part of it; `CAMPUS_MAP_LABELS_ZH_CN` is built-in Chinese. Default English. |
+| `theme`              | `CampusMapThemeOverrides`           | Colours of the controls and shapes, all or part of them. Default UMN maroon and gold. |
 | `maxZoom`            | `number`                            | Highest zoom level, `minZoom`–22. Default `22`. Past `maxNativeZoom` the base map is scaled up (and blurs); Gopher Way shapes stay sharp. |
 | `tileUrl`            | `string`                            | Base map tile URL template. Default: the public OpenStreetMap tiles; use your own tile service in production. |
 | `tileAttribution`    | `string`                            | Credit (HTML) for the tiles. Default: the OSM credit with the default tiles, none with your own, so give your provider's. |
@@ -461,7 +466,8 @@ to it and highlights its default floor.
 Exported types: `CampusMapProps`, `GopherWaySources`, `GopherWayStatus`, `CampusMapIndex`,
 `CampusBuilding`, `CampusFloor`, `GopherWaySegment`, `GopherWaySegmentLayer`, `MapPadding`;
 also `floorLabel()`, the constant `UNSPECIFIED_FLOOR` and the route styles `ROUTE_MODE_COLORS` and
-`ROUTE_MODE_LABELS`.
+`ROUTE_MODE_LABELS`, and the map text and colours `CAMPUS_MAP_LABELS_ZH_CN`, `DEFAULT_LABELS`,
+`resolveLabels`, `DEFAULT_THEME` and `resolveTheme`.
 
 ### Behaviour
 

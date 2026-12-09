@@ -35,6 +35,11 @@ export type { CampusMapIndex, CampusMapProps };
 | `label` | `string` | `'UMN Twin Cities Gopher Way map'` | Accessible label of the map region; pass one in the page's language |
 | `variant` | `'card' \| 'fill'` | `'card'` | Layout |
 | `showLegend` | `boolean` | `true` | Shows a legend in Gopher Way mode |
+| `showZoomControls` | `boolean` | `true` | Shows the zoom in and zoom out buttons |
+| `showModeToggle` | `boolean` | `true` | Shows the button that switches between the campus map and the Gopher Way map; without it, `bind:gopherWayMode` still switches |
+| `showModeBadge` | `boolean` | `true` | Shows the "Gopher Way mode" badge in Gopher Way mode |
+| `labels` | `CampusMapLabelOverrides` | English | Text on the map, all or part of it; the rest stays English. `CAMPUS_MAP_LABELS_ZH_CN` gives Chinese. Can change at any time |
+| `theme` | `CampusMapThemeOverrides` | UMN maroon and gold | Colours of the controls and map shapes, all or part of them. Can change at any time |
 | `maxZoom` | `number` | `22` | Highest zoom level (`minZoom`–22); past `maxNativeZoom` the base map tiles are scaled up while Gopher Way shapes stay sharp. Can change at any time |
 | `tileUrl` | `string` | OSM public tiles | Base map tile URL template. The OSM public tiles have a usage policy; a production app should use its own tile service |
 | `tileAttribution` | `string` | OSM credit with the default tiles, none with your own | Credit (HTML) for the tiles. With other tiles, give the credit your provider asks for |
@@ -53,7 +58,7 @@ export type { CampusMapIndex, CampusMapProps };
 | `routeAlternatives` | `PlannedRoute[]` | `[]` | Other candidate routes, drawn underneath as grey dashed lines |
 | `currentPosition` | `DevicePosition \| null` | `null` | Device position: a dot and an accuracy circle |
 | `activeRouteEdgeIds` | `string[]` | `[]` | Route edges to highlight (the current step, for example) |
-| `showRouteInstructions` | `boolean` | `false` | Shows the route's step list on the map (English) |
+| `showRouteInstructions` | `boolean` | `false` | Shows the route's step list on the map. Names and lengths follow `labels`; the step text (`leg.instructions`) stays English |
 
 `tileUrl`, `tileAttribution`, `maxNativeZoom`, `bounds`, `center`, `initialZoom` and `minZoom` are read once, when the map is created; to change them later, remount the component (for example inside `{#key}`). Invalid values, such as coordinates out of range, fall back to the defaults.
 
@@ -108,6 +113,33 @@ By default `CampusMap` shows the UMN Twin Cities campus on the public OpenStreet
 - An error thrown in the callback is only logged to the console and does not break the map.
 - To limit the zoom, `maxZoom` is enough; no `onMapReady` is needed.
 
+## Controls, text and colours {#look}
+
+Each built-in control can be hidden, and the text and colours of the map can be replaced, for other languages and other schools' colours:
+
+```svelte
+<script lang="ts">
+	import { CAMPUS_MAP_LABELS_ZH_CN, CampusMap } from 'umn-campus-map';
+	import { bundledGopherWaySources } from 'umn-campus-map/gopher-way-data';
+</script>
+
+<CampusMap
+	gopherWaySources={bundledGopherWaySources}
+	labels={CAMPUS_MAP_LABELS_ZH_CN}
+	theme={{ primary: '#003366', accent: '#ffb81c', buildingOutline: '#d99a00' }}
+	showZoomControls={false}
+	showModeBadge={false}
+	gopherWayMode
+/>
+```
+
+- `labels` can hold only what you change, such as `{ zoomIn: '…' }`; `routeModes` and `transitions` may be partial too. Text with values is a function, such as `routeSummary(meters, minutes)`. The `CampusMapLabels` type lists every key.
+- `CAMPUS_MAP_LABELS_ZH_CN` is the built-in Simplified Chinese text; to change a few of its entries, spread it and override them: `{ ...CAMPUS_MAP_LABELS_ZH_CN, zoomIn: '…' }`.
+- `theme` keys: `primary` (buttons, badge, Gopher Way routes, selection outline), `onPrimary` (text on `primary`), `accent` (connected buildings, selection highlight), `buildingOutline`, `hallwayFill`, `hallwayOutline` and `routeModes` (the colour of each kind of leg). A new `primary` alone also recolours Gopher Way legs, unless `routeModes['gopher-way']` is given.
+- The colours are also CSS variables on the map's root element, such as `--campus-primary`, `--campus-on-primary` and `--campus-accent`, for use in `toolbar` content too.
+- When `labels` or `theme` change, the text, the Gopher Way layer, the selection and the route update at once.
+- The accessible name of the map region itself is still set with `label`.
+
 ## Gopher Way layer data {#display-data}
 
 `bundledGopherWaySources` holds the URLs of the four files in the package:
@@ -126,7 +158,7 @@ This is **display data**, separate from the route data. A page that only shows t
 
 ## How routes are drawn {#route-drawing}
 
-- Each leg is coloured with `ROUTE_MODE_COLORS[leg.mode]`; Gopher Way legs are 7 wide, outdoor legs 6, the rest 5.
+- Each leg is coloured with `theme.routeModes[leg.mode]` (by default `ROUTE_MODE_COLORS`); Gopher Way legs are 7 wide, outdoor legs 6, the rest 5.
 - Start A and end B markers; icons for elevators, stairs and doors.
 - Segments with status `closed` are marked in red (`#d1001f`).
 - When `plannedRoute` becomes a new route (a different `id`), the map zooms to it; the same route is not zoomed again, so the user can pan freely.

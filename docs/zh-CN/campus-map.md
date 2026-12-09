@@ -35,6 +35,11 @@ export type { CampusMapIndex, CampusMapProps };
 | `label` | `string` | `'UMN Twin Cities Gopher Way map'` | 地图区域的无障碍标签；中文页面应传中文 |
 | `variant` | `'card' \| 'fill'` | `'card'` | 布局 |
 | `showLegend` | `boolean` | `true` | Gopher Way 模式下显示图例 |
+| `showZoomControls` | `boolean` | `true` | 显示放大、缩小按钮 |
+| `showModeToggle` | `boolean` | `true` | 显示切换校园地图和 Gopher Way 地图的按钮；隐藏后仍可用 `bind:gopherWayMode` 切换 |
+| `showModeBadge` | `boolean` | `true` | Gopher Way 模式下显示“Gopher Way mode”标签 |
+| `labels` | `CampusMapLabelOverrides` | 英文 | 地图上的文字，可以只传一部分，其余保持英文；传 `CAMPUS_MAP_LABELS_ZH_CN` 即为中文。可以随时修改 |
+| `theme` | `CampusMapThemeOverrides` | UMN 酒红和金色 | 控件和地图图形的颜色，可以只传一部分。可以随时修改 |
 | `maxZoom` | `number` | `22` | 最大缩放级别（`minZoom`–22）；超过 `maxNativeZoom` 时底图瓦片放大显示，Gopher Way 图形仍然清晰。可以随时修改 |
 | `tileUrl` | `string` | OSM 公共瓦片 | 底图瓦片地址模板。OSM 公共瓦片有使用政策，正式部署应换成自己的瓦片服务 |
 | `tileAttribution` | `string` | 默认瓦片时是 OSM 署名，自定义瓦片时为空 | 底图署名（HTML）。换瓦片时要写上服务商要求的署名 |
@@ -53,7 +58,7 @@ export type { CampusMapIndex, CampusMapProps };
 | `routeAlternatives` | `PlannedRoute[]` | `[]` | 其他候选路线，灰色虚线画在下面 |
 | `currentPosition` | `DevicePosition \| null` | `null` | 设备位置：圆点 + 精度圈 |
 | `activeRouteEdgeIds` | `string[]` | `[]` | 高亮的路线边（例如当前步骤） |
-| `showRouteInstructions` | `boolean` | `false` | 在地图上显示路线步骤列表（英文） |
+| `showRouteInstructions` | `boolean` | `false` | 在地图上显示路线步骤列表。标题和长度按 `labels` 显示，每步的说明（`leg.instructions`）仍是英文 |
 
 `tileUrl`、`tileAttribution`、`maxNativeZoom`、`bounds`、`center`、`initialZoom` 和 `minZoom` 只在地图创建时读取一次，之后修改要重新挂载组件（例如放进 `{#key}`）。不合法的值（例如超出范围的坐标）会退回默认值。
 
@@ -108,6 +113,33 @@ export type { CampusMapIndex, CampusMapProps };
 - 回调里抛出的错误只会打印到控制台，不会影响地图本身。
 - 只想限制最大缩放时用 `maxZoom` 就够了，不需要 `onMapReady`。
 
+## 控件、文字和颜色 {#look}
+
+内置控件可以分别隐藏，地图上的文字和颜色也可以替换，用来适配其他语言和其他学校的配色：
+
+```svelte
+<script lang="ts">
+	import { CAMPUS_MAP_LABELS_ZH_CN, CampusMap } from 'umn-campus-map';
+	import { bundledGopherWaySources } from 'umn-campus-map/gopher-way-data';
+</script>
+
+<CampusMap
+	gopherWaySources={bundledGopherWaySources}
+	labels={CAMPUS_MAP_LABELS_ZH_CN}
+	theme={{ primary: '#003366', accent: '#ffb81c', buildingOutline: '#d99a00' }}
+	showZoomControls={false}
+	showModeBadge={false}
+	gopherWayMode
+/>
+```
+
+- `labels` 可以只传要改的部分，例如 `{ zoomIn: '…' }`；`routeModes` 和 `transitions` 里也可以只传几项。带参数的文字是函数，例如 `routeSummary(meters, minutes)`。完整的键见 `CampusMapLabels` 类型。
+- `CAMPUS_MAP_LABELS_ZH_CN` 是内置的简体中文文字；只想改其中几项时，展开它再覆盖：`{ ...CAMPUS_MAP_LABELS_ZH_CN, zoomIn: '…' }`。
+- `theme` 的键：`primary`（按钮、标签、Gopher Way 路线、选中轮廓）、`onPrimary`（`primary` 上的文字）、`accent`（相连建筑、选中高亮）、`buildingOutline`、`hallwayFill`、`hallwayOutline` 和 `routeModes`（各类路线段的颜色）。只改 `primary` 时，Gopher Way 路线段也跟着变，除非另外给了 `routeModes['gopher-way']`。
+- 颜色同时以 CSS 变量提供：`--campus-primary`、`--campus-on-primary`、`--campus-accent` 等，写在地图根元素上，`toolbar` 里的内容也可以使用。
+- `labels` 和 `theme` 改变时，地图上的文字、Gopher Way 图层、选中高亮和路线都会立即更新。
+- 地图区域本身的无障碍名称仍由 `label` 设置。
+
 ## Gopher Way 图层数据 {#display-data}
 
 `bundledGopherWaySources` 是包内四个文件的 URL：
@@ -126,7 +158,7 @@ export type { CampusMapIndex, CampusMapProps };
 
 ## 路线绘制规则 {#route-drawing}
 
-- 每个路线段按 `ROUTE_MODE_COLORS[leg.mode]` 着色；Gopher Way 段线宽 7，室外 6，其他 5。
+- 每个路线段按 `theme.routeModes[leg.mode]` 着色（默认即 `ROUTE_MODE_COLORS`）；Gopher Way 段线宽 7，室外 6，其他 5。
 - 起点 A、终点 B 标记；电梯、楼梯、门的图标。
 - 状态为 `closed` 的线段用红色（`#d1001f`）标出。
 - `plannedRoute` 变为新路线（`id` 不同）时，地图缩放到路线范围；同一路线不会反复缩放，用户可以自由平移。

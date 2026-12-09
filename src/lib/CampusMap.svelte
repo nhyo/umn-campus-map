@@ -10,6 +10,7 @@
 		MapPadding
 	} from './types.js';
 	import type { DevicePosition, PlannedRoute, PlannedRouteLeg } from './routing/hybrid-types.js';
+	import type { CampusMapLabelOverrides, CampusMapThemeOverrides } from './presentation.js';
 
 	/** What `onMapReady` receives: the live Leaflet map, for layers and controls of your own. */
 	export interface CampusMapReadyContext {
@@ -35,6 +36,25 @@
 		variant?: 'card' | 'fill';
 		/** Show the built-in Gopher Way legend in Gopher Way mode. Default `true`. */
 		showLegend?: boolean;
+		/** Show the zoom in / out buttons. Default `true`. */
+		showZoomControls?: boolean;
+		/**
+		 * Show the button that switches between the campus map and the Gopher Way map.
+		 * Default `true`. Without it, `bind:gopherWayMode` still switches.
+		 */
+		showModeToggle?: boolean;
+		/** Show the "Gopher Way mode" badge in Gopher Way mode. Default `true`. */
+		showModeBadge?: boolean;
+		/**
+		 * Text of the map, all or part of it: the rest stays English. Pass
+		 * `CAMPUS_MAP_LABELS_ZH_CN` for Chinese. Follows later changes.
+		 */
+		labels?: CampusMapLabelOverrides;
+		/**
+		 * Colours of the controls and map shapes, all or part of them; the rest stays UMN
+		 * maroon and gold. Follows later changes.
+		 */
+		theme?: CampusMapThemeOverrides;
 		/**
 		 * Highest zoom level, from `minZoom` to 22. Default `22`. Past `maxNativeZoom` the base
 		 * map tiles are scaled up (and blur) while the Gopher Way buildings, hallways and
@@ -115,15 +135,17 @@
 	import { Layers2, LoaderCircle, Map as MapIcon, Minus, Plus } from '@lucide/svelte';
 	import { onMount, untrack } from 'svelte';
 	import type { Feature, GeoJsonObject } from 'geojson';
-	import type { LatLngBoundsExpression, LayerGroup, Map, PathOptions, TileLayer } from 'leaflet';
+	import type {
+		GeoJSON,
+		LatLngBoundsExpression,
+		LayerGroup,
+		Map,
+		PathOptions,
+		TileLayer
+	} from 'leaflet';
 	import { buildIndex, defaultFloor, type BuiltIndex } from './gopher-way-index.js';
-	import {
-		ROUTE_MODE_COLORS,
-		ROUTE_MODE_LABELS,
-		drawDevicePosition,
-		drawPlannedRoute,
-		drawRouteAlternatives
-	} from './route-layer.js';
+	import { drawDevicePosition, drawPlannedRoute, drawRouteAlternatives } from './route-layer.js';
+	import { resolveLabels, resolveTheme, type CampusMapTheme } from './presentation.js';
 	import type { CampusBuilding, GopherWaySegment } from './types.js';
 
 	let {
@@ -132,6 +154,11 @@
 		label = 'UMN Twin Cities Gopher Way map',
 		variant = 'card',
 		showLegend = true,
+		showZoomControls = true,
+		showModeToggle = true,
+		showModeBadge = true,
+		labels,
+		theme,
 		maxZoom,
 		tileUrl,
 		tileAttribution,
@@ -198,8 +225,30 @@
 		isNumber(maxZoom) ? clampZoom(maxZoom, zoomFloor) : Math.max(zoomFloor, DEFAULT_MAX_ZOOM)
 	);
 
-	const MAROON = '#7a0019';
-	const GOLD = '#ffcc33';
+	const ui = $derived(resolveLabels(labels));
+	const palette = $derived(resolveTheme(theme));
+
+	/** Styles of the four Gopher Way layers. */
+	function gopherWayStyles(colors: CampusMapTheme) {
+		return {
+			buildings: {
+				color: colors.buildingOutline,
+				fillColor: colors.accent,
+				fillOpacity: 0.3,
+				opacity: 0.9,
+				weight: 1.5
+			},
+			hallways: {
+				color: colors.hallwayOutline,
+				fillColor: colors.hallwayFill,
+				fillOpacity: 0.96,
+				opacity: 0.9,
+				weight: 1
+			},
+			routes: { color: colors.primary, opacity: 0.95, weight: 4 },
+			differentLevel: { color: colors.primary, dashArray: '4 7', opacity: 0.95, weight: 4 }
+		} satisfies Record<string, PathOptions>;
+	}
 
 	let mapElement: HTMLDivElement;
 	let L: typeof import('leaflet') | undefined;
@@ -210,6 +259,7 @@
 	let routeLayer: LayerGroup | undefined;
 	let alternativesLayer: LayerGroup | undefined;
 	let positionLayer: LayerGroup | undefined;
+	let gopherWayShapes: Record<keyof ReturnType<typeof gopherWayStyles>, GeoJSON> | undefined;
 	let fittedRouteId: string | null = null;
 	let gopherWayStatus = $state<GopherWayStatus>(
 		untrack(() => (gopherWaySources ? 'loading' : 'unconfigured'))
@@ -311,18 +361,19 @@
 		const building = buildingsById.get(buildingId);
 		const floorInfo = building?.floors.find((entry) => entry.code === floor);
 		const options = { pane: 'campusHighlight', interactive: false };
+		const { primary, accent, hallwayFill } = palette;
 
 		if (features?.outline.length) {
 			L.geoJSON(features.outline, {
 				...options,
-				style: { color: MAROON, weight: 3, fillColor: GOLD, fillOpacity: 0.55, opacity: 1 }
+				style: { color: primary, weight: 3, fillColor: accent, fillOpacity: 0.55, opacity: 1 }
 			}).addTo(highlightLayer);
 		}
 
 		if (features?.hallways.length) {
 			L.geoJSON(features.hallways, {
 				...options,
-				style: { color: MAROON, weight: 1.5, fillColor: '#ffffff', fillOpacity: 1, opacity: 0.9 }
+				style: { color: primary, weight: 1.5, fillColor: hallwayFill, fillOpacity: 1, opacity: 0.9 }
 			}).addTo(highlightLayer);
 		}
 
@@ -330,7 +381,7 @@
 		if (selected) {
 			L.geoJSON(selected, {
 				...options,
-				style: { color: GOLD, weight: 14, opacity: 1, lineCap: 'round' }
+				style: { color: accent, weight: 14, opacity: 1, lineCap: 'round' }
 			}).addTo(highlightLayer);
 		}
 
@@ -339,7 +390,7 @@
 			const segment = segmentsById.get(id);
 			if (!feature || !segment) continue;
 			const style: PathOptions = {
-				color: MAROON,
+				color: primary,
 				weight: id === segmentId ? 7 : 5,
 				opacity: 1,
 				dashArray: segment.layer === 'differentLevel' ? '6 8' : undefined
@@ -369,6 +420,15 @@
 
 	$effect(() => {
 		onStatusChange?.(gopherWayStatus);
+	});
+
+	// Follow later changes to `theme` on the Gopher Way layer.
+	$effect(() => {
+		const styles = gopherWayStyles(palette);
+		if (!built || !gopherWayShapes) return;
+		for (const key of Object.keys(styles) as (keyof typeof styles)[]) {
+			gopherWayShapes[key].setStyle(styles[key]);
+		}
 	});
 
 	// Follow later changes to `maxZoom`; the map zooms out if it is past the new limit.
@@ -440,7 +500,7 @@
 			onEdgeClick: (edgeId, leg, legIndex) =>
 				untrack(() => onRouteEdgeClick)?.(edgeId, leg, legIndex),
 			onNodeClick: (nodeId) => untrack(() => onRouteNodeClick)?.(nodeId)
-		});
+		}, { labels: ui, theme: palette });
 		const id = route?.status === 'success' ? route.id : null;
 		// Fit a new route once, inside the part of the map not covered by panels.
 		if (bounds && id !== fittedRouteId) map.fitBounds(bounds, fitOptions());
@@ -456,8 +516,9 @@
 
 	$effect(() => {
 		const position = currentPosition;
+		const text = ui;
 		if (!mapReady || !L || !positionLayer) return;
-		drawDevicePosition(L, positionLayer, position);
+		drawDevicePosition(L, positionLayer, position, text);
 	});
 
 	const routeSteps = $derived.by(() => {
@@ -628,56 +689,29 @@
 					}
 				};
 
-				leaflet
-					.geoJSON(gopherWayBuildings, {
-						...featureOptions,
-						style: {
-							color: '#f5a800',
-							fillColor: GOLD,
-							fillOpacity: 0.3,
-							opacity: 0.9,
-							weight: 1.5
-						}
-					})
-					.addTo(gopherWayLayer);
-
-				leaflet
-					.geoJSON(gopherWayHallways, {
-						...featureOptions,
-						style: {
-							color: '#8f8587',
-							fillColor: '#ffffff',
-							fillOpacity: 0.96,
-							opacity: 0.9,
-							weight: 1
-						}
-					})
-					.addTo(gopherWayLayer);
-
-				leaflet
-					.geoJSON(gopherWayRoutes, {
-						...featureOptions,
-						interactive: false,
-						style: {
-							color: MAROON,
-							opacity: 0.95,
-							weight: 4
-						}
-					})
-					.addTo(gopherWayLayer);
-
-				leaflet
-					.geoJSON(differentLevelRoutes, {
-						...featureOptions,
-						interactive: false,
-						style: {
-							color: MAROON,
-							dashArray: '4 7',
-							opacity: 0.95,
-							weight: 4
-						}
-					})
-					.addTo(gopherWayLayer);
+				const styles = gopherWayStyles(untrack(() => palette));
+				gopherWayShapes = {
+					buildings: leaflet
+						.geoJSON(gopherWayBuildings, { ...featureOptions, style: styles.buildings })
+						.addTo(gopherWayLayer),
+					hallways: leaflet
+						.geoJSON(gopherWayHallways, { ...featureOptions, style: styles.hallways })
+						.addTo(gopherWayLayer),
+					routes: leaflet
+						.geoJSON(gopherWayRoutes, {
+							...featureOptions,
+							interactive: false,
+							style: styles.routes
+						})
+						.addTo(gopherWayLayer),
+					differentLevel: leaflet
+						.geoJSON(differentLevelRoutes, {
+							...featureOptions,
+							interactive: false,
+							style: styles.differentLevel
+						})
+						.addTo(gopherWayLayer)
+				};
 
 				if (selectable) {
 					// Wide invisible copies of the lines make thin routes easy to tap.
@@ -721,6 +755,7 @@
 			map = undefined;
 			baseLayer = undefined;
 			gopherWayLayer = undefined;
+			gopherWayShapes = undefined;
 			highlightLayer = undefined;
 			routeLayer = undefined;
 			alternativesLayer = undefined;
@@ -734,57 +769,67 @@
 	class:fill={variant === 'fill'}
 	class:has-toolbar={!!toolbar}
 	aria-label={label}
+	style:--campus-primary={palette.primary}
+	style:--campus-on-primary={palette.onPrimary}
+	style:--campus-accent={palette.accent}
+	style:--campus-building-outline={palette.buildingOutline}
+	style:--campus-hallway-fill={palette.hallwayFill}
+	style:--campus-hallway-outline={palette.hallwayOutline}
 >
 	<div class="map" bind:this={mapElement}></div>
 	<div class:loaded={baseMapReady} class="map-loading" aria-hidden={baseMapReady}>
 		<span class="loading-icon" aria-hidden="true">
 			<LoaderCircle size={36} strokeWidth={2.25} />
 		</span>
-		<p>Loading campus map...</p>
+		<p>{ui.loadingMap}</p>
 	</div>
 
-	<div class="control-stack zoom-controls" aria-label="Map zoom controls">
-		<button
-			type="button"
-			onclick={zoomIn}
-			disabled={!mapReady}
-			aria-label="Zoom in"
-			title="Zoom in"
-		>
-			<Plus size={26} strokeWidth={2.75} />
-		</button>
-		<button
-			type="button"
-			onclick={zoomOut}
-			disabled={!mapReady}
-			aria-label="Zoom out"
-			title="Zoom out"
-		>
-			<Minus size={26} strokeWidth={2.75} />
-		</button>
-	</div>
+	{#if showZoomControls}
+		<div class="control-stack zoom-controls" aria-label={ui.zoomControls}>
+			<button
+				type="button"
+				onclick={zoomIn}
+				disabled={!mapReady}
+				aria-label={ui.zoomIn}
+				title={ui.zoomIn}
+			>
+				<Plus size={26} strokeWidth={2.75} />
+			</button>
+			<button
+				type="button"
+				onclick={zoomOut}
+				disabled={!mapReady}
+				aria-label={ui.zoomOut}
+				title={ui.zoomOut}
+			>
+				<Minus size={26} strokeWidth={2.75} />
+			</button>
+		</div>
+	{/if}
 
-	<div class="control-stack layer-controls" aria-label="Map mode">
-		<button
-			type="button"
-			class:active={gopherWayMode}
-			onclick={toggleMapMode}
-			disabled={!mapReady || gopherWayStatus === 'unconfigured'}
-			aria-label={gopherWayMode ? 'Show campus map' : 'Show Gopher Way map'}
-			aria-pressed={gopherWayMode}
-			title={gopherWayStatus === 'unconfigured'
-				? 'Gopher Way data is not configured'
-				: gopherWayMode
-					? 'Show campus map'
-					: 'Show Gopher Way map'}
-		>
-			{#if gopherWayMode}
-				<MapIcon size={23} strokeWidth={2.35} />
-			{:else}
-				<Layers2 size={23} strokeWidth={2.35} />
-			{/if}
-		</button>
-	</div>
+	{#if showModeToggle}
+		<div class="control-stack layer-controls" aria-label={ui.mapMode}>
+			<button
+				type="button"
+				class:active={gopherWayMode}
+				onclick={toggleMapMode}
+				disabled={!mapReady || gopherWayStatus === 'unconfigured'}
+				aria-label={gopherWayMode ? ui.showCampusMap : ui.showGopherWay}
+				aria-pressed={gopherWayMode}
+				title={gopherWayStatus === 'unconfigured'
+					? ui.gopherWayUnavailable
+					: gopherWayMode
+						? ui.showCampusMap
+						: ui.showGopherWay}
+			>
+				{#if gopherWayMode}
+					<MapIcon size={23} strokeWidth={2.35} />
+				{:else}
+					<Layers2 size={23} strokeWidth={2.35} />
+				{/if}
+			</button>
+		</div>
+	{/if}
 
 	{#if toolbar}
 		<div class="map-toolbar">
@@ -794,15 +839,15 @@
 
 	{#if plannedRoute?.status === 'success' && plannedRoute.routeStrategy === 'full-external-fallback'}
 		<p class="route-banner" role="status">
-			This route does not use the Gopher Way indoor network.
+			{ui.externalOnlyRoute}
 		</p>
 	{/if}
 
 	{#if showRouteInstructions && plannedRoute}
-		<div class="route-steps" aria-label="Route directions">
+		<div class="route-steps" aria-label={ui.routeDirections}>
 			{#if plannedRoute.status === 'success'}
 				<p class="route-total">
-					{Math.round(plannedRoute.distanceMeters)} m · about {routeMinutes} min
+					{ui.routeSummary(Math.round(plannedRoute.distanceMeters), routeMinutes)}
 				</p>
 				<ol>
 					{#each routeSteps as step, index (index)}
@@ -810,11 +855,11 @@
 							<span
 								class="route-swatch"
 								class:external={step.external}
-								style:background={ROUTE_MODE_COLORS[step.mode]}
+								style:background={palette.routeModes[step.mode]}
 							></span>
 							<span>
-								<strong>{ROUTE_MODE_LABELS[step.mode]}</strong>
-								<small>{step.meters} m{step.external ? ' · external' : ''}</small>
+								<strong>{ui.routeModes[step.mode]}</strong>
+								<small>{ui.stepLength(step.meters, step.external)}</small>
 								{#each step.lines as line, lineIndex (lineIndex)}
 									<span class="route-line">{line}</span>
 								{/each}
@@ -823,9 +868,9 @@
 					{/each}
 				</ol>
 			{:else}
-				<p class="route-total">No route</p>
+				<p class="route-total">{ui.noRoute}</p>
 				<ul>
-					{#each plannedRoute.reasons ?? [plannedRoute.error?.message ?? 'No route was found.'] as reason, index (index)}
+					{#each plannedRoute.reasons ?? [plannedRoute.error?.message ?? ui.noRouteFound] as reason, index (index)}
 						<li class="route-line">{reason}</li>
 					{/each}
 				</ul>
@@ -834,25 +879,27 @@
 	{/if}
 
 	{#if gopherWayMode}
-		<p class="mode-label">Gopher Way mode</p>
+		{#if showModeBadge}
+			<p class="mode-label" class:no-toggle={!showModeToggle}>{ui.gopherWayMode}</p>
+		{/if}
 
 		{#if showLegend}
-			<div class="legend" aria-label="Gopher Way map legend">
+			<div class="legend" aria-label={ui.legend}>
 				<span class="legend-area"></span>
-				<span>Connected buildings</span>
+				<span>{ui.legendBuildings}</span>
 				<span class="legend-hallway"></span>
-				<span>Indoor hallways</span>
+				<span>{ui.legendHallways}</span>
 				<span class="legend-line"></span>
-				<span>Gopher Way route</span>
+				<span>{ui.legendRoute}</span>
 				<span class="legend-line legend-line-dashed"></span>
-				<span>Different floor</span>
+				<span>{ui.legendDifferentFloor}</span>
 			</div>
 		{/if}
 
 		{#if gopherWayStatus === 'loading'}
-			<p class="status" aria-live="polite">Loading Gopher Way map...</p>
+			<p class="status" aria-live="polite">{ui.gopherWayLoading}</p>
 		{:else if gopherWayStatus === 'error'}
-			<p class="status status-error" role="alert">The Gopher Way map could not be loaded.</p>
+			<p class="status status-error" role="alert">{ui.gopherWayError}</p>
 		{/if}
 	{/if}
 </section>
@@ -887,9 +934,13 @@
 		place-content: center;
 		justify-items: center;
 		gap: 0.8rem;
-		color: #7a0019;
+		color: var(--campus-primary);
 		background:
-			radial-gradient(circle at 50% 42%, rgb(255 204 51 / 34%), transparent 32%),
+			radial-gradient(
+				circle at 50% 42%,
+				color-mix(in srgb, var(--campus-accent) 34%, transparent),
+				transparent 32%
+			),
 			linear-gradient(155deg, #fff8e5 0%, #f4e9ec 100%);
 		transition:
 			opacity 260ms ease,
@@ -961,11 +1012,15 @@
 		margin: 0;
 		padding: 0.7rem 0.9rem;
 		border-radius: 0.7rem;
-		color: #fff;
-		background: #7a0019;
+		color: var(--campus-on-primary);
+		background: var(--campus-primary);
 		box-shadow: 0 0.35rem 1rem rgb(56 30 36 / 15%);
 		font-size: 0.875rem;
 		font-weight: 750;
+	}
+
+	.mode-label.no-toggle {
+		right: 1rem;
 	}
 
 	button {
@@ -976,7 +1031,7 @@
 		place-items: center;
 		border: 0;
 		border-radius: 999px;
-		color: #7a0019;
+		color: var(--campus-primary);
 		background: transparent;
 		cursor: pointer;
 		filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff)
@@ -991,7 +1046,7 @@
 	}
 
 	button:hover:not(:disabled) {
-		color: #520011;
+		color: color-mix(in srgb, var(--campus-primary) 70%, black);
 		background: transparent;
 		transform: scale(1.08);
 	}
@@ -999,12 +1054,12 @@
 	button:focus-visible {
 		position: relative;
 		z-index: 1;
-		outline: 2px solid rgb(122 0 25 / 75%);
+		outline: 2px solid color-mix(in srgb, var(--campus-primary) 75%, transparent);
 		outline-offset: 2px;
 	}
 
 	button.active {
-		color: #7a0019;
+		color: var(--campus-primary);
 		background: transparent;
 	}
 
@@ -1016,7 +1071,7 @@
 	.legend,
 	.status {
 		margin: 0;
-		border: 1px solid rgb(122 0 25 / 15%);
+		border: 1px solid color-mix(in srgb, var(--campus-primary) 15%, transparent);
 		border-radius: 0.7rem;
 		background: rgb(255 255 255 / 94%);
 		box-shadow: 0 0.35rem 1rem rgb(56 30 36 / 12%);
@@ -1042,19 +1097,19 @@
 	.legend-hallway {
 		width: 1.6rem;
 		height: 0.85rem;
-		border: 1px solid #f5a800;
+		border: 1px solid var(--campus-building-outline);
 		border-radius: 0.2rem;
-		background: rgb(255 204 51 / 45%);
+		background: color-mix(in srgb, var(--campus-accent) 45%, transparent);
 	}
 
 	.legend-hallway {
-		border-color: #8f8587;
-		background: #fff;
+		border-color: var(--campus-hallway-outline);
+		background: var(--campus-hallway-fill);
 	}
 
 	.legend-line {
 		width: 1.6rem;
-		border-top: 0.3rem solid #7a0019;
+		border-top: 0.3rem solid var(--campus-primary);
 		border-radius: 999px;
 	}
 
@@ -1073,8 +1128,8 @@
 	}
 
 	.status-error {
-		color: #7a0019;
-		border-color: rgb(122 0 25 / 30%);
+		color: var(--campus-primary);
+		border-color: color-mix(in srgb, var(--campus-primary) 30%, transparent);
 	}
 
 	.route-banner,
@@ -1082,7 +1137,7 @@
 		position: absolute;
 		z-index: 520;
 		margin: 0;
-		border: 1px solid rgb(122 0 25 / 15%);
+		border: 1px solid color-mix(in srgb, var(--campus-primary) 15%, transparent);
 		border-radius: 0.7rem;
 		background: rgb(255 255 255 / 96%);
 		box-shadow: 0 0.35rem 1rem rgb(56 30 36 / 12%);
@@ -1133,7 +1188,7 @@
 
 	.route-total {
 		margin: 0 0 0.55rem;
-		color: #7a0019;
+		color: var(--campus-primary);
 		font-weight: 800;
 	}
 
@@ -1173,7 +1228,7 @@
 	}
 
 	.map-card :global(.campus-route-end) {
-		background: #7a0019;
+		background: var(--campus-primary);
 	}
 
 	.map-card :global(.campus-route-door) {
