@@ -57,7 +57,7 @@ Demo。地图顶栏的 Documentation 和 About 面板也有文档入口。
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.9.0/umn-campus-map-0.9.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.10.0/umn-campus-map-0.10.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
@@ -388,7 +388,14 @@ GPS 在室内不可靠，也不知道楼层：楼层只来自用户/设备给的
 | `label`              | `string`                          | 地图区域的无障碍标签。                                                   |
 | `variant`            | `'card' \| 'fill'`                | `card`（默认）：30rem 以上显示为圆角卡片。`fill`：填满父元素。           |
 | `showLegend`         | `boolean`                         | 是否显示内置图例，默认 `true`。                                          |
-| `maxZoom`            | `number`                          | 最大缩放级别，13–22，默认 `22`。OpenStreetMap 只有到 19 级的瓦片，再往上底图会放大变模糊，Gopher Way 建筑、走廊和路线仍然清晰。 |
+| `maxZoom`            | `number`                          | 最大缩放级别，`minZoom`–22，默认 `22`。超过 `maxNativeZoom` 时底图会放大变模糊，Gopher Way 建筑、走廊和路线仍然清晰。 |
+| `tileUrl`            | `string`                          | 底图瓦片地址模板，默认 OpenStreetMap 公共瓦片。正式部署应换成自己的瓦片服务。 |
+| `tileAttribution`    | `string`                          | 底图署名（HTML）。默认瓦片时是 OSM 署名，自定义瓦片时为空，要写上服务商的署名。 |
+| `maxNativeZoom`      | `number`                          | 瓦片服务实际提供的最高级别，默认 `19`。 |
+| `bounds`             | `MapBounds \| null`               | 地图能移动的范围 `[西南角, 东北角]`，默认 UMN 双城校区；`null` 表示不限制。 |
+| `center`             | `LatLngTuple`                     | 初始中心点 `[纬度, 经度]`，默认 `[44.974, -93.234]`。 |
+| `initialZoom`        | `number`                          | 初始缩放级别，默认 `16`。 |
+| `minZoom`            | `number`                          | 最小缩放级别，默认 `13`。 |
 | `selectable`         | `boolean`                         | 是否允许点按建筑、走廊和路线进行选择，默认 `false`。                     |
 | `gopherWayMode`      | `boolean`（可绑定）               | Gopher Way 模式开关。                                                    |
 | `selectedBuildingId` | `string \| null`（可绑定）        | 当前建筑的 `CampusBuilding.id`。                                         |
@@ -396,6 +403,7 @@ GPS 在室内不可靠，也不知道楼层：楼层只来自用户/设备给的
 | `selectedSegmentId`  | `string \| null`（可绑定）        | 当前通道的 `GopherWaySegment.id`，例如 `routes:60`。                     |
 | `focusPadding`       | `MapPadding`                      | 地图移到选中项时需要避开的区域（像素），例如被底部面板遮挡的高度。       |
 | `onIndexReady`       | `(index: CampusMapIndex) => void` | 数据加载并建立索引后调用一次。                                           |
+| `onMapReady`         | `(context: CampusMapReadyContext) => void \| (() => void)` | Leaflet 地图创建后调用一次，`context` 有 `map`、`leaflet`、`baseLayer`，可以加自己的图层和控件；返回的函数在组件销毁时调用。 |
 | `onStatusChange`     | `(status: GopherWayStatus) => void` | 数据状态变化时调用：`unconfigured`、`loading`、`ready`、`error`。      |
 | `plannedRoute`       | `PlannedRoute \| null`             | 要显示的路线（`planHybridRoute` 的结果）。不传时不显示任何路线。         |
 | `routeAlternatives`  | `PlannedRoute[]`                    | 其他候选路线，灰色虚线。                                                 |

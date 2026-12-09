@@ -1,7 +1,25 @@
 <script module lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { CampusMapIndex, GopherWaySources, GopherWayStatus, MapPadding } from './types.js';
+	import type { Map as LeafletMap, TileLayer as LeafletTileLayer } from 'leaflet';
+	import type {
+		CampusMapIndex,
+		GopherWaySources,
+		GopherWayStatus,
+		LatLngTuple,
+		MapBounds,
+		MapPadding
+	} from './types.js';
 	import type { DevicePosition, PlannedRoute, PlannedRouteLeg } from './routing/hybrid-types.js';
+
+	/** What `onMapReady` receives: the live Leaflet map, for layers and controls of your own. */
+	export interface CampusMapReadyContext {
+		/** The Leaflet map. Do not call `remove()` on it: the component owns it. */
+		map: LeafletMap;
+		/** The Leaflet module the map was made with (`L`). */
+		leaflet: typeof import('leaflet');
+		/** The base map tile layer. */
+		baseLayer: LeafletTileLayer;
+	}
 
 	export interface CampusMapProps {
 		/**
@@ -18,11 +36,41 @@
 		/** Show the built-in Gopher Way legend in Gopher Way mode. Default `true`. */
 		showLegend?: boolean;
 		/**
-		 * Highest zoom level, from 13 to 22. Default `22`. OpenStreetMap has no tiles past 19,
-		 * so above that the base map is scaled up (and blurs) while the Gopher Way buildings,
-		 * hallways and routes stay sharp.
+		 * Highest zoom level, from `minZoom` to 22. Default `22`. Past `maxNativeZoom` the base
+		 * map tiles are scaled up (and blur) while the Gopher Way buildings, hallways and
+		 * routes stay sharp.
 		 */
 		maxZoom?: number;
+		/**
+		 * Base map tile URL template. Default: the public OpenStreetMap tiles, which have a
+		 * usage policy; an app in production should use its own tile provider.
+		 */
+		tileUrl?: string;
+		/**
+		 * Credit (HTML) shown for the tiles. Default: the OpenStreetMap credit with the
+		 * default `tileUrl`, none with your own, so give your provider's credit.
+		 */
+		tileAttribution?: string;
+		/** Highest zoom the tile server has; deeper levels scale its tiles up. Default `19`. */
+		maxNativeZoom?: number;
+		/**
+		 * Area the map stays inside, as `[southWest, northEast]`. Buildings whose centre is
+		 * outside it get `inCoverage: false` in the index. `null`: no limit. Default: the UMN
+		 * Twin Cities campus. Like `center`, `initialZoom`, `minZoom` and the tile props, it is
+		 * read when the map is created.
+		 */
+		bounds?: MapBounds | null;
+		/** Starting centre `[latitude, longitude]`. Default: the UMN East Bank. */
+		center?: LatLngTuple;
+		/** Starting zoom level. Default `16`. */
+		initialZoom?: number;
+		/** Lowest zoom level, from 0 to 22. Default `13`. */
+		minZoom?: number;
+		/**
+		 * Called once the Leaflet map exists, before the Gopher Way data loads. Add layers,
+		 * controls or listeners here; return a function to undo them when the map goes.
+		 */
+		onMapReady?: (context: CampusMapReadyContext) => void | (() => void);
 		/** Let users click buildings, hallways and routes to select them. Default `false`. */
 		selectable?: boolean;
 		/** Gopher Way mode on or off. Bindable. */
@@ -85,6 +133,14 @@
 		variant = 'card',
 		showLegend = true,
 		maxZoom,
+		tileUrl,
+		tileAttribution,
+		maxNativeZoom,
+		bounds,
+		center,
+		initialZoom,
+		minZoom,
+		onMapReady,
 		selectable = false,
 		gopherWayMode = $bindable(false),
 		selectedBuildingId = $bindable(null),
@@ -103,11 +159,18 @@
 		onRouteRendered
 	}: CampusMapProps = $props();
 
-	// Whole Twin Cities campus: Minneapolis East Bank and West Bank, and St. Paul.
-	const CAMPUS_SOUTH_WEST: [number, number] = [44.958, -93.262];
-	const CAMPUS_NORTH_EAST: [number, number] = [44.996, -93.16];
+	// Defaults: the whole UMN Twin Cities campus (Minneapolis East Bank and West Bank, and
+	// St. Paul), opening on the East Bank.
+	const DEFAULT_BOUNDS: MapBounds = [
+		[44.958, -93.262],
+		[44.996, -93.16]
+	];
+	const DEFAULT_CENTER: LatLngTuple = [44.974, -93.234];
+	const DEFAULT_INITIAL_ZOOM = 16;
 	// Low enough to show both campuses at once on a phone.
-	const MIN_ZOOM = 13;
+	const DEFAULT_MIN_ZOOM = 13;
+	const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+	const OSM_ATTRIBUTION = '&copy; OpenStreetMap contributors';
 	// OpenStreetMap serves tiles up to zoom 19; deeper levels scale those tiles up.
 	const OSM_MAX_NATIVE_ZOOM = 19;
 	// Past this the scaled-up base map is too blurred to be of use.
@@ -117,10 +180,22 @@
 	// Selections are never zoomed in further than this, whatever `maxZoom` allows.
 	const FOCUS_MAX_ZOOM = 18;
 
+	const isNumber = (value: unknown): value is number =>
+		typeof value === 'number' && Number.isFinite(value);
+	const clampZoom = (value: number, low: number) =>
+		Math.min(MAX_ZOOM_LIMIT, Math.max(low, Math.round(value)));
+	const isLatLng = (value: unknown): value is LatLngTuple =>
+		Array.isArray(value) &&
+		value.length === 2 &&
+		isNumber(value[0]) &&
+		isNumber(value[1]) &&
+		Math.abs(value[0]) <= 90 &&
+		Math.abs(value[1]) <= 180;
+
+	// The lowest zoom is read once, when the component is created.
+	const zoomFloor = untrack(() => (isNumber(minZoom) ? clampZoom(minZoom, 0) : DEFAULT_MIN_ZOOM));
 	const zoomLimit = $derived(
-		typeof maxZoom === 'number' && Number.isFinite(maxZoom)
-			? Math.min(MAX_ZOOM_LIMIT, Math.max(MIN_ZOOM, Math.round(maxZoom)))
-			: DEFAULT_MAX_ZOOM
+		isNumber(maxZoom) ? clampZoom(maxZoom, zoomFloor) : Math.max(zoomFloor, DEFAULT_MAX_ZOOM)
 	);
 
 	const MAROON = '#7a0019';
@@ -410,6 +485,7 @@
 		const sources = gopherWaySources ? { ...gopherWaySources } : null;
 		const resizeObserver = new ResizeObserver(() => map?.invalidateSize());
 		resizeObserver.observe(mapElement);
+		let readyCleanup: (() => void) | undefined;
 
 		async function initializeMap() {
 			try {
@@ -419,17 +495,32 @@
 				if (disposed) return;
 				L = leaflet;
 
-				const campusBounds = leaflet.latLngBounds(CAMPUS_SOUTH_WEST, CAMPUS_NORTH_EAST);
+				// View and tile settings are read once, when the map is created.
+				const area = untrack(() => bounds);
+				const areaBounds =
+					area === null
+						? null
+						: leaflet.latLngBounds(
+								Array.isArray(area) && isLatLng(area[0]) && isLatLng(area[1])
+									? area
+									: DEFAULT_BOUNDS
+							);
+				const startCenter = untrack(() => center);
+				const startZoom = untrack(() => initialZoom);
+				const customTiles = untrack(() => tileUrl);
+				const nativeZoom = untrack(() => maxNativeZoom);
 
 				map = leaflet
 					.map(mapElement, {
-						maxBounds: campusBounds,
-						maxBoundsViscosity: 1,
-						minZoom: MIN_ZOOM,
+						...(areaBounds ? { maxBounds: areaBounds, maxBoundsViscosity: 1 } : {}),
+						minZoom: zoomFloor,
 						maxZoom: untrack(() => zoomLimit),
 						zoomControl: false
 					})
-					.setView([44.974, -93.234], 16);
+					.setView(
+						isLatLng(startCenter) ? startCenter : DEFAULT_CENTER,
+						isNumber(startZoom) ? startZoom : DEFAULT_INITIAL_ZOOM
+					);
 
 				// Gopher Way layers live in their own panes so a re-added layer never
 				// covers the selection highlight.
@@ -441,12 +532,13 @@
 				map.createPane('campusRoute').style.zIndex = '440';
 				map.createPane('campusPosition').style.zIndex = '450';
 
-				baseLayer = leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-					attribution: '&copy; OpenStreetMap contributors',
-					bounds: campusBounds,
-					maxNativeZoom: OSM_MAX_NATIVE_ZOOM,
+				baseLayer = leaflet.tileLayer(customTiles || OSM_TILE_URL, {
+					// Another provider's tiles must not carry the OpenStreetMap credit by mistake.
+					attribution: untrack(() => tileAttribution) ?? (customTiles ? '' : OSM_ATTRIBUTION),
+					...(areaBounds ? { bounds: areaBounds } : {}),
+					maxNativeZoom: isNumber(nativeZoom) ? Math.round(nativeZoom) : OSM_MAX_NATIVE_ZOOM,
 					maxZoom: untrack(() => zoomLimit),
-					minZoom: MIN_ZOOM
+					minZoom: zoomFloor
 				});
 
 				const baseMapLoaded = new Promise<void>((resolve) => {
@@ -485,6 +577,17 @@
 
 				mapReady = true;
 
+				// The host's own layers and controls; a failing callback must not break the map.
+				const ready = untrack(() => onMapReady);
+				if (ready && map && baseLayer) {
+					try {
+						const cleanup = ready({ map, leaflet, baseLayer });
+						if (typeof cleanup === 'function') readyCleanup = cleanup;
+					} catch (error) {
+						console.error('onMapReady failed.', error);
+					}
+				}
+
 				if (!sources) {
 					await baseMapLoaded;
 					return;
@@ -512,7 +615,8 @@
 						routes: gopherWayRoutes,
 						differentLevel: differentLevelRoutes
 					},
-					(bounds) => campusBounds.contains(leaflet.latLngBounds(bounds).getCenter())
+					(featureBounds) =>
+						!areaBounds || areaBounds.contains(leaflet.latLngBounds(featureBounds).getCenter())
 				);
 
 				const featureOptions = {
@@ -608,6 +712,11 @@
 			abortController.abort();
 			resizeObserver.disconnect();
 			if (baseMapFallback !== undefined) window.clearTimeout(baseMapFallback);
+			try {
+				readyCleanup?.();
+			} catch (error) {
+				console.error('The onMapReady cleanup failed.', error);
+			}
 			map?.remove();
 			map = undefined;
 			baseLayer = undefined;

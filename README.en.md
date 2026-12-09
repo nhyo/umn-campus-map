@@ -73,7 +73,7 @@ The package is distributed as a tarball attached to a GitHub Release (it is not 
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.9.0/umn-campus-map-0.9.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.10.0/umn-campus-map-0.10.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
@@ -432,7 +432,14 @@ to it and highlights its default floor.
 | `label`              | `string`                            | Accessible label of the map region.                                           |
 | `variant`            | `'card' \| 'fill'`                  | `card` (default): rounded card from 30rem up. `fill`: fills its parent.       |
 | `showLegend`         | `boolean`                           | Show the built-in legend. Default `true`.                                     |
-| `maxZoom`            | `number`                            | Highest zoom level, 13–22. Default `22`. OpenStreetMap has no tiles past 19, so the base map is scaled up (and blurs) there; Gopher Way shapes stay sharp. |
+| `maxZoom`            | `number`                            | Highest zoom level, `minZoom`–22. Default `22`. Past `maxNativeZoom` the base map is scaled up (and blurs); Gopher Way shapes stay sharp. |
+| `tileUrl`            | `string`                            | Base map tile URL template. Default: the public OpenStreetMap tiles; use your own tile service in production. |
+| `tileAttribution`    | `string`                            | Credit (HTML) for the tiles. Default: the OSM credit with the default tiles, none with your own, so give your provider's. |
+| `maxNativeZoom`      | `number`                            | Highest zoom the tile service has. Default `19`. |
+| `bounds`             | `MapBounds \| null`                 | Area the map stays inside, `[southWest, northEast]`. Default: the UMN Twin Cities campus; `null`: no limit. |
+| `center`             | `LatLngTuple`                       | Starting centre `[latitude, longitude]`. Default `[44.974, -93.234]`. |
+| `initialZoom`        | `number`                            | Starting zoom level. Default `16`. |
+| `minZoom`            | `number`                            | Lowest zoom level. Default `13`. |
 | `selectable`         | `boolean`                           | Let users tap buildings, hallways and routes to select them. Default `false`. |
 | `gopherWayMode`      | `boolean` (bindable)                | Gopher Way mode on or off.                                                    |
 | `selectedBuildingId` | `string \| null` (bindable)         | `CampusBuilding.id` of the selected building.                                 |
@@ -440,6 +447,7 @@ to it and highlights its default floor.
 | `selectedSegmentId`  | `string \| null` (bindable)         | `GopherWaySegment.id` of the selected segment, for example `routes:60`.       |
 | `focusPadding`       | `MapPadding`                        | Space (px) kept clear when the map moves to a selection, e.g. under a panel.  |
 | `onIndexReady`       | `(index: CampusMapIndex) => void`   | Called once the data has loaded and been indexed.                             |
+| `onMapReady`         | `(context: CampusMapReadyContext) => void \| (() => void)` | Called once the Leaflet map exists, with `map`, `leaflet` and `baseLayer`, for layers and controls of your own; the function you return runs when the component goes. |
 | `onStatusChange`     | `(status: GopherWayStatus) => void` | Called on `unconfigured`, `loading`, `ready` and `error`.                     |
 | `plannedRoute`       | `PlannedRoute \| null`             | Route to draw (from `planHybridRoute`). Nothing is drawn without it.          |
 | `routeAlternatives`  | `PlannedRoute[]`                    | Other route options, grey and dashed.                                         |

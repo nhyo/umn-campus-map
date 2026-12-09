@@ -156,6 +156,6 @@ The backend keeps the key, limits and caches requests, turns the vendor format i
 | Building search | English names, IDs, codes and aliases of 304 buildings | Fuzzier search, other languages, room names |
 | Route status | The bundled snapshot: everything "assumed open" | Real closure and construction information |
 | Position matching | Local matching | The library has no remote matching factory; implement `MapMatcherProvider` yourself if needed |
-| Base map | `CampusMap` uses the public OpenStreetMap tiles `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png` (no key, but it needs a network connection and is bound by the OSM tile usage policy; a high-traffic production site should use its own tile service, and `CampusMap` in 0.9.0 has no prop to change the tile URL) | — |
+| Base map | `CampusMap` uses the public OpenStreetMap tiles `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png` (no key, but it needs a network connection and is bound by the OSM tile usage policy; a high-traffic production site should use its own tile service, set with `CampusMap`'s `tileUrl` and `tileAttribution`) | — |
 
 These docs and the demo use no outside services and need no API key.

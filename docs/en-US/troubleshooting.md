@@ -13,7 +13,7 @@ sources:
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `Cannot find module 'umn-campus-map/routing'`, or no `dist` | Installed with `github:nhyo/umn-campus-map`, which has no build output | Use the Release asset: `npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.9.0/umn-campus-map-0.9.0.tgz` |
+| `Cannot find module 'umn-campus-map/routing'`, or no `dist` | Installed with `github:nhyo/umn-campus-map`, which has no build output | Use the Release asset: `npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.10.0/umn-campus-map-0.10.0.tgz` |
 | `npm install umn-campus-map` gives 404 | The package is not published to the npm registry | Same as above |
 | TypeScript cannot find the `geojson` types | `@types/geojson` is not installed | `npm install -D @types/geojson` |
 | `$lib` does not resolve in SvelteKit (Kit 3) | Kit 3 uses `imports` in `package.json` | Use `#lib/*` subpath imports (how this website's repository does it: [Docs site](docs-site#imports)) |
@@ -51,7 +51,7 @@ sources:
 | The Gopher Way switch is grey | No `gopherWaySources` | Pass `bundledGopherWaySources` |
 | The Gopher Way layers fail to load | The files return 404 | Same as for data loading; `onStatusChange` receives `error` |
 | The route does not show | A failed route was passed, or the same object was modified | Pass only successful routes; every plan is a new object |
-| Base map tiles do not show | Offline, or OSM tiles are blocked on the network | The tile URL cannot be configured in 0.8.0; the Gopher Way layers and the route still show |
+| Base map tiles do not show | Offline, or OSM tiles are blocked on the network | Use `tileUrl` for a tile service you can reach; the Gopher Way layers and the route still show |
 
 ## Device location {#location}
 

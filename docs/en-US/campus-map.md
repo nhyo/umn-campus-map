@@ -35,7 +35,14 @@ export type { CampusMapIndex, CampusMapProps };
 | `label` | `string` | `'UMN Twin Cities Gopher Way map'` | Accessible label of the map region; pass one in the page's language |
 | `variant` | `'card' \| 'fill'` | `'card'` | Layout |
 | `showLegend` | `boolean` | `true` | Shows a legend in Gopher Way mode |
-| `maxZoom` | `number` | `22` | Highest zoom level (13–22); past 19 the base map tiles are scaled up while Gopher Way shapes stay sharp |
+| `maxZoom` | `number` | `22` | Highest zoom level (`minZoom`–22); past `maxNativeZoom` the base map tiles are scaled up while Gopher Way shapes stay sharp. Can change at any time |
+| `tileUrl` | `string` | OSM public tiles | Base map tile URL template. The OSM public tiles have a usage policy; a production app should use its own tile service |
+| `tileAttribution` | `string` | OSM credit with the default tiles, none with your own | Credit (HTML) for the tiles. With other tiles, give the credit your provider asks for |
+| `maxNativeZoom` | `number` | `19` | Highest zoom the tile service has; deeper levels scale its tiles up |
+| `bounds` | `MapBounds \| null` | UMN Twin Cities campus | Area the map stays inside, `[southWest, northEast]`; buildings whose centre is outside get `inCoverage: false` in the index. `null`: no limit |
+| `center` | `LatLngTuple` | `[44.974, -93.234]` | Starting centre `[latitude, longitude]` |
+| `initialZoom` | `number` | `16` | Starting zoom level |
+| `minZoom` | `number` | `13` | Lowest zoom level (0–22) |
 | `selectable` | `boolean` | `false` | Lets the user select buildings, hallways and routes by clicking |
 | `gopherWayMode` | `boolean` (bindable) | `false` | Whether the Gopher Way layers are shown |
 | `selectedBuildingId` | `string \| null` (bindable) | `null` | The selected building (`CampusBuilding.id`) |
@@ -48,6 +55,8 @@ export type { CampusMapIndex, CampusMapProps };
 | `activeRouteEdgeIds` | `string[]` | `[]` | Route edges to highlight (the current step, for example) |
 | `showRouteInstructions` | `boolean` | `false` | Shows the route's step list on the map (English) |
 
+`tileUrl`, `tileAttribution`, `maxNativeZoom`, `bounds`, `center`, `initialZoom` and `minZoom` are read once, when the map is created; to change them later, remount the component (for example inside `{#key}`). Invalid values, such as coordinates out of range, fall back to the defaults.
+
 ## Callbacks {#callbacks}
 
 | Callback | Arguments | When |
@@ -57,6 +66,47 @@ export type { CampusMapIndex, CampusMapProps };
 | `onRouteEdgeClick` | `(edgeId, leg, legIndex) => void` | A route segment is clicked |
 | `onRouteNodeClick` | `(nodeId) => void` | A route marker is clicked (start, end, elevator, stairs, door) |
 | `onRouteRendered` | `(route: PlannedRoute \| null) => void` | `plannedRoute` has been drawn (`null` when cleared) |
+| `onMapReady` | `(context: CampusMapReadyContext) => void \| (() => void)` | Once, after the Leaflet map is created and before the Gopher Way data loads. `context` has `map`, `leaflet` and `baseLayer`, for layers, controls and listeners of your own; the function you return is called when the component goes. Do not call `remove()` on `map`: the component owns it |
+
+## Base map, area and map instance {#map-setup}
+
+By default `CampusMap` shows the UMN Twin Cities campus on the public OpenStreetMap tiles. Using your own tile service, another area, or layers and controls of your own needs no change to the library:
+
+```svelte
+<script lang="ts">
+	import { CampusMap, type CampusMapReadyContext } from 'umn-campus-map';
+	import { bundledGopherWaySources } from 'umn-campus-map/gopher-way-data';
+
+	// Keep the template in a string: in markup, {z} would be a Svelte expression.
+	const tiles = 'https://tiles.example.edu/{z}/{x}/{y}.png';
+
+	// Add a scale bar; the returned function removes it when the map goes.
+	function addScaleBar({ map, leaflet }: CampusMapReadyContext) {
+		const scale = leaflet.control.scale({ imperial: false }).addTo(map);
+		return () => scale.remove();
+	}
+</script>
+
+<CampusMap
+	gopherWaySources={bundledGopherWaySources}
+	tileUrl={tiles}
+	tileAttribution="&copy; Example Tiles"
+	maxNativeZoom={20}
+	bounds={[
+		[44.958, -93.262],
+		[44.996, -93.16]
+	]}
+	center={[44.974, -93.234]}
+	initialZoom={16}
+	minZoom={13}
+	onMapReady={addScaleBar}
+/>
+```
+
+- `onMapReady` gets the real Leaflet map, with the whole Leaflet API. The built-in layers live in panes whose names start with `campus`; keep your own layers out of them.
+- In Svelte markup, the `{z}`, `{x}` and `{y}` of a tile URL would be read as expressions, so keep the template in a string and write `tileUrl={tiles}`.
+- An error thrown in the callback is only logged to the console and does not break the map.
+- To limit the zoom, `maxZoom` is enough; no `onMapReady` is needed.
 
 ## Gopher Way layer data {#display-data}
 
@@ -233,4 +283,4 @@ This site's [route demo](demo) is the full version of this example: search, floo
 | The Gopher Way switch is grey | No `gopherWaySources`, or loading failed (`onStatusChange` received `error`) |
 | The route does not show | A failed route was passed (`status !== 'success'`), or the same `plannedRoute` object was modified (pass a new object) |
 | Panels cover the map on mobile | Use `focusPadding` |
-| Base map tiles are slow or refused | They are the public OpenStreetMap tiles; 0.9.0 has no prop to change the tile URL |
+| Base map tiles are slow or refused | The default is the public OpenStreetMap tiles; use `tileUrl` and `tileAttribution` for your own tile service, see [Base map, area and map instance](#map-setup) |

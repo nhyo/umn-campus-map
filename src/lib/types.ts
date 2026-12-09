@@ -84,6 +84,12 @@ export interface CampusMapIndex {
 	featureCounts: Record<keyof GopherWaySources, number>;
 }
 
+/** A `[latitude, longitude]` pair. */
+export type LatLngTuple = [number, number];
+
+/** A map area as its `[southWest, northEast]` corners. */
+export type MapBounds = [LatLngTuple, LatLngTuple];
+
 /** Padding in pixels kept clear when the map moves to a selection. */
 export interface MapPadding {
 	top?: number;

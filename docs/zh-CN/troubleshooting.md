@@ -13,7 +13,7 @@ sources:
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `Cannot find module 'umn-campus-map/routing'` 或找不到 `dist` | 用 `github:nhyo/umn-campus-map` 安装，包里没有构建产物 | 改用 Release 附件：`npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.9.0/umn-campus-map-0.9.0.tgz` |
+| `Cannot find module 'umn-campus-map/routing'` 或找不到 `dist` | 用 `github:nhyo/umn-campus-map` 安装，包里没有构建产物 | 改用 Release 附件：`npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.10.0/umn-campus-map-0.10.0.tgz` |
 | `npm install umn-campus-map` 报 404 | 包没有发布到 npm registry | 同上 |
 | TypeScript 找不到 `geojson` 类型 | 没有安装 `@types/geojson` | `npm install -D @types/geojson` |
 | SvelteKit 中 `$lib` 无法解析（Kit 3） | Kit 3 用 `package.json` 的 `imports` | 使用 `#lib/*` 子路径导入（本网站仓库的写法见 [文档站点](docs-site#imports)） |
@@ -51,7 +51,7 @@ sources:
 | Gopher Way 开关是灰的 | 没传 `gopherWaySources` | 传 `bundledGopherWaySources` |
 | Gopher Way 图层加载失败 | 文件 404 | 同数据加载；`onStatusChange` 会收到 `error` |
 | 路线不显示 | 传入了失败的路线；或修改了同一个对象 | 只传成功路线；每次规划都是新对象 |
-| 底图瓦片不显示 | 离线或 OSM 瓦片被网络屏蔽 | 底图地址在 0.8.0 中不能配置；Gopher Way 图层和路线仍会显示 |
+| 底图瓦片不显示 | 离线或 OSM 瓦片被网络屏蔽 | 用 `tileUrl` 换成能访问的瓦片服务；Gopher Way 图层和路线仍会显示 |
 
 ## 设备定位 {#location}
 

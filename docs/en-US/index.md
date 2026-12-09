@@ -112,7 +112,7 @@ export async function planBetween(originBuildingId: string, destinationBuildingI
 
 | Item | Value |
 |---|---|
-| Library | `umn-campus-map@0.9.0` (Git tag `v0.9.0`) |
+| Library | `umn-campus-map@0.10.0` (Git tag `v0.10.0`) |
 | Route data | `version: 1.0.0` in `manifest.json`, `generatedAt: 2026-12-03T10:27:10.119Z` |
 | Documentation | Same version as the library, released with the website |
 
