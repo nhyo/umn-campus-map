@@ -57,7 +57,7 @@ Demo。地图顶栏的 Documentation 和 About 面板也有文档入口。
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.12.0/umn-campus-map-0.12.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.13.0/umn-campus-map-0.13.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
@@ -393,6 +393,7 @@ GPS 在室内不可靠，也不知道楼层：楼层只来自用户/设备给的
 | `showZoomControls`   | `boolean`                         | 是否显示放大、缩小按钮，默认 `true`。                                    |
 | `showModeToggle`     | `boolean`                         | 是否显示切换地图模式的按钮，默认 `true`；隐藏后仍可用 `bind:gopherWayMode`。 |
 | `showModeBadge`      | `boolean`                         | Gopher Way 模式下是否显示模式标签，默认 `true`。                         |
+| `networkName`        | `string`                          | 内置文字里通道网络的名称，默认 `'Gopher Way'`。                          |
 | `labels`             | `CampusMapLabelOverrides`         | 地图文字，可只传一部分；`CAMPUS_MAP_LABELS_ZH_CN` 为内置中文。默认英文。 |
 | `theme`              | `CampusMapThemeOverrides`         | 控件和图形颜色，可只传一部分。默认 UMN 酒红和金色。                      |
 | `maxZoom`            | `number`                          | 最大缩放级别，`minZoom`–22，默认 `22`。超过 `maxNativeZoom` 时底图会放大变模糊，Gopher Way 建筑、走廊和路线仍然清晰。 |

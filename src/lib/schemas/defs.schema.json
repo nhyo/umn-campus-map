@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/defs.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/defs.schema.json",
 	"title": "Shared definitions of the umn-campus-map data format 1.x",
 	"$defs": {
 		"tristate": {

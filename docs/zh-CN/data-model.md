@@ -29,13 +29,13 @@ sources:
 
 ## 地图展示数据 {#display-data}
 
-这四个文件是 UMN ArcGIS Online 上 Gopher Way 图层的快照，**只用于 `CampusMap` 绘制 Gopher Way 图层**。
+这四个文件是 UMN ArcGIS Online 上 Gopher Way 图层的快照，**只用于 `CampusMap` 绘制 Gopher Way 图层**。数据格式 2.0 的属性（`buildingId`、`floor`、`buildingName`、`featureId`）由 `npm run data:display:build` 从来源字段生成，来源字段原样保留。
 
 | 文件 | 几何 | 要素数 | 主要属性 | 在地图上 |
 |---|---|---|---|---|
-| `buildings.geojson` | Polygon | 89 | `OBJECTID`、`SITE_BUILDING_FLOOR`（如 `01-212-0P`）、`BLDG_NAME_LABEL`、`FLOOR` | 连着 Gopher Way 的建筑楼层轮廓 |
-| `hallways.geojson` | Polygon | 845 | `OBJECTID`、`SITE_BUILDING_FLOOR`、`FLOOR` | 室内通道和隧道 |
-| `routes.geojson` | LineString | 121 | `OBJECTID`、`SITE_BUILDING_FLOOR`、`BLDG_NAME_LABEL` | 同层 Gopher Way 路线 |
+| `buildings.geojson` | Polygon | 89 | `buildingId`、`floor`、`buildingName`；来源字段 `OBJECTID`、`SITE_BUILDING_FLOOR`（如 `01-212-0P`）、`BLDG_NAME_LABEL`、`FLOOR` | 连着 Gopher Way 的建筑楼层轮廓 |
+| `hallways.geojson` | Polygon | 845 | `buildingId`、`floor`；来源字段 `OBJECTID`、`SITE_BUILDING_FLOOR`、`FLOOR` | 室内通道和隧道 |
+| `routes.geojson` | LineString | 121 | `featureId`、`buildingId`、`floor`、`buildingName`；来源字段 `OBJECTID`、`SITE_BUILDING_FLOOR`、`BLDG_NAME_LABEL` | 同层 Gopher Way 路线 |
 | `different-level.geojson` | LineString | 27 | 同上 | 跨楼层的路线段（虚线） |
 
 **推荐加载方式**：导入 `bundledGopherWaySources`，原样传给 `CampusMap`。打包工具会把四个文件复制进构建产物。
@@ -81,7 +81,8 @@ sources:
 
 | 字段 | 0.8.0 的值 | 用途 |
 |---|---|---|
-| `version` | `1.0.0` | 数据格式版本；保存路线时记录它 |
+| `version` | `2.0.0` | 数据格式版本；保存路线时记录它 |
+| `network` | `{ name: 'Gopher Way' }` | 通道网络的名称，用在路线说明里 |
 | `generatedAt` | `2026-12-03T10:27:10.119Z` | 数据生成时间；在“关于数据”中显示 |
 | `sourceRetrievedAt` / `sourceUpdatedAt` | 2026-12-03 / 2026-12-02 | 源数据下载时间 / 源图层最后编辑时间 |
 | `sourceName` | UMN ArcGIS Online（Gopher Way 和无障碍地图图层） | 数据来源说明 |
@@ -93,7 +94,7 @@ sources:
 | `counts` | 各类节点、边、置信度、建筑数量 | 统计 |
 | `needsManualReview` | 8 项，全部是 `floor-transition` 占位 | 需要人工核实的楼层转换 |
 | `sources`、`outdoorSource` | 14 个 ArcGIS 图层；OpenStreetMap（ODbL 1.0） | 来源和许可 |
-| `snapshotCheck` | `matchesOfficial: true` | 打包快照与官方图层一致 |
+| `snapshotCheck` | `matchesOfficial: true` | 打包快照与官方图层一致（可选字段） |
 
 > [!NOTE]
 > 与类型的差异：`manifest.json` 还有一个 `projectRules: string[]` 字段（即下面的数据规则），但 `RouteDataManifest` 类型没有声明它。读取时用 `(graph.manifest as RouteDataManifest & { projectRules?: string[] }).projectRules`。

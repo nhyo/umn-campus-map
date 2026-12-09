@@ -38,6 +38,7 @@ export type { CampusMapIndex, CampusMapProps };
 | `showZoomControls` | `boolean` | `true` | 显示放大、缩小按钮 |
 | `showModeToggle` | `boolean` | `true` | 显示切换校园地图和 Gopher Way 地图的按钮；隐藏后仍可用 `bind:gopherWayMode` 切换 |
 | `showModeBadge` | `boolean` | `true` | Gopher Way 模式下显示“Gopher Way mode”标签 |
+| `networkName` | `string` | `'Gopher Way'` | 内置文字里通道网络的名称，例如别的学校的连廊或地下通道。可以随时修改 |
 | `labels` | `CampusMapLabelOverrides` | 英文 | 地图上的文字，可以只传一部分，其余保持英文；传 `CAMPUS_MAP_LABELS_ZH_CN` 即为中文。可以随时修改 |
 | `theme` | `CampusMapThemeOverrides` | UMN 酒红和金色 | 控件和地图图形的颜色，可以只传一部分。可以随时修改 |
 | `maxZoom` | `number` | `22` | 最大缩放级别（`minZoom`–22）；超过 `maxNativeZoom` 时底图瓦片放大显示，Gopher Way 图形仍然清晰。可以随时修改 |
@@ -138,6 +139,7 @@ export type { CampusMapIndex, CampusMapProps };
 - `theme` 的键：`primary`（按钮、标签、Gopher Way 路线、选中轮廓）、`onPrimary`（`primary` 上的文字）、`accent`（相连建筑、选中高亮）、`buildingOutline`、`hallwayFill`、`hallwayOutline` 和 `routeModes`（各类路线段的颜色）。只改 `primary` 时，Gopher Way 路线段也跟着变，除非另外给了 `routeModes['gopher-way']`。
 - 颜色同时以 CSS 变量提供：`--campus-primary`、`--campus-on-primary`、`--campus-accent` 等，写在地图根元素上，`toolbar` 里的内容也可以使用。
 - `labels` 和 `theme` 改变时，地图上的文字、Gopher Way 图层、选中高亮和路线都会立即更新。
+- `networkName` 把内置文字（包括 `labels` 传入的文字）里的 “Gopher Way” 换成别的名称，例如 `networkName="Skyway"` 时按钮是 “Show Skyway map”。数据里的名称见 `manifest.network.name`（[数据格式规范](data-spec#routing)），可以用 `networkNameOf(data)` 取出再传给地图。
 - 地图区域本身的无障碍名称仍由 `label` 设置。
 
 ## Gopher Way 图层数据 {#display-data}

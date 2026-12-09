@@ -1,4 +1,5 @@
 import { distanceMeters } from './geo.js';
+import { networkNameOf } from './format.js';
 import type { RouteGraph } from './graph.js';
 import type { HybridRouteEndpoint, ResolvedRouteEndpoint } from './hybrid-types.js';
 import type { RouteNode } from './types.js';
@@ -96,7 +97,7 @@ export function resolveRouteEndpoint(
 				const floors = [...new Set(gopherWay.map((n) => n.floor))].sort().join(', ');
 				throw new EndpointError(
 					'floor-not-in-network',
-					`Floor ${input.floor} of ${nameOf(buildingId)} has no Gopher Way nodes (floors in the network: ${floors}).`
+					`Floor ${input.floor} of ${nameOf(buildingId)} has no ${networkNameOf(graph)} nodes (floors in the network: ${floors}).`
 				);
 			}
 		} else if (entrances.length) {

@@ -1,26 +1,39 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/manifest.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/manifest.schema.json",
 	"title": "Routing data: manifest.json",
 	"type": "object",
 	"required": [
 		"version",
+		"network",
 		"generatedAt",
 		"sourceName",
 		"coverage",
 		"files",
 		"thresholdsMeters",
 		"estimates",
-		"snapshotCheck",
 		"sources",
 		"counts",
 		"needsManualReview"
 	],
 	"properties": {
 		"version": {
-			"description": "Data format version (semver). 1.x is this format.",
+			"description": "Data format version (semver). 2.x is this format.",
 			"type": "string",
-			"pattern": "^1\\.\\d+\\.\\d+$"
+			"pattern": "^2\\.\\d+\\.\\d+$"
+		},
+		"network": {
+			"type": "object",
+			"description": "The indoor network; name is shown in messages and instructions, for example Gopher Way.",
+			"required": [
+				"name"
+			],
+			"properties": {
+				"name": {
+					"type": "string",
+					"minLength": 1
+				}
+			}
 		},
 		"generatedAt": {
 			"$ref": "defs.schema.json#/$defs/dateTime"

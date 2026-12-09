@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { DATA_FORMAT_VERSION, validateRouteData } from '../src/lib/routing/validate.ts';
+import { validateRouteData } from '../src/lib/routing/validate.ts';
+import { DATA_FORMAT_VERSION } from '../src/lib/routing/format.ts';
 
 const SCHEMAS = new URL('../src/lib/schemas/', import.meta.url);
 const DISPLAY = new URL('../src/lib/data/gopher-way/', import.meta.url);
 const ROUTING = new URL('../src/lib/data/routing/', import.meta.url);
-const BASE = 'https://github.com/nhyo/umn-campus-map/schemas/1/';
+const BASE = 'https://github.com/nhyo/umn-campus-map/schemas/2/';
 
 const readJson = async (url) => JSON.parse(await readFile(url, 'utf8'));
 
@@ -81,13 +82,22 @@ describe('data format schemas', () => {
 				type: 'FeatureCollection',
 				features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties }]
 			}).ok;
-		assert.equal(line({ OBJECTID: 1, SITE_BUILDING_FLOOR: '01-165-04' }), true);
-		assert.equal(line({ SITE_BUILDING_FLOOR: '01-165-04' }), false, 'OBJECTID is required on lines');
-		assert.equal(line({ OBJECTID: 1 }), false, 'a line needs a building');
-		assert.equal(line({ OBJECTID: 1, BLDG_NAME_LABEL: 'Hall' }, [[-93.23, 44.97]]), false, 'a line has two points');
-		assert.equal(line({ OBJECTID: 1, BLDG_NAME_LABEL: 'Hall' }, [[44.97, -193.23], [44.97, -93.2]]), false, '[lng, lat] order');
+		const place = { buildingId: 'hall', floor: '1' };
+		assert.equal(line({ ...place, featureId: 1 }), true);
+		assert.equal(line({ ...place, featureId: 'a-7', floorName: 'Ground', floorOrder: 0 }), true);
+		assert.equal(line(place), false, 'featureId is required on lines');
+		assert.equal(line({ featureId: 1, floor: '1' }), false, 'a line needs a building');
+		assert.equal(line({ featureId: 1, buildingId: 'hall' }), false, 'a line needs a floor');
+		assert.equal(line({ OBJECTID: 1, SITE_BUILDING_FLOOR: '01-165-04' }), false, 'source fields alone are not 2.x');
+		assert.equal(line({ ...place, featureId: 1 }, [[-93.23, 44.97]]), false, 'a line has two points');
+		assert.equal(line({ ...place, featureId: 1 }, [[44.97, -193.23], [44.97, -93.2]]), false, '[lng, lat] order');
 
-		assert.equal(check('manifest.schema.json', { ...manifest, version: '2.0.0' }).ok, false);
+		assert.equal(check('manifest.schema.json', { ...manifest, version: '1.0.0' }).ok, false);
+		assert.equal(check('manifest.schema.json', { ...manifest, version: '3.0.0' }).ok, false);
+		const { network, snapshotCheck, ...rest } = manifest;
+		assert.equal(check('manifest.schema.json', rest).ok, false, 'network is required');
+		assert.equal(check('manifest.schema.json', { ...rest, network }).ok, true, 'snapshotCheck is optional');
+		assert.equal(check('manifest.schema.json', { ...rest, network: { name: '' } }).ok, false);
 		assert.equal(check('manifest.schema.json', { ...manifest, generatedAt: '2026-12-03' }).ok, false);
 	});
 });
@@ -109,10 +119,13 @@ describe('validateRouteData: format version and bounds', () => {
 		assert.deepEqual(issues(validateRouteData(empty(DATA_FORMAT_VERSION)), 'format-version'), []);
 	});
 
-	it('rejects another major version and warns on a newer minor one', () => {
-		assert.equal(validateRouteData(empty('2.0.0')).errors[0]?.check, 'format-version');
+	it('reads 1.x and 2.x, rejects other majors, warns on a newer minor one', () => {
+		assert.deepEqual(issues(validateRouteData(empty('1.0.0')), 'format-version'), []);
+		assert.deepEqual(issues(validateRouteData(empty('1.9.0')), 'format-version'), []);
+		assert.equal(validateRouteData(empty('3.0.0')).errors[0]?.check, 'format-version');
+		assert.equal(validateRouteData(empty('0.9.0')).errors[0]?.check, 'format-version');
 		assert.equal(validateRouteData(empty('banana')).errors[0]?.check, 'format-version');
-		const newer = validateRouteData(empty('1.9.0'));
+		const newer = validateRouteData(empty('2.9.0'));
 		assert.equal(newer.ok, true);
 		assert.equal(newer.warnings[0]?.check, 'format-version');
 	});

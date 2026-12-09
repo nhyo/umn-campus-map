@@ -46,6 +46,11 @@
 		/** Show the "Gopher Way mode" badge in Gopher Way mode. Default `true`. */
 		showModeBadge?: boolean;
 		/**
+		 * Name of the indoor network in the built-in text, for example a skyway or tunnel
+		 * system. Default `'Gopher Way'`. Follows later changes.
+		 */
+		networkName?: string;
+		/**
 		 * Text of the map, all or part of it: the rest stays English. Pass
 		 * `CAMPUS_MAP_LABELS_ZH_CN` for Chinese. Follows later changes.
 		 */
@@ -157,6 +162,7 @@
 		showZoomControls = true,
 		showModeToggle = true,
 		showModeBadge = true,
+		networkName,
 		labels,
 		theme,
 		maxZoom,
@@ -225,7 +231,7 @@
 		isNumber(maxZoom) ? clampZoom(maxZoom, zoomFloor) : Math.max(zoomFloor, DEFAULT_MAX_ZOOM)
 	);
 
-	const ui = $derived(resolveLabels(labels));
+	const ui = $derived(resolveLabels(labels, networkName));
 	const palette = $derived(resolveTheme(theme));
 
 	/** Styles of the four Gopher Way layers. */

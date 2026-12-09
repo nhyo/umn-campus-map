@@ -158,7 +158,7 @@ for (const warning of report.warnings) console.log(warning.check, warning.messag
 
 The 0.8.0 bundled data gives `ok: true`, 0 errors and 8 `needs-manual-review` warnings (the 8 `transition:*` placeholder nodes).
 
-`ValidateOptions.knownSegmentIds` accepts the IDs of every line feature in the Gopher Way GeoJSON (`routes:<OBJECTID>`, `differentLevel:<OBJECTID>`), to check that the route data and the display data match.
+`ValidateOptions.knownSegmentIds` accepts the IDs of every line feature in the display data (`routes:<featureId>`, `differentLevel:<featureId>`), to check that the route data and the display data match.
 
 ## Other low-level functions {#low-level}
 

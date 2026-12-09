@@ -1,6 +1,7 @@
-// Consistency checks for the routing data. Only type imports here, so Node can run
-// this file directly (scripts/validate-routing-data.mjs).
+// Consistency checks for the routing data. Run directly by Node scripts through
+// tests/register.mjs (which resolves the .js imports to .ts files).
 import type { Position } from 'geojson';
+import { DATA_FORMAT_VERSION, OLDEST_DATA_FORMAT_MAJOR, networkNameOf } from './format.js';
 import type {
 	RouteData,
 	RouteEdge,
@@ -8,12 +9,6 @@ import type {
 	ValidationIssue,
 	ValidationReport
 } from './types.js';
-
-/**
- * Version of the data format this library reads (docs: data-spec). A data set declares
- * its version in `manifest.version`; the same major version is required.
- */
-export const DATA_FORMAT_VERSION = '1.0.0';
 
 /** Box all coordinates of a data set must fall in: degrees, WGS 84. */
 export interface CoordinateBounds {
@@ -49,13 +44,17 @@ const TRANSITION_MODES = new Set(['elevator', 'stairs', 'floor-transition']);
 
 export interface ValidateOptions {
 	/**
-	 * Ids of the line features in the Gopher Way GeoJSON (`routes:<OBJECTID>`,
-	 * `differentLevel:<OBJECTID>`). When given, every segment id must be one of them
+	 * Ids of the line features in the display data (`routes:<featureId>`,
+	 * `differentLevel:<featureId>`). When given, every segment id must be one of them
 	 * and every one of them must have edges.
 	 */
 	knownSegmentIds?: Iterable<string>;
 	/** Box every coordinate must fall in. Default `TWIN_CITIES_BOUNDS`, for the bundled data. */
 	bounds?: CoordinateBounds;
+	/** Longest straight entrance-to-outdoor link (`schematicGeometry`), in metres. Default 40. */
+	maxSchematicLinkMeters?: number;
+	/** The same for assumed (`synthetic`) entrances. Default 200. */
+	maxSyntheticLinkMeters?: number;
 }
 
 function semver(value: unknown): [number, number, number] | null {
@@ -71,16 +70,21 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 	const warn = (check: string, message: string, id?: string) => warnings.push({ check, message, id });
 	const count = (check: string, n = 1) => (checked[check] = (checked[check] ?? 0) + n);
 
-	// 0. Format version: same major version; a newer minor version may hold fields this
-	// library does not know about.
+	const network = networkNameOf(data);
+
+	// 0. Format version: a major version this library reads; a newer minor version may
+	// hold fields it does not know about.
 	count('format-version');
 	const version = semver(data.manifest?.version);
 	const supported = semver(DATA_FORMAT_VERSION)!;
 	if (!version) {
 		error('format-version', `manifest.version is not a version number: ${String(data.manifest?.version)}`);
-	} else if (version[0] !== supported[0]) {
-		error('format-version', `data format ${data.manifest.version}; this library reads ${supported[0]}.x`);
-	} else if (version[1] > supported[1]) {
+	} else if (version[0] < OLDEST_DATA_FORMAT_MAJOR || version[0] > supported[0]) {
+		error(
+			'format-version',
+			`data format ${data.manifest.version}; this library reads ${OLDEST_DATA_FORMAT_MAJOR}.x to ${supported[0]}.x`
+		);
+	} else if (version[0] === supported[0] && version[1] > supported[1]) {
 		warn('format-version', `data format ${data.manifest.version} is newer than ${DATA_FORMAT_VERSION}; newer fields are ignored`);
 	}
 
@@ -118,7 +122,7 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 			error('segment-references', `segment ${edge.segmentId} has no attributes`, edge.id);
 		}
 		if (known && !known.has(edge.segmentId)) {
-			error('segment-references', `segment ${edge.segmentId} is not in the Gopher Way GeoJSON`, edge.id);
+			error('segment-references', `segment ${edge.segmentId} is not in the display GeoJSON`, edge.id);
 		}
 		const list = edgesBySegment.get(edge.segmentId) ?? [];
 		list.push(edge);
@@ -414,7 +418,7 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 			else if (node.buildingId !== building.id) error('buildings', `entrance ${id} belongs to ${node.buildingId}`, building.id);
 		}
 		if (!building.gopherWay && !building.entranceNodeIds.length) {
-			error('buildings', 'building without Gopher Way nodes or entrances cannot be a route endpoint', building.id);
+			error('buildings', `building without ${network} nodes or entrances cannot be a route endpoint`, building.id);
 		}
 		if (typeof building.source !== 'string' || !building.source) error('buildings', 'building has no source', building.id);
 	}
@@ -424,7 +428,7 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 		count('schematic-outdoor');
 		// Buildings without a mapped entrance are joined to a farther way (project rule).
 		const synthetic = [edge.from, edge.to].some((id) => nodeById.get(id)?.synthetic);
-		const max = synthetic ? 200 : 40;
+		const max = synthetic ? (options.maxSyntheticLinkMeters ?? 200) : (options.maxSchematicLinkMeters ?? 40);
 		if (edge.lengthMeters > max) error('schematic-outdoor', `straight outdoor link of ${edge.lengthMeters} m (max ${max} m)`, edge.id);
 	}
 
@@ -442,8 +446,8 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 	}
 	const unknownEdges = data.edges.filter((e) => e.connectionConfidence === 'unknown').length;
 	if (unknownEdges) warn('needs-manual-review', `${unknownEdges} edges have connectionConfidence unknown`);
-	if (!data.manifest.snapshotCheck?.matchesOfficial) {
-		warn('snapshot', 'bundled Gopher Way snapshot differs from the official layers');
+	if (data.manifest.snapshotCheck && !data.manifest.snapshotCheck.matchesOfficial) {
+		warn('snapshot', 'the display data snapshot differs from its source');
 	}
 
 	return { ok: errors.length === 0, errors, warnings, checked };

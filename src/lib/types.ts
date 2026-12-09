@@ -27,14 +27,14 @@ export const UNSPECIFIED_FLOOR = 'unspecified';
 
 /** One line feature from `routes` or `differentLevel`. */
 export interface GopherWaySegment {
-	/** Stable id: `<layer>:<OBJECTID>`, for example `routes:60`. */
+	/** Stable id: `<layer>:<featureId or OBJECTID>`, for example `routes:60`. */
 	id: string;
 	layer: GopherWaySegmentLayer;
-	/** `OBJECTID` of the feature in its source file. */
+	/** `featureId` (format 2.x) or `OBJECTID` of the feature, when it is a number. */
 	objectId: number | null;
 	buildingId: string;
 	buildingName: string;
-	/** Floor code from `SITE_BUILDING_FLOOR`, or `UNSPECIFIED_FLOOR`. */
+	/** Floor code (`floor`, or from `SITE_BUILDING_FLOOR`), or `UNSPECIFIED_FLOOR`. */
 	floor: string;
 	/** The raw `SITE_BUILDING_FLOOR` value, as given in the data. */
 	siteBuildingFloor: string | null;
@@ -48,7 +48,7 @@ export interface GopherWaySegment {
 export interface CampusFloor {
 	/** Floor code from the data, for example `04`, `0B` or `UNSPECIFIED_FLOOR`. */
 	code: string;
-	/** Human-readable label, for example `Floor 4` or `Level 0B`. */
+	/** Human-readable label: `floorName` from the data, or for example `Floor 4` / `Level 0B`. */
 	label: string;
 	/** A building outline polygon exists for this floor. */
 	hasOutline: boolean;

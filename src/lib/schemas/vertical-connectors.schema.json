@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/vertical-connectors.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/vertical-connectors.schema.json",
 	"title": "Routing data: vertical-connectors.geojson",
 	"type": "object",
 	"required": [

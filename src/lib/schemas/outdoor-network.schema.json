@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/outdoor-network.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/outdoor-network.schema.json",
 	"title": "Routing data: outdoor-network.json",
 	"type": "object",
 	"description": "Outdoor walking network in compact form: one row per way piece, encoded polyline precision 6 (lat, lng).",

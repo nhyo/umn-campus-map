@@ -11,6 +11,8 @@ sources:
 
 Field names are exactly as in the source. The "In" column: N = `RouteNode` (nodes.geojson), E = `RouteEdge` (edges.geojson), A = `AccessPointProperties` (access-points.geojson), V = `VerticalConnectorProperties` (vertical-connectors.geojson), S = `SegmentAttributes` (segment-attributes.json), T = `RouteStatus` (route-status.json), B = `RoutingBuilding` (buildings.json), R = planning results (`PlannedRoute` / `PlannedRouteLeg` / `BuildingSearchResult`).
 
+These are the names after `parseRouteData`. A few names differ in the files of data format 2.x, such as `onNetwork` for `gopherWay` and edge mode `network` for `gopher-way`; the table is in [migrating from 1.x](data-spec#migrate).
+
 ## Identity and position {#identity}
 
 | Field | In | Type / values | Meaning | In the UI |

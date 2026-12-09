@@ -362,7 +362,13 @@ export interface ManualReviewItem {
 }
 
 export interface RouteDataManifest {
+	/** Data format version (`major.minor.patch`); see DATA_FORMAT_VERSION. */
 	version: string;
+	/**
+	 * The indoor network (format 2.x). `name` is shown in messages and instructions, for
+	 * example `Gopher Way`; without it the name is DEFAULT_NETWORK_NAME.
+	 */
+	network?: { name: string; [key: string]: unknown };
 	generatedAt: string;
 	sourceRetrievedAt?: string;
 	sourceUpdatedAt?: string;
@@ -373,7 +379,8 @@ export interface RouteDataManifest {
 	files: Record<string, string>;
 	thresholdsMeters: Record<string, number>;
 	estimates: Record<string, number | string>;
-	snapshotCheck: { bundledSnapshot: string; matchesOfficial: boolean; differences: string[] };
+	/** Whether the bundled display snapshot matches its source (optional since format 2.0). */
+	snapshotCheck?: { bundledSnapshot: string; matchesOfficial: boolean; differences: string[] };
 	sources: RouteDataSourceInfo[];
 	counts: Record<string, unknown>;
 	needsManualReview: ManualReviewItem[];

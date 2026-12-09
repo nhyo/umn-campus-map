@@ -3,6 +3,7 @@ import type { LineString, MultiLineString, Position } from 'geojson';
 import { distanceMeters, joinGeometries, lineLengthMeters, linesOf, reverseGeometry, round } from './geo.js';
 import type { RouteGraph } from './graph.js';
 import { isOutdoorEdge } from './graph.js';
+import { networkNameOf } from './format.js';
 import type { WalkStep } from './engine.js';
 import type {
 	HybridRouteEndpoint,
@@ -75,9 +76,10 @@ const meters = (m: number) => `${Math.round(m)} m`;
 /** Plain-language instructions for one leg. */
 export function legInstructions(graph: RouteGraph | undefined, leg: PlannedRouteLeg, namer: BuildingNamer): string[] {
 	const building = leg.buildingId ? namer(leg.buildingId) ?? leg.buildingId : 'the building';
+	const network = networkNameOf(graph);
 	switch (leg.mode) {
 		case 'gopher-way':
-			return [`Follow the Gopher Way through ${building} (${floorText(leg.toFloor)}) for ${meters(leg.distanceMeters)}.`];
+			return [`Follow the ${network} through ${building} (${floorText(leg.toFloor)}) for ${meters(leg.distanceMeters)}.`];
 		case 'indoor-hallway':
 			return [
 				`Walk about ${meters(leg.distanceMeters)} inside ${building} (${floorText(leg.toFloor)}); the exact way is not in the data.`
@@ -107,8 +109,8 @@ export function legInstructions(graph: RouteGraph | undefined, leg: PlannedRoute
 				.find((n) => n?.type === 'entrance');
 			const name = entranceNode?.name ?? 'the entrance';
 			return leg.from.nodeId === entranceNode?.id
-				? [`Enter ${building} at ${name} and go to the Gopher Way (${floorText(leg.toFloor)}).`]
-				: [`Leave the Gopher Way and exit ${building} at ${name}.`];
+				? [`Enter ${building} at ${name} and go to the ${network} (${floorText(leg.toFloor)}).`]
+				: [`Leave the ${network} and exit ${building} at ${name}.`];
 		}
 		case 'outdoor-connector':
 		case 'outdoor-walk': {

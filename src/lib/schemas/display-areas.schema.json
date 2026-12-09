@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/display-areas.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/display-areas.schema.json",
 	"title": "Display data: buildings.geojson and hallways.geojson",
 	"description": "Building outlines and indoor hallway areas, one feature per building floor part.",
 	"type": "object",
@@ -22,25 +22,23 @@
 	},
 	"$defs": {
 		"locationProperties": {
-			"description": "SITE_BUILDING_FLOOR places the feature on a building floor; without a standard code, BLDG_NAME_LABEL names the building.",
+			"description": "Places the feature on a building floor. Other properties (for example the source fields) may stay.",
 			"type": "object",
-			"anyOf": [
-				{
-					"required": ["SITE_BUILDING_FLOOR"],
-					"properties": { "SITE_BUILDING_FLOOR": { "type": "string", "minLength": 1 } }
-				},
-				{
-					"required": ["BLDG_NAME_LABEL"],
-					"properties": { "BLDG_NAME_LABEL": { "type": "string", "minLength": 1 } }
-				}
-			],
+			"required": ["buildingId", "floor"],
 			"properties": {
-				"SITE_BUILDING_FLOOR": {
-					"description": "Recommended form <site>-<building>-<floor>, for example 01-165-04: two digits, 3 or 4 of 0-9 A-Z, two of 0-9 A-Z.",
-					"type": ["string", "null"]
+				"buildingId": {
+					"description": "Building id, the same in every file of the data set (routing data refers to it).",
+					"type": "string",
+					"minLength": 1
 				},
-				"BLDG_NAME_LABEL": { "type": ["string", "null"] },
-				"OBJECTID": { "type": "integer" }
+				"floor": {
+					"description": "Floor code, unique within the building, for example 04 or B1.",
+					"type": "string",
+					"minLength": 1
+				},
+				"buildingName": { "description": "Name shown for the building.", "type": ["string", "null"] },
+				"floorName": { "description": "Name shown for the floor, for example Floor 4.", "type": ["string", "null"] },
+				"floorOrder": { "description": "Floors are listed by this number, lowest first.", "type": ["number", "null"] }
 			}
 		}
 	}

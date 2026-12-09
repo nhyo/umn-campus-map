@@ -3,6 +3,7 @@
 // Defaults reproduce the original English text and the UMN maroon and gold. Hosts pass
 // partial overrides (`labels`, `theme`); `resolveLabels` / `resolveTheme` fill in the rest.
 import type { PlannedLegMode, RouteTransition } from './routing/hybrid-types.js';
+import { DEFAULT_NETWORK_NAME } from './routing/format.js';
 
 /** Every piece of text CampusMap shows or reads out. */
 export interface CampusMapLabels {
@@ -172,15 +173,35 @@ export const CAMPUS_MAP_LABELS_ZH_CN: CampusMapLabels = {
 	floorUnknown: '楼层未知'
 };
 
-/** Fills a partial `labels` prop in with the English defaults. */
-export function resolveLabels(overrides?: CampusMapLabelOverrides | null): CampusMapLabels {
-	if (!overrides) return DEFAULT_LABELS;
-	return {
-		...DEFAULT_LABELS,
-		...overrides,
-		routeModes: { ...DEFAULT_LABELS.routeModes, ...overrides.routeModes },
-		transitions: { ...DEFAULT_LABELS.transitions, ...overrides.transitions }
-	};
+/** Puts `name` in place of "Gopher Way" in every piece of text (not in the functions). */
+function renameNetwork<T extends object>(labels: T, name: string): T {
+	const out: Record<string, unknown> = {};
+	for (const [key, value] of Object.entries(labels)) {
+		if (typeof value === 'string') out[key] = value.replaceAll(DEFAULT_NETWORK_NAME, name);
+		else if (value && typeof value === 'object') out[key] = renameNetwork(value, name);
+		else out[key] = value;
+	}
+	return out as T;
+}
+
+/**
+ * Fills a partial `labels` prop in with the English defaults. With `networkName`, the
+ * text says that name wherever it says "Gopher Way", your own text included.
+ */
+export function resolveLabels(
+	overrides?: CampusMapLabelOverrides | null,
+	networkName?: string | null
+): CampusMapLabels {
+	const merged = overrides
+		? {
+				...DEFAULT_LABELS,
+				...overrides,
+				routeModes: { ...DEFAULT_LABELS.routeModes, ...overrides.routeModes },
+				transitions: { ...DEFAULT_LABELS.transitions, ...overrides.transitions }
+			}
+		: DEFAULT_LABELS;
+	const name = networkName?.trim();
+	return name && name !== DEFAULT_NETWORK_NAME ? renameNetwork(merged, name) : merged;
 }
 
 /** Colours of the map shapes and the controls. Any CSS colour works. */

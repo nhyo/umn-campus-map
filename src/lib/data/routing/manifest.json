@@ -1,5 +1,8 @@
 {
-	"version": "1.0.0",
+	"version": "2.0.0",
+	"network": {
+		"name": "Gopher Way"
+	},
 	"generatedAt": "2026-12-03T10:27:10.119Z",
 	"sourceRetrievedAt": "2026-12-03T05:43:33.234Z",
 	"sourceUpdatedAt": "2026-12-02T11:30:43.472Z",
@@ -233,7 +236,7 @@
 		},
 		"edges": 1737,
 		"edgesByMode": {
-			"gopher-way": 211,
+			"network": 211,
 			"elevator": 332,
 			"building-connection": 46,
 			"floor-transition": 84,
@@ -305,8 +308,8 @@
 		"entrancesOutdoorOnly": 233,
 		"entrancesSynthetic": 121,
 		"routingBuildings": 304,
-		"gopherWayBuildings": 88,
-		"gopherWayBuildingsWithEntrance": 88
+		"networkBuildings": 88,
+		"networkBuildingsWithEntrance": 88
 	},
 	"needsManualReview": [
 		{

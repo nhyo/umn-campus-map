@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/access-points.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/access-points.schema.json",
 	"title": "Routing data: access-points.geojson",
 	"type": "object",
 	"required": [
@@ -68,8 +68,8 @@
 										"enum": [
 											"building-entrance",
 											"building-exit",
-											"gopher-way-entrance",
-											"gopher-way-exit",
+											"network-entrance",
+											"network-exit",
 											"route-connection"
 										]
 									},
@@ -91,7 +91,7 @@
 									"openStatus": {
 										"$ref": "defs.schema.json#/$defs/status"
 									},
-									"connectsToGopherWay": {
+									"connectsToNetwork": {
 										"description": "true only when a route node is near; never false.",
 										"enum": [
 											true,
@@ -118,7 +118,7 @@
 											"unknown"
 										]
 									},
-									"gopherWayLevel": {
+									"networkLevel": {
 										"type": "string"
 									},
 									"site": {

@@ -15,6 +15,7 @@ import {
 } from './engine.js';
 import { EndpointError, isGopherWayNode, resolveRouteEndpoint, type ResolveOptions } from './endpoints.js';
 import { distanceMeters, linesOf, round } from './geo.js';
+import { DEFAULT_NETWORK_NAME, networkNameOf } from './format.js';
 import {
 	DEFAULT_HYBRID_ROUTE_PREFERENCES,
 	type HybridRouteEndpoint,
@@ -341,8 +342,9 @@ function explain(ctx: PlanContext, from: ResolvedRouteEndpoint, to: ResolvedRout
 			return usable.has(gateway) || outdoorReach(ctx, gateway, max, new Set()).ends.some((id) => usable.has(id));
 		});
 	if (ctx.prefs.allowOutdoorFallback) {
-		if (!reachable(from)) reasons.push(`No usable Gopher Way entrance can be reached within ${max} m of outdoor walking from the origin.`);
-		if (!reachable(to)) reasons.push(`No usable Gopher Way entrance can be reached within ${max} m of outdoor walking from the destination.`);
+		const network = networkNameOf(ctx.graph);
+		if (!reachable(from)) reasons.push(`No usable ${network} entrance can be reached within ${max} m of outdoor walking from the origin.`);
+		if (!reachable(to)) reasons.push(`No usable ${network} entrance can be reached within ${max} m of outdoor walking from the destination.`);
 	} else {
 		reasons.push('Outdoor connectors are not allowed (allowOutdoorFallback: false).');
 	}
@@ -397,7 +399,7 @@ async function planPart(
 			const route = routeFromSteps(ctx, from, to, result.steps, namer, stages, warnings);
 			return { route, strategy: route.routeStrategy as RouteStrategy };
 		}
-		stages.push({ stage: 'gopher-way-only', outcome: 'no-path', note: 'the Gopher Way alone does not connect the endpoints' });
+		stages.push({ stage: 'gopher-way-only', outcome: 'no-path', note: `the ${networkNameOf(ctx.graph)} alone does not connect the endpoints` });
 	}
 
 	// Stage 2: Gopher Way with short outdoor connectors on the local network.
@@ -459,7 +461,7 @@ async function planPart(
 						{
 							code: 'no-gopher-way',
 							severity: 'warning',
-							message: `This route does not use the Gopher Way indoor network: it is an outdoor route from ${provider.id}.`,
+							message: `This route does not use the ${networkNameOf(ctx.graph)} indoor network: it is an outdoor route from ${provider.id}.`,
 							providerId: provider.id
 						}
 					]
@@ -480,7 +482,7 @@ async function planPart(
 				origin: from,
 				destination: to,
 				code: 'provider-error',
-				message: 'No route: the Gopher Way and short outdoor connectors do not join the endpoints, and every outdoor provider failed.',
+				message: `No route: the ${networkNameOf(ctx.graph)} and short outdoor connectors do not join the endpoints, and every outdoor provider failed.`,
 				reasons: explain(ctx, from, to),
 				stages,
 				warnings
@@ -621,17 +623,17 @@ export function planGopherWayRoute(
 		origin: from,
 		destination: to,
 		code: 'no-route',
-		message: 'The Gopher Way alone does not connect the origin and destination under these preferences.',
+		message: `The ${networkNameOf(graph)} alone does not connect the origin and destination under these preferences.`,
 		stages
 	});
 }
 
-/** All instructions of a route, in order. */
-export function getRouteInstructions(route: PlannedRoute): string[] {
+/** All instructions of a route, in order. `networkName`: see `networkNameOf(graph)`. */
+export function getRouteInstructions(route: PlannedRoute, networkName = DEFAULT_NETWORK_NAME): string[] {
 	if (route.status !== 'success') return [route.error?.message ?? 'No route.'];
 	const lines = route.legs.flatMap((leg) => leg.instructions);
 	if (route.routeStrategy === 'full-external-fallback') {
-		lines.unshift('This route does not use the Gopher Way indoor network.');
+		lines.unshift(`This route does not use the ${networkName} indoor network.`);
 	}
 	return lines;
 }

@@ -146,7 +146,7 @@ if (route.status === 'success') {
 ## 4. getRouteInstructions: step-by-step text {#instructions}
 
 ```text
-getRouteInstructions(route: PlannedRoute): string[]
+getRouteInstructions(route: PlannedRoute, networkName?: string): string[]
 ```
 
 - On success it returns each leg's English instruction in order (13 lines for the route above), such as `Walk 171 m outside to Accessible exterior entrance, University Avenue Ramp.`

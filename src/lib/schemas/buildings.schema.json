@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/buildings.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/buildings.schema.json",
 	"title": "Routing data: buildings.json",
 	"type": "array",
 	"items": {
@@ -14,7 +14,7 @@
 					"id",
 					"name",
 					"site",
-					"gopherWay",
+					"onNetwork",
 					"labelPoint",
 					"entranceNodeIds"
 				],
@@ -32,7 +32,7 @@
 							"null"
 						]
 					},
-					"gopherWay": {
+					"onNetwork": {
 						"type": "boolean"
 					},
 					"labelPoint": {

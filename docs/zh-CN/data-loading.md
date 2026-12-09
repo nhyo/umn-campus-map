@@ -158,7 +158,7 @@ for (const warning of report.warnings) console.log(warning.check, warning.messag
 
 0.8.0 的打包数据：`ok: true`，0 个错误，8 个 `needs-manual-review` 警告（8 个 `transition:*` 占位节点）。
 
-`ValidateOptions.knownSegmentIds` 可以传入 Gopher Way GeoJSON 中所有线要素的 ID（`routes:<OBJECTID>`、`differentLevel:<OBJECTID>`），用来检查路线数据和显示数据是否对应。
+`ValidateOptions.knownSegmentIds` 可以传入显示数据中所有线要素的 ID（`routes:<featureId>`、`differentLevel:<featureId>`），用来检查路线数据和显示数据是否对应。
 
 ## 其他底层函数 {#low-level}
 

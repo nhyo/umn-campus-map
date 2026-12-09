@@ -146,7 +146,7 @@ if (route.status === 'success') {
 ## 4. getRouteInstructions：逐步说明 {#instructions}
 
 ```text
-getRouteInstructions(route: PlannedRoute): string[]
+getRouteInstructions(route: PlannedRoute, networkName?: string): string[]
 ```
 
 - 成功时，按顺序返回每一段的英文说明（上面的路线有 13 行），例如 `Walk 171 m outside to Accessible exterior entrance, University Avenue Ramp.`。

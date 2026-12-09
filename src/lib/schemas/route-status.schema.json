@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/route-status.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/route-status.schema.json",
 	"title": "Routing data: route-status.json",
 	"type": "array",
 	"items": {

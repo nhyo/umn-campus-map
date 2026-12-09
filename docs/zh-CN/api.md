@@ -10,11 +10,11 @@ sources:
 
 # API 参考
 
-本页列出 `umn-campus-map@0.12.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
+本页列出 `umn-campus-map@0.13.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
 
 ## 索引 {#index}
 
-- **数据加载**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds), [`DATA_FORMAT_VERSION`](#data-format-version)
+- **数据加载**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds), [`DATA_FORMAT_VERSION`](#data-format-version), [`networkNameOf`](#network-name-of)
 - **路线图**: [`buildRouteGraph`](#build-route-graph), [`checkEdge`](#check-edge), [`isOutdoorEdge`](#is-outdoor-edge), [`neighbors`](#neighbors), [`nearestNode`](#nearest-node), [`reachableFrom`](#reachable-from)
 - **路线规划**: [`planHybridRoute`](#plan-hybrid-route), [`planGopherWayRoute`](#plan-gopher-way-route), [`planRoute`](#plan-route), [`findNearbyGopherWayAccessPoints`](#find-nearby-gopher-way-access-points), [`resolvePreferences`](#resolve-preferences), [`DEFAULT_HYBRID_ROUTE_PREFERENCES`](#default-hybrid-route-preferences), [`createFallbackRoutePlanner`](#create-fallback-route-planner), [`getRouteInstructions`](#get-route-instructions), [`validatePlannedRoute`](#validate-planned-route), [`combineRouteLegs`](#combine-route-legs)
 - **端点**: [`resolveRouteEndpoint`](#resolve-route-endpoint), [`EndpointError`](#endpoint-error)
@@ -159,7 +159,7 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 | 用途 | 完整性检查：格式版本、ID 唯一、引用存在、楼层转换、来源、时间格式、坐标范围等，规则见[数据格式规范](data-spec#rules) |
 | 导入 | `import { validateRouteData } from 'umn-campus-map/routing';` |
 | 签名 | `validateRouteData(data: RouteData, options?: ValidateOptions): ValidationReport` |
-| 参数 | `data`、`options.knownSegmentIds?`、`options.bounds?`（坐标范围，默认 `TWIN_CITIES_BOUNDS`） |
+| 参数 | `data`、`options.knownSegmentIds?`、`options.bounds?`（坐标范围，默认 `TWIN_CITIES_BOUNDS`）、`options.maxSchematicLinkMeters?`（默认 40）、`options.maxSyntheticLinkMeters?`（默认 200） |
 | 返回值 | `ValidationReport`：`ok`、`errors`、`warnings`、`checked` |
 | 失败情况 | 不抛错，问题在 `errors` 中 |
 | 什么时候调用 | CI、自托管数据上传前 |
@@ -198,21 +198,47 @@ console.log(inside(44.9745, -93.2327)); // true
 
 | | |
 |---|---|
-| 用途 | 本库读取的数据格式版本，见[数据格式规范](data-spec#version) |
+| 用途 | 本库写出的数据格式版本，见[数据格式规范](data-spec#version)；读取时也接受 1.x |
 | 导入 | `import { DATA_FORMAT_VERSION } from 'umn-campus-map/routing';` |
-| 签名 | `const DATA_FORMAT_VERSION: string`（`'1.0.0'`） |
+| 签名 | `const DATA_FORMAT_VERSION: string`（`'2.0.0'`） |
 | 参数 | 无（常量） |
 | 返回值 | `string` |
 | 失败情况 | — |
 | 什么时候调用 | 生成数据时写进 `manifest.version`；读取别人的数据前比较主版本 |
 | 是否封装 | 否 |
-| 错误 / 警告 | 主版本不同时 `validateRouteData` 报 `format-version` 错误，次版本更新时警告 |
+| 错误 / 警告 | 主版本不是 1 或 2 时 `validateRouteData` 报 `format-version` 错误，2.x 的次版本更新时警告 |
 
 ```ts
 import { DATA_FORMAT_VERSION, loadRouteData } from 'umn-campus-map/routing';
 
 const data = await loadRouteData();
-console.log(DATA_FORMAT_VERSION, data.manifest.version); // 1.0.0 1.0.0
+console.log(DATA_FORMAT_VERSION, data.manifest.version); // 2.0.0 2.0.0
+```
+
+### networkNameOf / convertRouteDataFiles / DEFAULT_NETWORK_NAME {#network-name-of}
+
+| | |
+|---|---|
+| 用途 | 数据集里通道网络的名称；在格式 2.x 的名称和库内部的名称之间换算，见[从 1.x 迁移](data-spec#migrate) |
+| 导入 | `import { convertRouteDataFiles, DEFAULT_NETWORK_NAME, networkNameOf } from 'umn-campus-map/routing';` |
+| 签名 | `networkNameOf(data: { manifest?: unknown } \| null \| undefined): string; convertRouteDataFiles<T extends RawRouteData>(raw: T, direction: 'read' \| 'write'): T; const DEFAULT_NETWORK_NAME: string`（`'Gopher Way'`） |
+| 参数 | `data`：`RouteData`、`RouteGraph` 或原始文件；`raw`：全部路线文件；`direction`：`'read'` 把 2.x 名称换成库内部名称，`'write'` 反过来 |
+| 返回值 | `networkNameOf`：`manifest.network.name`，没有时是 `DEFAULT_NETWORK_NAME`；`convertRouteDataFiles`：换算后的副本，不改动传入的对象 |
+| 失败情况 | 不抛错；不认识的字段原样保留 |
+| 什么时候调用 | 自己显示路线说明时取网络名称；生成数据的脚本写文件前用 `'write'`。`parseRouteData` 读 2.x 数据时已经自动用 `'read'` |
+| 是否封装 | 否 |
+| 错误 / 警告 | 无 |
+
+```ts
+import { convertRouteDataFiles, loadRouteData, networkNameOf, type RawRouteData } from 'umn-campus-map/routing';
+
+const data = await loadRouteData();
+console.log(networkNameOf(data)); // Gopher Way
+
+// Rename 1.x files (in-memory names) to the 2.x names before writing them.
+declare const legacy: RawRouteData;
+const files = convertRouteDataFiles(legacy, 'write');
+console.log(files.manifest === legacy.manifest);
 ```
 
 ## 路线图 {#graph}
@@ -505,8 +531,8 @@ console.log(route.status);
 |---|---|
 | 用途 | 所有路线段的英文说明 |
 | 导入 | `import { getRouteInstructions } from 'umn-campus-map/routing';` |
-| 签名 | `getRouteInstructions(route: PlannedRoute): string[]` |
-| 参数 | `route` |
+| 签名 | `getRouteInstructions(route: PlannedRoute, networkName?: string): string[]` |
+| 参数 | `route`；`networkName`：`full-external-fallback` 第一行里的网络名称，默认 `'Gopher Way'`，可以传 `networkNameOf(graph)` |
 | 返回值 | `string[]`；失败时 `[error.message]` |
 | 失败情况 | 不抛错 |
 | 什么时候调用 | 英文界面、日志 |
@@ -1056,8 +1082,8 @@ console.log(ROUTE_MODE_COLORS['gopher-way'], ROUTE_MODE_LABELS['gopher-way']); /
 |---|---|
 | 用途 | 地图文字：英文默认值、简体中文、补全部分覆盖 |
 | 导入 | `import { CAMPUS_MAP_LABELS_ZH_CN, DEFAULT_LABELS, resolveLabels } from 'umn-campus-map';` |
-| 签名 | `const DEFAULT_LABELS: CampusMapLabels; const CAMPUS_MAP_LABELS_ZH_CN: CampusMapLabels; resolveLabels(overrides?: CampusMapLabelOverrides \| null): CampusMapLabels` |
-| 参数 | `overrides`：要替换的部分 |
+| 签名 | `const DEFAULT_LABELS: CampusMapLabels; const CAMPUS_MAP_LABELS_ZH_CN: CampusMapLabels; resolveLabels(overrides?: CampusMapLabelOverrides \| null, networkName?: string \| null): CampusMapLabels` |
+| 参数 | `overrides`：要替换的部分；`networkName`：把文字里的 “Gopher Way” 换成这个名称（包括 `overrides` 里的文字） |
 | 返回值 | 完整的 `CampusMapLabels`，缺的部分用英文补上 |
 | 失败情况 | — |
 | 什么时候调用 | 通常直接把常量或部分覆盖传给 `labels`；在地图外复用同样的文字时调用 `resolveLabels` |

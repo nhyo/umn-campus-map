@@ -38,6 +38,7 @@ export type { CampusMapIndex, CampusMapProps };
 | `showZoomControls` | `boolean` | `true` | Shows the zoom in and zoom out buttons |
 | `showModeToggle` | `boolean` | `true` | Shows the button that switches between the campus map and the Gopher Way map; without it, `bind:gopherWayMode` still switches |
 | `showModeBadge` | `boolean` | `true` | Shows the "Gopher Way mode" badge in Gopher Way mode |
+| `networkName` | `string` | `'Gopher Way'` | Name of the indoor network in the built-in text, such as another campus's skyways or tunnels. Can change at any time |
 | `labels` | `CampusMapLabelOverrides` | English | Text on the map, all or part of it; the rest stays English. `CAMPUS_MAP_LABELS_ZH_CN` gives Chinese. Can change at any time |
 | `theme` | `CampusMapThemeOverrides` | UMN maroon and gold | Colours of the controls and map shapes, all or part of them. Can change at any time |
 | `maxZoom` | `number` | `22` | Highest zoom level (`minZoom`–22); past `maxNativeZoom` the base map tiles are scaled up while Gopher Way shapes stay sharp. Can change at any time |
@@ -138,6 +139,7 @@ Each built-in control can be hidden, and the text and colours of the map can be 
 - `theme` keys: `primary` (buttons, badge, Gopher Way routes, selection outline), `onPrimary` (text on `primary`), `accent` (connected buildings, selection highlight), `buildingOutline`, `hallwayFill`, `hallwayOutline` and `routeModes` (the colour of each kind of leg). A new `primary` alone also recolours Gopher Way legs, unless `routeModes['gopher-way']` is given.
 - The colours are also CSS variables on the map's root element, such as `--campus-primary`, `--campus-on-primary` and `--campus-accent`, for use in `toolbar` content too.
 - When `labels` or `theme` change, the text, the Gopher Way layer, the selection and the route update at once.
+- `networkName` puts another name in place of "Gopher Way" in the built-in text (the text given in `labels` included): with `networkName="Skyway"` the button reads "Show Skyway map". The data's own name is `manifest.network.name` ([data format specification](data-spec#routing)); `networkNameOf(data)` reads it for the map.
 - The accessible name of the map region itself is still set with `label`.
 
 ## Gopher Way layer data {#display-data}

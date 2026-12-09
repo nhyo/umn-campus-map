@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/edges.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/edges.schema.json",
 	"title": "Routing data: edges.geojson",
 	"type": "object",
 	"required": [
@@ -89,7 +89,7 @@
 									},
 									"mode": {
 										"enum": [
-											"gopher-way",
+											"network",
 											"hallway",
 											"stairs",
 											"elevator",

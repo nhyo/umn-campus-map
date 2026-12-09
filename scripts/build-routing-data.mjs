@@ -17,16 +17,20 @@
 //   - Nothing is assumed accessible, open, card-free or two-way: those values stay
 //     'unknown' unless an official layer says otherwise.
 //
-// Usage: node scripts/build-routing-data.mjs
+// The files are written in data format 2.x (neutral names, see src/lib/routing/format.ts);
+// everything below works with the library's in-memory names.
+//
+// Usage: npm run data:routing:build
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { DATA_FORMAT_VERSION, DEFAULT_NETWORK_NAME, convertRouteDataFiles } from '../src/lib/routing/format.ts';
 
 const ROOT = new URL('../', import.meta.url);
 const GW_DIR = new URL('src/lib/data/gopher-way/', ROOT);
 const SRC_DIR = new URL('data/sources/arcgis/', ROOT);
 const OUT_DIR = new URL('src/lib/data/routing/', ROOT);
 
-const SCHEMA_VERSION = '1.0.0';
+const SCHEMA_VERSION = DATA_FORMAT_VERSION;
 const CONVERTED_AT = new Date().toISOString();
 
 /** Matching thresholds, in metres. Every association made with them is 'inferred'. */
@@ -2122,6 +2126,7 @@ const sourceDates = usedLayers
 
 const manifest = {
 	version: SCHEMA_VERSION,
+	network: { name: DEFAULT_NETWORK_NAME },
 	generatedAt: CONVERTED_AT,
 	sourceRetrievedAt: index.retrievedAt,
 	sourceUpdatedAt: sourceDates.at(-1),
@@ -2222,15 +2227,29 @@ const manifest = {
 await mkdir(OUT_DIR, { recursive: true });
 const write = (name, value) =>
 	writeFile(new URL(name, OUT_DIR), JSON.stringify(stripUndefined(value)) + '\n');
-await write('nodes.geojson', { type: 'FeatureCollection', features: nodeFeatures });
-await write('edges.geojson', { type: 'FeatureCollection', features: edgeFeatures });
-await write('access-points.geojson', { type: 'FeatureCollection', features: accessPoints });
-await write('vertical-connectors.geojson', { type: 'FeatureCollection', features: connectorFeatures });
-await write('segment-attributes.json', segmentAttributes);
-await write('route-status.json', routeStatus);
-await write('outdoor-network.json', outdoorNetwork);
-await write('buildings.json', routingBuildings);
-await writeFile(new URL('manifest.json', OUT_DIR), JSON.stringify(stripUndefined(manifest), null, '\t') + '\n');
+const files = convertRouteDataFiles(
+	{
+		manifest,
+		nodes: { type: 'FeatureCollection', features: nodeFeatures },
+		edges: { type: 'FeatureCollection', features: edgeFeatures },
+		accessPoints: { type: 'FeatureCollection', features: accessPoints },
+		verticalConnectors: { type: 'FeatureCollection', features: connectorFeatures },
+		segmentAttributes,
+		routeStatus,
+		outdoorNetwork,
+		buildings: routingBuildings
+	},
+	'write'
+);
+await write('nodes.geojson', files.nodes);
+await write('edges.geojson', files.edges);
+await write('access-points.geojson', files.accessPoints);
+await write('vertical-connectors.geojson', files.verticalConnectors);
+await write('segment-attributes.json', files.segmentAttributes);
+await write('route-status.json', files.routeStatus);
+await write('outdoor-network.json', files.outdoorNetwork);
+await write('buildings.json', files.buildings);
+await writeFile(new URL('manifest.json', OUT_DIR), JSON.stringify(stripUndefined(files.manifest), null, '\t') + '\n');
 
-console.log(JSON.stringify(manifest.counts, null, 2));
+console.log(JSON.stringify(files.manifest.counts, null, 2));
 if (!snapshotCheck.matches) console.warn('bundled snapshot differs from the official layers:', snapshotCheck.differences);

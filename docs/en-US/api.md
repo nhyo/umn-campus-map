@@ -10,11 +10,11 @@ sources:
 
 # API reference
 
-This page lists every public runtime export of `umn-campus-map@0.12.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
+This page lists every public runtime export of `umn-campus-map@0.13.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
 
 ## Index {#index}
 
-- **Data loading**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds), [`DATA_FORMAT_VERSION`](#data-format-version)
+- **Data loading**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds), [`DATA_FORMAT_VERSION`](#data-format-version), [`networkNameOf`](#network-name-of)
 - **Graph**: [`buildRouteGraph`](#build-route-graph), [`checkEdge`](#check-edge), [`isOutdoorEdge`](#is-outdoor-edge), [`neighbors`](#neighbors), [`nearestNode`](#nearest-node), [`reachableFrom`](#reachable-from)
 - **Planning**: [`planHybridRoute`](#plan-hybrid-route), [`planGopherWayRoute`](#plan-gopher-way-route), [`planRoute`](#plan-route), [`findNearbyGopherWayAccessPoints`](#find-nearby-gopher-way-access-points), [`resolvePreferences`](#resolve-preferences), [`DEFAULT_HYBRID_ROUTE_PREFERENCES`](#default-hybrid-route-preferences), [`createFallbackRoutePlanner`](#create-fallback-route-planner), [`getRouteInstructions`](#get-route-instructions), [`validatePlannedRoute`](#validate-planned-route), [`combineRouteLegs`](#combine-route-legs)
 - **Endpoints**: [`resolveRouteEndpoint`](#resolve-route-endpoint), [`EndpointError`](#endpoint-error)
@@ -159,7 +159,7 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 | Purpose | Integrity checks: format version, unique ids, references, floor transitions, provenance, time format, coordinates, …; the rules are in the [data format specification](data-spec#rules) |
 | Import | `import { validateRouteData } from 'umn-campus-map/routing';` |
 | Signature | `validateRouteData(data: RouteData, options?: ValidateOptions): ValidationReport` |
-| Parameters | `data`, `options.knownSegmentIds?`, `options.bounds?` (coordinate box, default `TWIN_CITIES_BOUNDS`) |
+| Parameters | `data`, `options.knownSegmentIds?`, `options.bounds?` (coordinate box, default `TWIN_CITIES_BOUNDS`), `options.maxSchematicLinkMeters?` (default 40), `options.maxSyntheticLinkMeters?` (default 200) |
 | Returns | `ValidationReport`: `ok`, `errors`, `warnings`, `checked` |
 | Failures | Does not throw; problems are in `errors` |
 | When to call | In CI, before uploading self-hosted data |
@@ -198,21 +198,47 @@ console.log(inside(44.9745, -93.2327)); // true
 
 | | |
 |---|---|
-| Purpose | The data format version this library reads; see the [data format specification](data-spec#version) |
+| Purpose | The data format version this library writes; see the [data format specification](data-spec#version). It also reads 1.x |
 | Import | `import { DATA_FORMAT_VERSION } from 'umn-campus-map/routing';` |
-| Signature | `const DATA_FORMAT_VERSION: string` (`'1.0.0'`) |
+| Signature | `const DATA_FORMAT_VERSION: string` (`'2.0.0'`) |
 | Parameters | None (constant) |
 | Returns | `string` |
 | Failures | — |
 | When to call | Write it into `manifest.version` when generating data; compare the major version before reading someone else's data |
 | Wrap it? | No |
-| Errors / warnings | `validateRouteData` reports a `format-version` error for another major version and a warning for a newer minor one |
+| Errors / warnings | `validateRouteData` reports a `format-version` error for a major version other than 1 or 2, and a warning for a newer 2.x minor one |
 
 ```ts
 import { DATA_FORMAT_VERSION, loadRouteData } from 'umn-campus-map/routing';
 
 const data = await loadRouteData();
-console.log(DATA_FORMAT_VERSION, data.manifest.version); // 1.0.0 1.0.0
+console.log(DATA_FORMAT_VERSION, data.manifest.version); // 2.0.0 2.0.0
+```
+
+### networkNameOf / convertRouteDataFiles / DEFAULT_NETWORK_NAME {#network-name-of}
+
+| | |
+|---|---|
+| Purpose | The name of a data set's network; converts between the names of format 2.x and the library's in-memory names, see [migrating from 1.x](data-spec#migrate) |
+| Import | `import { convertRouteDataFiles, DEFAULT_NETWORK_NAME, networkNameOf } from 'umn-campus-map/routing';` |
+| Signature | `networkNameOf(data: { manifest?: unknown } \| null \| undefined): string; convertRouteDataFiles<T extends RawRouteData>(raw: T, direction: 'read' \| 'write'): T; const DEFAULT_NETWORK_NAME: string` (`'Gopher Way'`) |
+| Parameters | `data`: a `RouteData`, `RouteGraph` or the raw files; `raw`: all the routing files; `direction`: `'read'` turns 2.x names into the in-memory names, `'write'` the other way |
+| Returns | `networkNameOf`: `manifest.network.name`, or `DEFAULT_NETWORK_NAME` without one; `convertRouteDataFiles`: a converted copy, leaving its input unchanged |
+| Failures | Does not throw; unknown fields are kept as they are |
+| When to call | To show the network name with your own route text; in a script that writes data, `'write'` before writing. `parseRouteData` already applies `'read'` to 2.x data |
+| Wrap it? | No |
+| Errors / warnings | None |
+
+```ts
+import { convertRouteDataFiles, loadRouteData, networkNameOf, type RawRouteData } from 'umn-campus-map/routing';
+
+const data = await loadRouteData();
+console.log(networkNameOf(data)); // Gopher Way
+
+// Rename 1.x files (in-memory names) to the 2.x names before writing them.
+declare const legacy: RawRouteData;
+const files = convertRouteDataFiles(legacy, 'write');
+console.log(files.manifest === legacy.manifest);
 ```
 
 ## Graph {#graph}
@@ -505,8 +531,8 @@ console.log(route.status);
 |---|---|
 | Purpose | English instructions of every leg |
 | Import | `import { getRouteInstructions } from 'umn-campus-map/routing';` |
-| Signature | `getRouteInstructions(route: PlannedRoute): string[]` |
-| Parameters | `route` |
+| Signature | `getRouteInstructions(route: PlannedRoute, networkName?: string): string[]` |
+| Parameters | `route`; `networkName`: the network name in the first line of a `full-external-fallback` route, default `'Gopher Way'`; pass `networkNameOf(graph)` for your data |
 | Returns | `string[]`; `[error.message]` for a failed route |
 | Failures | Does not throw |
 | When to call | English UI, logs |
@@ -1056,8 +1082,8 @@ console.log(ROUTE_MODE_COLORS['gopher-way'], ROUTE_MODE_LABELS['gopher-way']); /
 |---|---|
 | Purpose | Map text: the English defaults, Simplified Chinese, and filling partial overrides in |
 | Import | `import { CAMPUS_MAP_LABELS_ZH_CN, DEFAULT_LABELS, resolveLabels } from 'umn-campus-map';` |
-| Signature | `const DEFAULT_LABELS: CampusMapLabels; const CAMPUS_MAP_LABELS_ZH_CN: CampusMapLabels; resolveLabels(overrides?: CampusMapLabelOverrides \| null): CampusMapLabels` |
-| Parameters | `overrides`: the parts to replace |
+| Signature | `const DEFAULT_LABELS: CampusMapLabels; const CAMPUS_MAP_LABELS_ZH_CN: CampusMapLabels; resolveLabels(overrides?: CampusMapLabelOverrides \| null, networkName?: string \| null): CampusMapLabels` |
+| Parameters | `overrides`: the parts to replace; `networkName`: puts this name in place of "Gopher Way" in the text (the text in `overrides` included) |
 | Returns | A complete `CampusMapLabels`, the missing parts in English |
 | Failures | — |
 | When to call | Usually pass a constant or partial overrides to `labels` directly; call `resolveLabels` to reuse the same text outside the map |

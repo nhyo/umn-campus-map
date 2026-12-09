@@ -1,6 +1,7 @@
-// Converts the raw routing files into plain objects. Only type imports here, so
-// Node can run this file directly (scripts/validate-routing-data.mjs).
+// Converts the raw routing files into plain objects. Run directly by Node scripts
+// through tests/register.mjs (which resolves the .js imports to .ts files).
 import type { Feature, FeatureCollection, Point, Position } from 'geojson';
+import { convertRouteDataFiles, majorVersion } from './format.js';
 import type {
 	AccessPoint,
 	AccessPointProperties,
@@ -98,7 +99,10 @@ export function parseOutdoorNetwork(value: unknown): { nodes: RouteNode[]; edges
 	return { nodes: [...nodes.values()], edges };
 }
 
-export function parseRouteData(raw: RawRouteData): RouteData {
+export function parseRouteData(input: RawRouteData): RouteData {
+	// Format 2.x files use neutral names; the library keeps its own names in memory.
+	const major = majorVersion((input.manifest as { version?: unknown } | null)?.version);
+	const raw = major !== null && major >= 2 ? convertRouteDataFiles(input, 'read') : input;
 	const nodes = features(raw.nodes, 'nodes').map((feature) => {
 		const { lat, lng } = point(feature);
 		return { ...(feature.properties as RouteNode), lat, lng };

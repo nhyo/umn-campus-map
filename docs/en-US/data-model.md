@@ -29,13 +29,13 @@ sources:
 
 ## Map display data {#display-data}
 
-These four files are snapshots of the Gopher Way layers on UMN ArcGIS Online. They are **only used by `CampusMap` to draw the Gopher Way layers**.
+These four files are snapshots of the Gopher Way layers on UMN ArcGIS Online. They are **only used by `CampusMap` to draw the Gopher Way layers**. The data format 2.0 properties (`buildingId`, `floor`, `buildingName`, `featureId`) are made from the source fields by `npm run data:display:build`, which keeps the source fields as they are.
 
 | File | Geometry | Features | Main properties | On the map |
 |---|---|---|---|---|
-| `buildings.geojson` | Polygon | 89 | `OBJECTID`, `SITE_BUILDING_FLOOR` (e.g. `01-212-0P`), `BLDG_NAME_LABEL`, `FLOOR` | Floor outlines of buildings on the Gopher Way |
-| `hallways.geojson` | Polygon | 845 | `OBJECTID`, `SITE_BUILDING_FLOOR`, `FLOOR` | Indoor hallways and tunnels |
-| `routes.geojson` | LineString | 121 | `OBJECTID`, `SITE_BUILDING_FLOOR`, `BLDG_NAME_LABEL` | Gopher Way routes on one level |
+| `buildings.geojson` | Polygon | 89 | `buildingId`, `floor`, `buildingName`; source fields `OBJECTID`, `SITE_BUILDING_FLOOR` (e.g. `01-212-0P`), `BLDG_NAME_LABEL`, `FLOOR` | Floor outlines of buildings on the Gopher Way |
+| `hallways.geojson` | Polygon | 845 | `buildingId`, `floor`; source fields `OBJECTID`, `SITE_BUILDING_FLOOR`, `FLOOR` | Indoor hallways and tunnels |
+| `routes.geojson` | LineString | 121 | `featureId`, `buildingId`, `floor`, `buildingName`; source fields `OBJECTID`, `SITE_BUILDING_FLOOR`, `BLDG_NAME_LABEL` | Gopher Way routes on one level |
 | `different-level.geojson` | LineString | 27 | Same as above | Route segments that change level (dashed) |
 
 **Recommended**: import `bundledGopherWaySources` and pass it to `CampusMap` unchanged. The bundler copies the four files into the build.
@@ -81,7 +81,8 @@ The parsed 0.8.0 data has 30,758 nodes and 45,265 edges (29,490 nodes and 43,528
 
 | Field | Value in 0.8.0 | Use |
 |---|---|---|
-| `version` | `1.0.0` | Data format version; record it when saving a route |
+| `version` | `2.0.0` | Data format version; record it when saving a route |
+| `network` | `{ name: 'Gopher Way' }` | Name of the network, used in route instructions |
 | `generatedAt` | `2026-12-03T10:27:10.119Z` | When the data was generated; show it under "About the data" |
 | `sourceRetrievedAt` / `sourceUpdatedAt` | 2026-12-03 / 2026-12-02 | When the source was downloaded / last edited |
 | `sourceName` | UMN ArcGIS Online (Gopher Way and accessibility map layers) | Source description |
@@ -93,7 +94,7 @@ The parsed 0.8.0 data has 30,758 nodes and 45,265 edges (29,490 nodes and 43,528
 | `counts` | Node, edge, confidence and building counts | Statistics |
 | `needsManualReview` | 8 items, all `floor-transition` placeholders | Floor transitions that need checking by hand |
 | `sources`, `outdoorSource` | 14 ArcGIS layers; OpenStreetMap (ODbL 1.0) | Sources and licences |
-| `snapshotCheck` | `matchesOfficial: true` | The bundled snapshot matches the official layers |
+| `snapshotCheck` | `matchesOfficial: true` | The bundled snapshot matches the official layers (optional field) |
 
 > [!NOTE]
 > Discrepancy with the types: `manifest.json` also has a `projectRules: string[]` field (the data rules below), but the `RouteDataManifest` type does not declare it. Read it with `(graph.manifest as RouteDataManifest & { projectRules?: string[] }).projectRules`.

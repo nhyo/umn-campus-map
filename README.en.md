@@ -73,7 +73,7 @@ The package is distributed as a tarball attached to a GitHub Release (it is not 
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.12.0/umn-campus-map-0.12.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.13.0/umn-campus-map-0.13.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
@@ -437,6 +437,7 @@ to it and highlights its default floor.
 | `showZoomControls`   | `boolean`                           | Show the zoom in / out buttons. Default `true`.                               |
 | `showModeToggle`     | `boolean`                           | Show the map mode button. Default `true`; `bind:gopherWayMode` works without it. |
 | `showModeBadge`      | `boolean`                           | Show the mode badge in Gopher Way mode. Default `true`.                       |
+| `networkName`        | `string`                            | Name of the indoor network in the built-in text. Default `'Gopher Way'`.      |
 | `labels`             | `CampusMapLabelOverrides`           | Map text, all or part of it; `CAMPUS_MAP_LABELS_ZH_CN` is built-in Chinese. Default English. |
 | `theme`              | `CampusMapThemeOverrides`           | Colours of the controls and shapes, all or part of them. Default UMN maroon and gold. |
 | `maxZoom`            | `number`                            | Highest zoom level, `minZoom`–22. Default `22`. Past `maxNativeZoom` the base map is scaled up (and blurs); Gopher Way shapes stay sharp. |

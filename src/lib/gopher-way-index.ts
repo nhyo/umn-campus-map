@@ -135,6 +135,9 @@ interface FloorDraft {
 	outline: Feature[];
 	hallways: Feature[];
 	segmentIds: string[];
+	/** `floorName` / `floorOrder` of the first feature that gives them (format 2.x). */
+	name: string | null;
+	order: number | null;
 }
 
 interface BuildingDraft {
@@ -170,6 +173,37 @@ function prop(feature: Feature, key: string): unknown {
 	return feature.properties ? feature.properties[key] : undefined;
 }
 
+const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+
+/**
+ * Building, floor and name of a display feature. Format 2.x gives them as neutral
+ * properties (`buildingId`, `floor`, `buildingName`); otherwise they are read from the
+ * UMN ArcGIS fields `SITE_BUILDING_FLOOR` and `BLDG_NAME_LABEL` (format 1.x).
+ */
+export function readLocation(feature: Feature): ParsedLocation & { name: string | null } {
+	const legacy = parseLocation(prop(feature, 'SITE_BUILDING_FLOOR'), prop(feature, 'BLDG_NAME_LABEL'));
+	const buildingId = text(prop(feature, 'buildingId'));
+	const name = text(prop(feature, 'buildingName')) ?? text(prop(feature, 'BLDG_NAME_LABEL'));
+	if (!buildingId) return { ...legacy, name };
+	return {
+		buildingId,
+		// The id is the building's code, except the `name:` / `raw:` ids made up above.
+		code: /^(name|raw):/.test(buildingId) ? null : buildingId,
+		floor: text(prop(feature, 'floor')) ?? UNSPECIFIED_FLOOR,
+		name
+	};
+}
+
+/** Line id within its file: `featureId` (format 2.x) or `OBJECTID`. */
+function featureIdOf(feature: Feature): number | string | null {
+	for (const key of ['featureId', 'OBJECTID']) {
+		const value = prop(feature, key);
+		if (typeof value === 'number' && Number.isFinite(value)) return value;
+		if (typeof value === 'string' && value.trim()) return value.trim();
+	}
+	return null;
+}
+
 export function buildIndex(
 	data: RawGopherWayData,
 	isInCoverage: (bounds: Bounds) => boolean
@@ -188,23 +222,25 @@ export function buildIndex(
 		return draft;
 	}
 
-	function floorFor(draft: BuildingDraft, floor: string): FloorDraft {
+	function floorFor(draft: BuildingDraft, floor: string, feature: Feature): FloorDraft {
 		let entry = draft.floors.get(floor);
 		if (!entry) {
-			entry = { outline: [], hallways: [], segmentIds: [] };
+			entry = { outline: [], hallways: [], segmentIds: [], name: null, order: null };
 			draft.floors.set(floor, entry);
 		}
+		entry.name ??= text(prop(feature, 'floorName'));
+		const order = prop(feature, 'floorOrder');
+		if (entry.order === null && typeof order === 'number' && Number.isFinite(order)) entry.order = order;
 		return entry;
 	}
 
 	function place(feature: Feature) {
-		const label = prop(feature, 'BLDG_NAME_LABEL');
-		const location = parseLocation(prop(feature, 'SITE_BUILDING_FLOOR'), label);
+		const location = readLocation(feature);
 		if (!location.buildingId) return null;
 		const draft = draftFor(location.buildingId, location.code);
-		if (!draft.name && typeof label === 'string' && label.trim()) draft.name = label.trim();
+		if (!draft.name && location.name) draft.name = location.name;
 		draft.bounds = extendBounds(draft.bounds, feature.geometry);
-		return { draft, floor: floorFor(draft, location.floor), floorCode: location.floor };
+		return { draft, floor: floorFor(draft, location.floor, feature), floorCode: location.floor };
 	}
 
 	for (const feature of featuresOf(data.buildings)) {
@@ -230,9 +266,9 @@ export function buildIndex(
 		featuresOf(collection).forEach((feature, position) => {
 			const placed = place(feature);
 			if (!placed) return;
-			const objectIdValue = prop(feature, 'OBJECTID');
-			const objectId = typeof objectIdValue === 'number' ? objectIdValue : null;
-			const id = `${layer}:${objectId ?? `#${position}`}`;
+			const featureId = featureIdOf(feature);
+			const objectId = typeof featureId === 'number' ? featureId : null;
+			const id = `${layer}:${featureId ?? `#${position}`}`;
 			const raw = prop(feature, 'SITE_BUILDING_FLOOR');
 			const segmentBounds = extendBounds(null, feature.geometry) ?? placed.draft.bounds;
 			if (!segmentBounds) return;
@@ -266,12 +302,16 @@ export function buildIndex(
 		const name = draft.name ?? (draft.code ? `Building ${draft.code}` : draft.id);
 		const floorMap = new Map<string, FloorFeatures>();
 		const floors: CampusFloor[] = [...draft.floors.entries()]
-			.sort(([a], [b]) => compareFloors(a, b))
+			.sort(([a, floorA], [b, floorB]) =>
+				floorA.order !== null && floorB.order !== null && floorA.order !== floorB.order
+					? floorA.order - floorB.order
+					: compareFloors(a, b)
+			)
 			.map(([code, floor]) => {
 				floorMap.set(code, { outline: floor.outline, hallways: floor.hallways });
 				return {
 					code,
-					label: floorLabel(code),
+					label: floor.name ?? floorLabel(code),
 					hasOutline: floor.outline.length > 0,
 					hallwayCount: floor.hallways.length,
 					segmentIds: floor.segmentIds

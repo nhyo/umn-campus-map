@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/segment-attributes.schema.json",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/2/segment-attributes.schema.json",
 	"title": "Routing data: segment-attributes.json",
 	"type": "array",
 	"items": {
@@ -31,7 +31,7 @@
 					},
 					"mode": {
 						"enum": [
-							"gopher-way",
+							"network",
 							"hallway",
 							"stairs",
 							"elevator",

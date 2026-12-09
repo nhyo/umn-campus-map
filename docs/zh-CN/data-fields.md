@@ -11,6 +11,8 @@ sources:
 
 字段名保持源码原样。“出现在”一列：N = `RouteNode`（nodes.geojson），E = `RouteEdge`（edges.geojson），A = `AccessPointProperties`（access-points.geojson），V = `VerticalConnectorProperties`（vertical-connectors.geojson），S = `SegmentAttributes`（segment-attributes.json），T = `RouteStatus`（route-status.json），B = `RoutingBuilding`（buildings.json），R = 规划结果（`PlannedRoute` / `PlannedRouteLeg` / `BuildingSearchResult`）。
 
+这些是 `parseRouteData` 读取之后的名称。数据格式 2.x 的文件里有几个名称不同，例如 `gopherWay` 写作 `onNetwork`，边的模式 `gopher-way` 写作 `network`，对照表见[从 1.x 迁移](data-spec#migrate)。
+
 ## 标识与位置 {#identity}
 
 | 字段 | 出现在 | 类型 / 取值 | 含义 | UI 处理 |
