@@ -1,0 +1,28 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/display-lines.schema.json",
+	"title": "Display data: routes.geojson and different-level.geojson",
+	"description": "Network lines. OBJECTID is unique within the file: the segment id is <layer>:<OBJECTID> (routes or differentLevel), which routing data refers to.",
+	"type": "object",
+	"required": ["type", "features"],
+	"properties": {
+		"type": { "const": "FeatureCollection" },
+		"features": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": ["type", "geometry", "properties"],
+				"properties": {
+					"type": { "const": "Feature" },
+					"geometry": { "$ref": "defs.schema.json#/$defs/lineGeometry" },
+					"properties": {
+						"allOf": [
+							{ "$ref": "display-areas.schema.json#/$defs/locationProperties" },
+							{ "type": "object", "required": ["OBJECTID"], "properties": { "OBJECTID": { "type": "integer" } } }
+						]
+					}
+				}
+			}
+		}
+	}
+}

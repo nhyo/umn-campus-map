@@ -1,0 +1,173 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/vertical-connectors.schema.json",
+	"title": "Routing data: vertical-connectors.geojson",
+	"type": "object",
+	"required": [
+		"type",
+		"features"
+	],
+	"properties": {
+		"type": {
+			"const": "FeatureCollection"
+		},
+		"features": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"type",
+					"geometry",
+					"properties"
+				],
+				"properties": {
+					"type": {
+						"const": "Feature"
+					},
+					"geometry": {
+						"$ref": "defs.schema.json#/$defs/pointGeometry"
+					},
+					"properties": {
+						"allOf": [
+							{
+								"$ref": "defs.schema.json#/$defs/provenance"
+							},
+							{
+								"type": "object",
+								"required": [
+									"id",
+									"type",
+									"buildingId",
+									"floors",
+									"nodeIds",
+									"entryNodeIds",
+									"networkAttached",
+									"accessible",
+									"status"
+								],
+								"properties": {
+									"id": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"type": {
+										"enum": [
+											"elevator",
+											"stairs",
+											"floor-name-change"
+										]
+									},
+									"device": {
+										"type": "string"
+									},
+									"buildingId": {
+										"oneOf": [
+											{
+												"$ref": "defs.schema.json#/$defs/id"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"buildingIds": {
+										"$ref": "defs.schema.json#/$defs/idList"
+									},
+									"buildingConfidence": {
+										"$ref": "defs.schema.json#/$defs/confidence"
+									},
+									"fromFloor": {
+										"$ref": "defs.schema.json#/$defs/floor"
+									},
+									"toFloor": {
+										"$ref": "defs.schema.json#/$defs/floor"
+									},
+									"floors": {
+										"type": "array",
+										"items": {
+											"$ref": "defs.schema.json#/$defs/floor"
+										}
+									},
+									"floorsConfidence": {
+										"$ref": "defs.schema.json#/$defs/confidence"
+									},
+									"floorsBasis": {
+										"type": "string"
+									},
+									"nodeIds": {
+										"$ref": "defs.schema.json#/$defs/idList"
+									},
+									"entryNodeIds": {
+										"$ref": "defs.schema.json#/$defs/idList"
+									},
+									"networkAttached": {
+										"type": "boolean"
+									},
+									"accessible": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"accessibleBasis": {
+										"type": "string"
+									},
+									"accessibleEvidence": {
+										"$ref": "defs.schema.json#/$defs/evidence"
+									},
+									"requiresCard": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"requiresVerticalMovement": {
+										"type": "boolean"
+									},
+									"officialMeaning": {
+										"type": "string"
+									},
+									"estimatedSeconds": {
+										"type": "number",
+										"minimum": 0
+									},
+									"estimatedSpeedMetersPerSecond": {
+										"type": "number",
+										"minimum": 0
+									},
+									"estimated": {
+										"type": "boolean"
+									},
+									"status": {
+										"$ref": "defs.schema.json#/$defs/status"
+									},
+									"locationConfidence": {
+										"enum": [
+											"official",
+											"approximate",
+											"unknown"
+										]
+									},
+									"sourceObjectIds": {
+										"type": "array",
+										"items": {
+											"type": "integer"
+										}
+									},
+									"mapArea": {
+										"type": "string"
+									},
+									"site": {
+										"type": "string"
+									},
+									"officialNotes": {
+										"type": "array",
+										"items": {
+											"$ref": "defs.schema.json#/$defs/officialNote"
+										}
+									},
+									"needsManualReview": {
+										"type": "boolean"
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

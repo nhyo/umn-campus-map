@@ -54,7 +54,8 @@
 		},
 		"./data/gopher-way/*.geojson": "./dist/data/gopher-way/*.geojson",
 		"./data/routing/*.geojson": "./dist/data/routing/*.geojson",
-		"./data/routing/*.json": "./dist/data/routing/*.json"
+		"./data/routing/*.json": "./dist/data/routing/*.json",
+		"./schemas/*.json": "./dist/schemas/*.json"
 	},
 	"scripts": {
 		"dev": "vite dev",
@@ -81,6 +82,7 @@
 		"@types/geojson": "^7946.0.16",
 		"@types/leaflet": "^1.9.23",
 		"@types/node": "^24.19.4",
+		"ajv": "^8.20.0",
 		"highlight.js": "^11.12.0",
 		"marked": "^18.4.0",
 		"mermaid": "^12.4.1",

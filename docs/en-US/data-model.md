@@ -12,6 +12,9 @@ sources:
 
 # Data model
 
+> [!NOTE]
+> This page describes what the bundled data holds and where it comes from. The format any data must follow (required fields, consistency rules, versions) is in the [data format specification](data-spec).
+
 ## Four kinds of data {#data-kinds}
 
 | Kind | Files / source | Read by | Used for | Do you parse it yourself? |

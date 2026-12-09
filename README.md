@@ -57,7 +57,7 @@ Demo。地图顶栏的 Documentation 和 About 面板也有文档入口。
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.11.0/umn-campus-map-0.11.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.12.0/umn-campus-map-0.12.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
@@ -331,6 +331,8 @@ GPS 在室内不可靠，也不知道楼层：楼层只来自用户/设备给的
 示例见 [`examples/hybrid-routing/`](examples/hybrid-routing/)。
 
 ### 使用自己的数据（与 0.1.x 相同）
+
+自己的数据必须符合[数据格式规范](docs/zh-CN/data-spec.md)（当前 1.0.0）：必需字段、一致性规则和版本规则；随包附带 JSON Schema（`umn-campus-map/schemas/*.schema.json`），一致性用 `validateRouteData` 检查。
 
 ```svelte
 <script lang="ts">

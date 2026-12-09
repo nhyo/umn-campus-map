@@ -1,0 +1,97 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/outdoor-network.schema.json",
+	"title": "Routing data: outdoor-network.json",
+	"type": "object",
+	"description": "Outdoor walking network in compact form: one row per way piece, encoded polyline precision 6 (lat, lng).",
+	"required": [
+		"format",
+		"columns",
+		"highways",
+		"speeds",
+		"nodeDefaults",
+		"edgeDefaults",
+		"edges"
+	],
+	"properties": {
+		"format": {
+			"const": "umn-campus-map/outdoor-network@1"
+		},
+		"columns": {
+			"const": [
+				"wayId",
+				"piece",
+				"fromOsmNodeId",
+				"toOsmNodeId",
+				"highwayIndex",
+				"lengthCentimetres",
+				"polyline6"
+			]
+		},
+		"highways": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
+		},
+		"speeds": {
+			"type": "object",
+			"required": [
+				"walkingMetersPerSecond",
+				"stairsMetersPerSecond"
+			],
+			"properties": {
+				"walkingMetersPerSecond": {
+					"type": "number",
+					"exclusiveMinimum": 0
+				},
+				"stairsMetersPerSecond": {
+					"type": "number",
+					"exclusiveMinimum": 0
+				}
+			}
+		},
+		"nodeDefaults": {
+			"type": "object",
+			"description": "Node properties shared by every outdoor node."
+		},
+		"edgeDefaults": {
+			"type": "object",
+			"description": "Edge properties shared by every outdoor edge."
+		},
+		"edges": {
+			"type": "array",
+			"items": {
+				"type": "array",
+				"minItems": 7,
+				"maxItems": 7,
+				"prefixItems": [
+					{
+						"type": "integer"
+					},
+					{
+						"type": "integer",
+						"minimum": 0
+					},
+					{
+						"type": "integer"
+					},
+					{
+						"type": "integer"
+					},
+					{
+						"type": "integer",
+						"minimum": 0
+					},
+					{
+						"type": "integer",
+						"minimum": 0
+					},
+					{
+						"type": "string"
+					}
+				]
+			}
+		}
+	}
+}

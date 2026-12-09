@@ -1,0 +1,149 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/nodes.schema.json",
+	"title": "Routing data: nodes.geojson",
+	"type": "object",
+	"required": [
+		"type",
+		"features"
+	],
+	"properties": {
+		"type": {
+			"const": "FeatureCollection"
+		},
+		"features": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"type",
+					"geometry",
+					"properties"
+				],
+				"properties": {
+					"type": {
+						"const": "Feature"
+					},
+					"geometry": {
+						"$ref": "defs.schema.json#/$defs/pointGeometry"
+					},
+					"properties": {
+						"allOf": [
+							{
+								"$ref": "defs.schema.json#/$defs/provenance"
+							},
+							{
+								"type": "object",
+								"description": "Node properties; the position is the Point geometry. lat and lng are not stored.",
+								"required": [
+									"id",
+									"type"
+								],
+								"properties": {
+									"id": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"type": {
+										"enum": [
+											"entrance",
+											"exit",
+											"junction",
+											"endpoint",
+											"stairs",
+											"elevator",
+											"floor-transition",
+											"wayfinding",
+											"outdoor"
+										]
+									},
+									"buildingId": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"floor": {
+										"$ref": "defs.schema.json#/$defs/floor"
+									},
+									"name": {
+										"type": "string"
+									},
+									"description": {
+										"type": "string"
+									},
+									"accessible": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"accessibleEvidence": {
+										"$ref": "defs.schema.json#/$defs/evidence"
+									},
+									"requiresCard": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"status": {
+										"$ref": "defs.schema.json#/$defs/status"
+									},
+									"derivedFrom": {
+										"$ref": "defs.schema.json#/$defs/idList"
+									},
+									"attachedNodeIds": {
+										"$ref": "defs.schema.json#/$defs/idList"
+									},
+									"attachedNodeId": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"attachConfidence": {
+										"$ref": "defs.schema.json#/$defs/confidence"
+									},
+									"transitionKind": {
+										"enum": [
+											"floor-name-change",
+											"same-building",
+											"unknown"
+										]
+									},
+									"note": {
+										"type": "string"
+									},
+									"requiresVerticalMovement": {
+										"type": "boolean"
+									},
+									"officialMeaning": {
+										"type": "string"
+									},
+									"mapArea": {
+										"type": "string"
+									},
+									"officialNotes": {
+										"type": "array",
+										"items": {
+											"$ref": "defs.schema.json#/$defs/officialNote"
+										}
+									},
+									"needsManualReview": {
+										"type": "boolean"
+									},
+									"poweredDoor": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"osmEntrance": {
+										"type": "string"
+									},
+									"accessPointId": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"buildingName": {
+										"type": "string"
+									},
+									"gopherWay": {
+										"type": "boolean"
+									},
+									"synthetic": {
+										"type": "boolean"
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,6 +1,6 @@
 ---
 title: 快速开始
-description: 安装 umn-campus-map 0.11.0、三个导入入口、依赖要求和第一条 Gopher Way 优先路线。
+description: 安装 umn-campus-map 0.12.0、三个导入入口、依赖要求和第一条 Gopher Way 优先路线。
 sources:
   - package.json
   - src/lib/index.ts
@@ -13,10 +13,10 @@ sources:
 
 ## 安装 {#install}
 
-umn-campus-map **没有发布到 npm registry**。0.11.0 以 GitHub Release 附件的形式发布（`umn-campus-map-0.11.0.tgz`，约 1.7 MB），里面是构建好的 `dist/`：
+umn-campus-map **没有发布到 npm registry**。0.12.0 以 GitHub Release 附件的形式发布（`umn-campus-map-0.12.0.tgz`，约 1.7 MB），里面是构建好的 `dist/`：
 
 ```powershell
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.11.0/umn-campus-map-0.11.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.12.0/umn-campus-map-0.12.0.tgz
 ```
 
 安装后 `package.json` 中会出现：
@@ -24,13 +24,13 @@ npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.11.0/umn
 ```json
 {
 	"dependencies": {
-		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.11.0/umn-campus-map-0.11.0.tgz"
+		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.12.0/umn-campus-map-0.12.0.tgz"
 	}
 }
 ```
 
 > [!WARNING]
-> 不要用 `npm install github:nhyo/umn-campus-map#v0.11.0`。仓库的 `.gitignore` 忽略了 `dist/`，而 `prepare` 脚本只运行 `svelte-kit sync`，从 Git 安装得到的包没有可导入的 `dist/`。
+> 不要用 `npm install github:nhyo/umn-campus-map#v0.12.0`。仓库的 `.gitignore` 忽略了 `dist/`，而 `prepare` 脚本只运行 `svelte-kit sync`，从 Git 安装得到的包没有可导入的 `dist/`。
 
 ## 依赖要求 {#requirements}
 

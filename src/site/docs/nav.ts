@@ -15,7 +15,7 @@ export const NAV_GROUPS: { id: string; title: Record<Lang, string>; slugs: strin
 	{
 		id: 'data',
 		title: { 'zh-CN': '数据', 'en-US': 'Data' },
-		slugs: ['data-model', 'data-loading']
+		slugs: ['data-model', 'data-spec', 'data-loading']
 	},
 	{
 		id: 'routing',

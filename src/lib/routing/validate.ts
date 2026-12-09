@@ -9,6 +9,20 @@ import type {
 	ValidationReport
 } from './types.js';
 
+/**
+ * Version of the data format this library reads (docs: data-spec). A data set declares
+ * its version in `manifest.version`; the same major version is required.
+ */
+export const DATA_FORMAT_VERSION = '1.0.0';
+
+/** Box all coordinates of a data set must fall in: degrees, WGS 84. */
+export interface CoordinateBounds {
+	south: number;
+	west: number;
+	north: number;
+	east: number;
+}
+
 /** Generous box around the Minneapolis and St. Paul campuses. */
 export const TWIN_CITIES_BOUNDS = {
 	south: 44.95,
@@ -40,6 +54,13 @@ export interface ValidateOptions {
 	 * and every one of them must have edges.
 	 */
 	knownSegmentIds?: Iterable<string>;
+	/** Box every coordinate must fall in. Default `TWIN_CITIES_BOUNDS`, for the bundled data. */
+	bounds?: CoordinateBounds;
+}
+
+function semver(value: unknown): [number, number, number] | null {
+	const match = typeof value === 'string' ? /^(\d+)\.(\d+)\.(\d+)$/.exec(value) : null;
+	return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
 export function validateRouteData(data: RouteData, options: ValidateOptions = {}): ValidationReport {
@@ -49,6 +70,19 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 	const error = (check: string, message: string, id?: string) => errors.push({ check, message, id });
 	const warn = (check: string, message: string, id?: string) => warnings.push({ check, message, id });
 	const count = (check: string, n = 1) => (checked[check] = (checked[check] ?? 0) + n);
+
+	// 0. Format version: same major version; a newer minor version may hold fields this
+	// library does not know about.
+	count('format-version');
+	const version = semver(data.manifest?.version);
+	const supported = semver(DATA_FORMAT_VERSION)!;
+	if (!version) {
+		error('format-version', `manifest.version is not a version number: ${String(data.manifest?.version)}`);
+	} else if (version[0] !== supported[0]) {
+		error('format-version', `data format ${data.manifest.version}; this library reads ${supported[0]}.x`);
+	} else if (version[1] > supported[1]) {
+		warn('format-version', `data format ${data.manifest.version} is newer than ${DATA_FORMAT_VERSION}; newer fields are ignored`);
+	}
 
 	// 1. Node ids unique.
 	const nodeById = new Map<string, RouteNode>();
@@ -273,12 +307,12 @@ export function validateRouteData(data: RouteData, options: ValidateOptions = {}
 	for (const entry of data.manifest.sources) checkTimes(`manifest:${entry.layer}`, entry as unknown as Record<string, unknown>);
 	for (const [id, record] of records) checkTimes(id, record);
 
-	// 10. Coordinates inside the Twin Cities box.
+	// 10. Coordinates inside the data's box (the Twin Cities campuses by default).
+	const b = options.bounds ?? TWIN_CITIES_BOUNDS;
 	const checkCoord = (id: string, lng: number, lat: number) => {
 		count('coordinates');
-		const b = TWIN_CITIES_BOUNDS;
 		if (!(lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east)) {
-			error('coordinates', `coordinate ${lat}, ${lng} outside the Twin Cities campuses`, id);
+			error('coordinates', `coordinate ${lat}, ${lng} outside the data bounds`, id);
 		}
 	};
 	for (const node of data.nodes) checkCoord(node.id, node.lng, node.lat);

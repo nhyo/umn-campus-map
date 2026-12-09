@@ -1,0 +1,56 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/buildings.schema.json",
+	"title": "Routing data: buildings.json",
+	"type": "array",
+	"items": {
+		"allOf": [
+			{
+				"$ref": "defs.schema.json#/$defs/provenance"
+			},
+			{
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"site",
+					"gopherWay",
+					"labelPoint",
+					"entranceNodeIds"
+				],
+				"properties": {
+					"id": {
+						"$ref": "defs.schema.json#/$defs/id"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1
+					},
+					"site": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"gopherWay": {
+						"type": "boolean"
+					},
+					"labelPoint": {
+						"oneOf": [
+							{
+								"$ref": "defs.schema.json#/$defs/position"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "[lng, lat] for labels and search ranking only; never a route end."
+					},
+					"entranceNodeIds": {
+						"$ref": "defs.schema.json#/$defs/idList"
+					}
+				}
+			}
+		]
+	}
+}

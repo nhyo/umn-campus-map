@@ -1,0 +1,193 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/edges.schema.json",
+	"title": "Routing data: edges.geojson",
+	"type": "object",
+	"required": [
+		"type",
+		"features"
+	],
+	"properties": {
+		"type": {
+			"const": "FeatureCollection"
+		},
+		"features": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"type",
+					"geometry",
+					"properties"
+				],
+				"properties": {
+					"type": {
+						"const": "Feature"
+					},
+					"geometry": {
+						"$ref": "defs.schema.json#/$defs/lineGeometry"
+					},
+					"properties": {
+						"allOf": [
+							{
+								"$ref": "defs.schema.json#/$defs/provenance"
+							},
+							{
+								"type": "object",
+								"description": "Edge properties; the path is the LineString or MultiLineString geometry.",
+								"required": [
+									"id",
+									"from",
+									"to",
+									"lengthMeters",
+									"bidirectional",
+									"direction",
+									"mode",
+									"connectionConfidence",
+									"crossFloor",
+									"accessible",
+									"requiresCard",
+									"environment",
+									"status",
+									"temporarilyClosed"
+								],
+								"properties": {
+									"id": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"from": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"to": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"segmentId": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"buildingId": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"floor": {
+										"$ref": "defs.schema.json#/$defs/floor"
+									},
+									"lengthMeters": {
+										"type": "number",
+										"minimum": 0
+									},
+									"bidirectional": {
+										"oneOf": [
+											{
+												"type": "boolean"
+											},
+											{
+												"const": "unknown"
+											}
+										]
+									},
+									"direction": {
+										"$ref": "defs.schema.json#/$defs/direction"
+									},
+									"mode": {
+										"enum": [
+											"gopher-way",
+											"hallway",
+											"stairs",
+											"elevator",
+											"outdoor",
+											"outdoor-connection",
+											"entrance-connection",
+											"building-connection",
+											"floor-transition"
+										]
+									},
+									"differentLevel": {
+										"type": "boolean"
+									},
+									"connectionConfidence": {
+										"$ref": "defs.schema.json#/$defs/confidence"
+									},
+									"connectionMethod": {
+										"type": "string"
+									},
+									"crossFloor": {
+										"type": "boolean"
+									},
+									"transition": {
+										"type": "object",
+										"required": [
+											"type",
+											"viaNodeId"
+										],
+										"properties": {
+											"type": {
+												"enum": [
+													"elevator",
+													"stairs",
+													"floor-name-change",
+													"same-building",
+													"unknown"
+												]
+											},
+											"viaNodeId": {
+												"$ref": "defs.schema.json#/$defs/id"
+											},
+											"requiresVerticalMovement": {
+												"type": "boolean"
+											}
+										}
+									},
+									"accessible": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"requiresCard": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"environment": {
+										"$ref": "defs.schema.json#/$defs/environment"
+									},
+									"environmentConfidence": {
+										"$ref": "defs.schema.json#/$defs/confidence"
+									},
+									"estimatedSeconds": {
+										"type": "number",
+										"minimum": 0
+									},
+									"status": {
+										"$ref": "defs.schema.json#/$defs/status"
+									},
+									"statusSource": {
+										"type": "string"
+									},
+									"temporarilyClosed": {
+										"type": "boolean"
+									},
+									"partiallyClosed": {
+										"type": "boolean"
+									},
+									"highway": {
+										"type": "string"
+									},
+									"evidence": {
+										"type": "array",
+										"items": {
+											"$ref": "defs.schema.json#/$defs/evidence"
+										}
+									},
+									"sameBuilding": {
+										"type": "boolean"
+									},
+									"schematicGeometry": {
+										"type": "boolean"
+									},
+									"needsManualReview": {
+										"type": "boolean"
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

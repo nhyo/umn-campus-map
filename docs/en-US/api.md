@@ -10,11 +10,11 @@ sources:
 
 # API reference
 
-This page lists every public runtime export of `umn-campus-map@0.11.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
+This page lists every public runtime export of `umn-campus-map@0.12.0` (type exports are covered on the topic pages). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
 
 ## Index {#index}
 
-- **Data loading**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds)
+- **Data loading**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds), [`DATA_FORMAT_VERSION`](#data-format-version)
 - **Graph**: [`buildRouteGraph`](#build-route-graph), [`checkEdge`](#check-edge), [`isOutdoorEdge`](#is-outdoor-edge), [`neighbors`](#neighbors), [`nearestNode`](#nearest-node), [`reachableFrom`](#reachable-from)
 - **Planning**: [`planHybridRoute`](#plan-hybrid-route), [`planGopherWayRoute`](#plan-gopher-way-route), [`planRoute`](#plan-route), [`findNearbyGopherWayAccessPoints`](#find-nearby-gopher-way-access-points), [`resolvePreferences`](#resolve-preferences), [`DEFAULT_HYBRID_ROUTE_PREFERENCES`](#default-hybrid-route-preferences), [`createFallbackRoutePlanner`](#create-fallback-route-planner), [`getRouteInstructions`](#get-route-instructions), [`validatePlannedRoute`](#validate-planned-route), [`combineRouteLegs`](#combine-route-legs)
 - **Endpoints**: [`resolveRouteEndpoint`](#resolve-route-endpoint), [`EndpointError`](#endpoint-error)
@@ -156,10 +156,10 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 
 | | |
 |---|---|
-| Purpose | Integrity checks: unique ids, references, floor transitions, provenance, time format, coordinates, … |
+| Purpose | Integrity checks: format version, unique ids, references, floor transitions, provenance, time format, coordinates, …; the rules are in the [data format specification](data-spec#rules) |
 | Import | `import { validateRouteData } from 'umn-campus-map/routing';` |
 | Signature | `validateRouteData(data: RouteData, options?: ValidateOptions): ValidationReport` |
-| Parameters | `data`, `options.knownSegmentIds?` |
+| Parameters | `data`, `options.knownSegmentIds?`, `options.bounds?` (coordinate box, default `TWIN_CITIES_BOUNDS`) |
 | Returns | `ValidationReport`: `ok`, `errors`, `warnings`, `checked` |
 | Failures | Does not throw; problems are in `errors` |
 | When to call | In CI, before uploading self-hosted data |
@@ -183,7 +183,7 @@ console.log(report.ok, report.errors.length, report.warnings.length); // true 0 
 | Parameters | None (constant) |
 | Returns | `{ south, west, north, east }` |
 | Failures | — |
-| When to call | To check that a device position is near campus |
+| When to call | To check that a device position is near campus; also the default coordinate box of `validateRouteData` |
 | Wrap it? | No |
 | Errors / warnings | None |
 
@@ -192,6 +192,27 @@ import { TWIN_CITIES_BOUNDS as b } from 'umn-campus-map/routing';
 
 const inside = (lat: number, lng: number) => lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east;
 console.log(inside(44.9745, -93.2327)); // true
+```
+
+### DATA_FORMAT_VERSION {#data-format-version}
+
+| | |
+|---|---|
+| Purpose | The data format version this library reads; see the [data format specification](data-spec#version) |
+| Import | `import { DATA_FORMAT_VERSION } from 'umn-campus-map/routing';` |
+| Signature | `const DATA_FORMAT_VERSION: string` (`'1.0.0'`) |
+| Parameters | None (constant) |
+| Returns | `string` |
+| Failures | — |
+| When to call | Write it into `manifest.version` when generating data; compare the major version before reading someone else's data |
+| Wrap it? | No |
+| Errors / warnings | `validateRouteData` reports a `format-version` error for another major version and a warning for a newer minor one |
+
+```ts
+import { DATA_FORMAT_VERSION, loadRouteData } from 'umn-campus-map/routing';
+
+const data = await loadRouteData();
+console.log(DATA_FORMAT_VERSION, data.manifest.version); // 1.0.0 1.0.0
 ```
 
 ## Graph {#graph}

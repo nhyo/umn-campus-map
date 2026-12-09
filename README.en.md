@@ -73,7 +73,7 @@ The package is distributed as a tarball attached to a GitHub Release (it is not 
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.11.0/umn-campus-map-0.11.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.12.0/umn-campus-map-0.12.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed
@@ -374,6 +374,8 @@ official, inferred or unknown is described in [DATA_SOURCES.md](DATA_SOURCES.md#
 See [`examples/hybrid-routing/`](examples/hybrid-routing/) for a runnable example.
 
 ### With your own data (unchanged from 0.1.x)
+
+Your own data must follow the [data format specification](docs/en-US/data-spec.md) (currently 1.0.0): required fields, consistency rules and version rules. JSON Schemas ship with the package (`umn-campus-map/schemas/*.schema.json`); `validateRouteData` checks consistency.
 
 ```svelte
 <script lang="ts">

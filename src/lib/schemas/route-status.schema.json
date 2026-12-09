@@ -1,0 +1,84 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/route-status.schema.json",
+	"title": "Routing data: route-status.json",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": [
+			"targetType",
+			"targetId",
+			"status",
+			"source",
+			"updatedAt"
+		],
+		"properties": {
+			"targetType": {
+				"enum": [
+					"segment",
+					"vertical-connector",
+					"access-point"
+				]
+			},
+			"targetId": {
+				"$ref": "defs.schema.json#/$defs/id"
+			},
+			"segmentId": {
+				"$ref": "defs.schema.json#/$defs/id"
+			},
+			"status": {
+				"$ref": "defs.schema.json#/$defs/status"
+			},
+			"restriction": {
+				"enum": [
+					"partial-closure",
+					"card",
+					"hours",
+					"other"
+				]
+			},
+			"reason": {
+				"type": "string"
+			},
+			"startsAt": {
+				"$ref": "defs.schema.json#/$defs/dateTime"
+			},
+			"endsAt": {
+				"$ref": "defs.schema.json#/$defs/dateTime"
+			},
+			"requiresCard": {
+				"$ref": "defs.schema.json#/$defs/tristate"
+			},
+			"accessible": {
+				"$ref": "defs.schema.json#/$defs/tristate"
+			},
+			"coveredFraction": {
+				"type": "number",
+				"minimum": 0,
+				"maximum": 1
+			},
+			"matchMethod": {
+				"type": "string"
+			},
+			"matchConfidence": {
+				"$ref": "defs.schema.json#/$defs/confidence"
+			},
+			"needsManualReview": {
+				"type": "boolean"
+			},
+			"source": {
+				"type": "string",
+				"minLength": 1
+			},
+			"sourceUrl": {
+				"type": "string"
+			},
+			"sourceUpdatedAt": {
+				"$ref": "defs.schema.json#/$defs/dateTime"
+			},
+			"updatedAt": {
+				"$ref": "defs.schema.json#/$defs/dateTime"
+			}
+		}
+	}
+}

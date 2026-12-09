@@ -104,7 +104,7 @@ console.log(hit?.node.id, hit?.distanceMeters);
 
 ## planRoute {#plan-route}
 
-`planRoute` 是早期版本的单次最短路径规划器（0.11.0 中仍然导出）。它**没有** Gopher Way 优先的分阶段逻辑，也没有室外距离上限。
+`planRoute` 是早期版本的单次最短路径规划器（0.12.0 中仍然导出）。它**没有** Gopher Way 优先的分阶段逻辑，也没有室外距离上限。
 
 ```ts
 import { loadRouteGraph, planRoute } from 'umn-campus-map/routing';

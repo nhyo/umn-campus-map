@@ -10,11 +10,11 @@ sources:
 
 # API 参考
 
-本页列出 `umn-campus-map@0.11.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
+本页列出 `umn-campus-map@0.12.0` 的全部公开运行时导出（类型导出见各主题页）。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
 
 ## 索引 {#index}
 
-- **数据加载**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds)
+- **数据加载**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds), [`DATA_FORMAT_VERSION`](#data-format-version)
 - **路线图**: [`buildRouteGraph`](#build-route-graph), [`checkEdge`](#check-edge), [`isOutdoorEdge`](#is-outdoor-edge), [`neighbors`](#neighbors), [`nearestNode`](#nearest-node), [`reachableFrom`](#reachable-from)
 - **路线规划**: [`planHybridRoute`](#plan-hybrid-route), [`planGopherWayRoute`](#plan-gopher-way-route), [`planRoute`](#plan-route), [`findNearbyGopherWayAccessPoints`](#find-nearby-gopher-way-access-points), [`resolvePreferences`](#resolve-preferences), [`DEFAULT_HYBRID_ROUTE_PREFERENCES`](#default-hybrid-route-preferences), [`createFallbackRoutePlanner`](#create-fallback-route-planner), [`getRouteInstructions`](#get-route-instructions), [`validatePlannedRoute`](#validate-planned-route), [`combineRouteLegs`](#combine-route-legs)
 - **端点**: [`resolveRouteEndpoint`](#resolve-route-endpoint), [`EndpointError`](#endpoint-error)
@@ -156,10 +156,10 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 
 | | |
 |---|---|
-| 用途 | 完整性检查：ID 唯一、引用存在、楼层转换、来源、时间格式、坐标范围等 |
+| 用途 | 完整性检查：格式版本、ID 唯一、引用存在、楼层转换、来源、时间格式、坐标范围等，规则见[数据格式规范](data-spec#rules) |
 | 导入 | `import { validateRouteData } from 'umn-campus-map/routing';` |
 | 签名 | `validateRouteData(data: RouteData, options?: ValidateOptions): ValidationReport` |
-| 参数 | `data`、`options.knownSegmentIds?` |
+| 参数 | `data`、`options.knownSegmentIds?`、`options.bounds?`（坐标范围，默认 `TWIN_CITIES_BOUNDS`） |
 | 返回值 | `ValidationReport`：`ok`、`errors`、`warnings`、`checked` |
 | 失败情况 | 不抛错，问题在 `errors` 中 |
 | 什么时候调用 | CI、自托管数据上传前 |
@@ -183,7 +183,7 @@ console.log(report.ok, report.errors.length, report.warnings.length); // true 0 
 | 参数 | 无（常量） |
 | 返回值 | `{ south, west, north, east }` |
 | 失败情况 | — |
-| 什么时候调用 | 判断设备位置是否在校园附近 |
+| 什么时候调用 | 判断设备位置是否在校园附近；也是 `validateRouteData` 默认的坐标范围 |
 | 是否封装 | 否 |
 | 错误 / 警告 | 无 |
 
@@ -192,6 +192,27 @@ import { TWIN_CITIES_BOUNDS as b } from 'umn-campus-map/routing';
 
 const inside = (lat: number, lng: number) => lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east;
 console.log(inside(44.9745, -93.2327)); // true
+```
+
+### DATA_FORMAT_VERSION {#data-format-version}
+
+| | |
+|---|---|
+| 用途 | 本库读取的数据格式版本，见[数据格式规范](data-spec#version) |
+| 导入 | `import { DATA_FORMAT_VERSION } from 'umn-campus-map/routing';` |
+| 签名 | `const DATA_FORMAT_VERSION: string`（`'1.0.0'`） |
+| 参数 | 无（常量） |
+| 返回值 | `string` |
+| 失败情况 | — |
+| 什么时候调用 | 生成数据时写进 `manifest.version`；读取别人的数据前比较主版本 |
+| 是否封装 | 否 |
+| 错误 / 警告 | 主版本不同时 `validateRouteData` 报 `format-version` 错误，次版本更新时警告 |
+
+```ts
+import { DATA_FORMAT_VERSION, loadRouteData } from 'umn-campus-map/routing';
+
+const data = await loadRouteData();
+console.log(DATA_FORMAT_VERSION, data.manifest.version); // 1.0.0 1.0.0
 ```
 
 ## 路线图 {#graph}

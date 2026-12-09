@@ -1,0 +1,141 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/access-points.schema.json",
+	"title": "Routing data: access-points.geojson",
+	"type": "object",
+	"required": [
+		"type",
+		"features"
+	],
+	"properties": {
+		"type": {
+			"const": "FeatureCollection"
+		},
+		"features": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"type",
+					"geometry",
+					"properties"
+				],
+				"properties": {
+					"type": {
+						"const": "Feature"
+					},
+					"geometry": {
+						"$ref": "defs.schema.json#/$defs/pointGeometry"
+					},
+					"properties": {
+						"allOf": [
+							{
+								"$ref": "defs.schema.json#/$defs/provenance"
+							},
+							{
+								"type": "object",
+								"required": [
+									"id",
+									"buildingId",
+									"floor",
+									"type"
+								],
+								"properties": {
+									"id": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"buildingId": {
+										"oneOf": [
+											{
+												"$ref": "defs.schema.json#/$defs/id"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"buildingIds": {
+										"$ref": "defs.schema.json#/$defs/idList"
+									},
+									"buildingConfidence": {
+										"$ref": "defs.schema.json#/$defs/confidence"
+									},
+									"floor": {
+										"description": "Floor code, or unknown when the source has none.",
+										"$ref": "defs.schema.json#/$defs/floor"
+									},
+									"type": {
+										"enum": [
+											"building-entrance",
+											"building-exit",
+											"gopher-way-entrance",
+											"gopher-way-exit",
+											"route-connection"
+										]
+									},
+									"name": {
+										"type": "string"
+									},
+									"accessible": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"poweredDoor": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"interiorBuildingConnection": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"requiresCard": {
+										"$ref": "defs.schema.json#/$defs/tristate"
+									},
+									"openStatus": {
+										"$ref": "defs.schema.json#/$defs/status"
+									},
+									"connectsToGopherWay": {
+										"description": "true only when a route node is near; never false.",
+										"enum": [
+											true,
+											"unknown"
+										]
+									},
+									"connectedNodeId": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"connectionConfidence": {
+										"$ref": "defs.schema.json#/$defs/confidence"
+									},
+									"connectionDistanceMeters": {
+										"type": "number",
+										"minimum": 0
+									},
+									"graphNodeId": {
+										"$ref": "defs.schema.json#/$defs/id"
+									},
+									"locationConfidence": {
+										"enum": [
+											"official",
+											"approximate",
+											"unknown"
+										]
+									},
+									"gopherWayLevel": {
+										"type": "string"
+									},
+									"site": {
+										"type": "string"
+									},
+									"note": {
+										"type": "string"
+									},
+									"needsManualReview": {
+										"type": "boolean"
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

@@ -13,8 +13,8 @@
 export { bundledRouteDataSources, loadRouteData, loadRouteGraph } from './routing/loader.js';
 export type { LoadRouteDataOptions } from './routing/loader.js';
 export { decodePolyline, parseOutdoorNetwork, parseRouteData } from './routing/parse.js';
-export { validateRouteData, TWIN_CITIES_BOUNDS } from './routing/validate.js';
-export type { ValidateOptions } from './routing/validate.js';
+export { validateRouteData, TWIN_CITIES_BOUNDS, DATA_FORMAT_VERSION } from './routing/validate.js';
+export type { CoordinateBounds, ValidateOptions } from './routing/validate.js';
 export { buildRouteGraph, checkEdge, isOutdoorEdge, nearestNode, neighbors, reachableFrom } from './routing/graph.js';
 export type { EdgeCheck, RouteGraph, RoutePreferences, RouteStep } from './routing/graph.js';
 export { planRoute } from './routing/planner.js';

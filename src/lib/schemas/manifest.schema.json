@@ -1,0 +1,233 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/nhyo/umn-campus-map/schemas/1/manifest.schema.json",
+	"title": "Routing data: manifest.json",
+	"type": "object",
+	"required": [
+		"version",
+		"generatedAt",
+		"sourceName",
+		"coverage",
+		"files",
+		"thresholdsMeters",
+		"estimates",
+		"snapshotCheck",
+		"sources",
+		"counts",
+		"needsManualReview"
+	],
+	"properties": {
+		"version": {
+			"description": "Data format version (semver). 1.x is this format.",
+			"type": "string",
+			"pattern": "^1\\.\\d+\\.\\d+$"
+		},
+		"generatedAt": {
+			"$ref": "defs.schema.json#/$defs/dateTime"
+		},
+		"sourceRetrievedAt": {
+			"$ref": "defs.schema.json#/$defs/dateTime"
+		},
+		"sourceUpdatedAt": {
+			"$ref": "defs.schema.json#/$defs/dateTime"
+		},
+		"sourceName": {
+			"type": "string",
+			"minLength": 1
+		},
+		"coverage": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
+		},
+		"staleAfterSeconds": {
+			"type": "number",
+			"minimum": 0
+		},
+		"staleNote": {
+			"type": "string"
+		},
+		"projectRules": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
+		},
+		"files": {
+			"type": "object",
+			"description": "File name of each part, relative to the manifest.",
+			"required": [
+				"nodes",
+				"edges",
+				"accessPoints",
+				"verticalConnectors",
+				"segmentAttributes",
+				"routeStatus"
+			],
+			"properties": {
+				"nodes": {
+					"type": "string"
+				},
+				"edges": {
+					"type": "string"
+				},
+				"accessPoints": {
+					"type": "string"
+				},
+				"verticalConnectors": {
+					"type": "string"
+				},
+				"segmentAttributes": {
+					"type": "string"
+				},
+				"routeStatus": {
+					"type": "string"
+				},
+				"outdoorNetwork": {
+					"type": "string"
+				},
+				"buildings": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": {
+				"type": "string"
+			}
+		},
+		"thresholdsMeters": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "number"
+			}
+		},
+		"estimates": {
+			"type": "object",
+			"additionalProperties": {
+				"type": [
+					"number",
+					"string"
+				]
+			}
+		},
+		"snapshotCheck": {
+			"type": "object",
+			"required": [
+				"bundledSnapshot",
+				"matchesOfficial",
+				"differences"
+			],
+			"properties": {
+				"bundledSnapshot": {
+					"type": "string"
+				},
+				"matchesOfficial": {
+					"type": "boolean"
+				},
+				"differences": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"sources": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"layer"
+				],
+				"properties": {
+					"layer": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"url": {
+						"type": "string"
+					},
+					"where": {
+						"type": "string"
+					},
+					"featureCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"dataLastEditDate": {
+						"$ref": "defs.schema.json#/$defs/dateTime"
+					},
+					"retrievedAt": {
+						"$ref": "defs.schema.json#/$defs/dateTime"
+					}
+				}
+			}
+		},
+		"counts": {
+			"type": "object"
+		},
+		"needsManualReview": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"kind",
+					"reason"
+				],
+				"properties": {
+					"kind": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"outdoorSource": {
+			"type": "object",
+			"required": [
+				"source",
+				"license",
+				"rule"
+			],
+			"properties": {
+				"source": {
+					"type": "string"
+				},
+				"license": {
+					"type": "string"
+				},
+				"endpoint": {
+					"type": "string"
+				},
+				"bbox": {
+					"type": "array",
+					"items": {
+						"type": "number"
+					}
+				},
+				"excludedHighway": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"osmBase": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"retrievedAt": {
+					"$ref": "defs.schema.json#/$defs/dateTime"
+				},
+				"rule": {
+					"type": "string"
+				}
+			}
+		}
+	}
+}
