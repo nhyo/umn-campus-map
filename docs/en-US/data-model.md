@@ -29,7 +29,7 @@ sources:
 
 ## Map display data {#display-data}
 
-These four files are snapshots of the Gopher Way layers on UMN ArcGIS Online. They are **only used by `CampusMap` to draw the Gopher Way layers**. The data format 2.0 properties (`buildingId`, `floor`, `buildingName`, `featureId`) are made from the source fields by `npm run data:display:build`, which keeps the source fields as they are.
+These four files are snapshots of the Gopher Way layers on UMN ArcGIS Online and match the official layers `GW_FP_GROSS_AREA` (building floors), `GW_CIRCULATION_AREAS` (hallways), `GW_ROUTE` (routes) and `GW_PORTION_DIFFERENT_LEVEL` (route on another floor) feature by feature. They are **only used by `CampusMap` to draw the Gopher Way layers**. The data format 2.0 properties (`buildingId`, `floor`, `buildingName`, `featureId`) are made from the source fields by `npm run data:display:build`, which keeps the source fields as they are.
 
 | File | Geometry | Features | Main properties | On the map |
 |---|---|---|---|---|

@@ -5,6 +5,162 @@
 	"experience": "https://experience.arcgis.com/experience/058494ed354142bb895e9639db34338b/",
 	"layers": [
 		{
+			"name": "GW_FP_GROSS_AREA",
+			"title": "Floor Plan Gross Area DB",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_FP_GROSS_AREA/FeatureServer/8",
+			"geometryType": "esriGeometryPolygon",
+			"where": "1=1",
+			"outFields": "OBJECTID,SITE_BUILDING_FLOOR,SITE_BUILDING,SITE,BUILDING,FLOOR,VERTICAL_ORDER,BLDG_NAME_LABEL",
+			"featureCount": 89,
+			"dataLastEditDate": "2026-08-07T19:14:37.803Z",
+			"schemaLastEditDate": "2026-07-15T16:11:54.921Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "SITE_BUILDING_FLOOR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SITE_BUILDING",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SITE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "BUILDING",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "FLOOR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_LAYER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_FILE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_FILE_MODDATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "VERTICAL_ORDER",
+					"type": "esriFieldTypeInteger"
+				},
+				{
+					"name": "CREATED_USER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "CREATED_DATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "LAST_EDITED_USER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "LAST_EDITED_DATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "BLDG_NAME_LABEL",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "Shape__Area",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				}
+			],
+			"retrievedAt": "2026-12-10T04:06:15.528Z"
+		},
+		{
+			"name": "GW_CIRCULATION_AREAS",
+			"title": "Circulationareas_ExportFeatures",
+			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_CIRCULATION_AREAS/FeatureServer/7",
+			"geometryType": "esriGeometryPolygon",
+			"where": "1=1",
+			"outFields": "OBJECTID,SITE_BUILDING_FLOOR_ROOM,SITE_BUILDING_FLOOR,SITE_BUILDING,SITE,BUILDING,FLOOR,ROOM,USE_CODE",
+			"featureCount": 845,
+			"dataLastEditDate": "2024-09-26T14:33:26.023Z",
+			"schemaLastEditDate": "2024-09-25T18:36:43.735Z",
+			"fields": [
+				{
+					"name": "OBJECTID",
+					"type": "esriFieldTypeOID"
+				},
+				{
+					"name": "SITE_BUILDING_FLOOR_ROOM",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SITE_BUILDING_FLOOR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SITE_BUILDING",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SITE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "BUILDING",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "FLOOR",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "ROOM",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_LAYER",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_FILE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "SRC_AUTOCAD_FILE_MODDATE",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "ETL_TIMESTAMP",
+					"type": "esriFieldTypeDate"
+				},
+				{
+					"name": "USE_CODE",
+					"type": "esriFieldTypeString"
+				},
+				{
+					"name": "Shape__Area",
+					"type": "esriFieldTypeDouble"
+				},
+				{
+					"name": "Shape__Length",
+					"type": "esriFieldTypeDouble"
+				}
+			],
+			"retrievedAt": "2026-12-10T04:06:15.528Z"
+		},
+		{
 			"name": "GW_ROUTE",
 			"title": "Gopher Way Route",
 			"url": "https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services/GW_ROUTE/FeatureServer/4",

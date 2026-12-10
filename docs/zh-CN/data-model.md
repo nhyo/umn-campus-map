@@ -29,7 +29,7 @@ sources:
 
 ## 地图展示数据 {#display-data}
 
-这四个文件是 UMN ArcGIS Online 上 Gopher Way 图层的快照，**只用于 `CampusMap` 绘制 Gopher Way 图层**。数据格式 2.0 的属性（`buildingId`、`floor`、`buildingName`、`featureId`）由 `npm run data:display:build` 从来源字段生成，来源字段原样保留。
+这四个文件是 UMN ArcGIS Online 上 Gopher Way 图层的快照，与官方图层 `GW_FP_GROSS_AREA`（建筑楼层）、`GW_CIRCULATION_AREAS`（走廊）、`GW_ROUTE`（路线）、`GW_PORTION_DIFFERENT_LEVEL`（其他楼层的路段）逐要素一致，**只用于 `CampusMap` 绘制 Gopher Way 图层**。数据格式 2.0 的属性（`buildingId`、`floor`、`buildingName`、`featureId`）由 `npm run data:display:build` 从来源字段生成，来源字段原样保留。
 
 | 文件 | 几何 | 要素数 | 主要属性 | 在地图上 |
 |---|---|---|---|---|

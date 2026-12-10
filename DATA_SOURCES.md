@@ -43,6 +43,18 @@
 附带的文件最初取自 GopherGo 课程项目的 `static/data/gopher-way/`。从 0.3.0 起，本仓库是这份数据唯一
 维护的位置：GopherGo 不再单独存放地图数据，改为从本包读取；数据更新只在这里进行，并随新版本发布。
 
+四个文件与 UMN 官方 Gopher Way 网页地图（web map `7171709069ad4738af674591b0a89136`）里的图层逐要素一致：
+`OBJECTID`、上表列出的字段和坐标都相同，只是去掉了其余字段。2026-12-10 用
+`node scripts/fetch-routing-sources.mjs --only GW_FP_GROSS_AREA,GW_CIRCULATION_AREAS` 抓取后核对，
+官方图层的快照存在 `data/sources/arcgis/`。
+
+| 文件                      | 官方图层（`services1.arcgis.com/NEfPUcqTuMvqwoCp`） | 网页地图中的名称                       | 要素数 |
+| ------------------------- | --------------------------------------------------- | -------------------------------------- | -----: |
+| `buildings.geojson`       | `GW_FP_GROSS_AREA/FeatureServer/8`                  | Buildings Connected by the Gopher Way  |     89 |
+| `hallways.geojson`        | `GW_CIRCULATION_AREAS/FeatureServer/7`              | Hallways                               |    845 |
+| `routes.geojson`          | `GW_ROUTE/FeatureServer/4`                          | Gopher Way Route                       |    121 |
+| `different-level.geojson` | `GW_PORTION_DIFFERENT_LEVEL/FeatureServer/3`        | Portion of Route On Different Level    |     27 |
+
 
 | 文件                      | 要素数 | SHA-256（前 16 位） |
 | ------------------------- | -----: | ------------------- |
@@ -62,7 +74,8 @@
 
 ### 数据来源与使用条款
 
-- 这份快照最初来自 GopherGo 课程项目。仓库维护者已确认它可以公开发布，并随本包一起分发。
+- 这份快照最初来自 GopherGo 课程项目，内容就是上表的四个 UMN 官方图层。仓库维护者已确认它可以公开发布，并随本包一起分发。
+- 官方图层公开可查询，但没有写明许可条款，权利归 University of Minnesota。
 - MIT 许可只适用于本仓库的代码。数据的原始权利归其原始所有者；如需在其他场合使用，请以
   原始出处的条款为准。
 - 快照可能落后于官方地图。官方 Gopher Way 地图：
@@ -349,7 +362,22 @@ Coordinates are WGS 84 (EPSG:4326).
 The bundled files were first taken from the GopherGo course project's `static/data/gopher-way/`
 (feature counts and hashes in the table above). Since 0.3.0 this repository is the only place
 the data is maintained: GopherGo no longer keeps its own copy and reads it from this package, and
-updates are made here and shipped in new releases. In that snapshot:
+updates are made here and shipped in new releases.
+
+The four files match layers of the official UMN Gopher Way web map (web map
+`7171709069ad4738af674591b0a89136`) feature by feature: the same `OBJECTID`, the fields listed
+above and the same coordinates, with the other fields left out. Checked on 2026-12-10 after
+`node scripts/fetch-routing-sources.mjs --only GW_FP_GROSS_AREA,GW_CIRCULATION_AREAS`; the
+snapshots of the official layers are in `data/sources/arcgis/`.
+
+| File                      | Official layer (`services1.arcgis.com/NEfPUcqTuMvqwoCp`) | Name in the web map                    | Features |
+| ------------------------- | -------------------------------------------------------- | -------------------------------------- | -------: |
+| `buildings.geojson`       | `GW_FP_GROSS_AREA/FeatureServer/8`                       | Buildings Connected by the Gopher Way  |       89 |
+| `hallways.geojson`        | `GW_CIRCULATION_AREAS/FeatureServer/7`                   | Hallways                               |      845 |
+| `routes.geojson`          | `GW_ROUTE/FeatureServer/4`                               | Gopher Way Route                       |      121 |
+| `different-level.geojson` | `GW_PORTION_DIFFERENT_LEVEL/FeatureServer/3`             | Portion of Route On Different Level    |       27 |
+
+In that snapshot:
 
 - 89 buildings in total: 62 on site `01` (Minneapolis) and 27 on site `02` (St. Paul). The map
   covers the whole Twin Cities campus, so all of them are searchable (up to 0.4.0 only Minneapolis
@@ -363,8 +391,11 @@ updates are made here and shipped in new releases. In that snapshot:
 
 ### Origin and terms
 
-- The snapshot was first taken from the GopherGo course project. The repository maintainer has confirmed
-  that it may be published and distributed with this package.
+- The snapshot was first taken from the GopherGo course project; its content is the four official UMN
+  layers in the table above. The repository maintainer has confirmed that it may be published and
+  distributed with this package.
+- The official layers can be queried publicly but state no license terms; the rights belong to the
+  University of Minnesota.
 - The MIT license covers the code in this repository only. Rights in the data stay with its
   original owners; for other uses, follow the terms of the original source.
 - The snapshot may lag behind the official map. Official Gopher Way maps:

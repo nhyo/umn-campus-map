@@ -6,10 +6,17 @@
 // reductions are documented per layer below (stair linework keeps the stair CAD
 // layer and three fields; building footprints keep two fields for sites 01/02).
 //
+// The four display layers of the bundled map data (src/lib/data/gopher-way/) are the
+// official GW_FP_GROSS_AREA, GW_CIRCULATION_AREAS, GW_ROUTE and GW_PORTION_DIFFERENT_LEVEL
+// layers; their snapshots here are what that data can be compared with.
+//
 // Usage: node scripts/fetch-routing-sources.mjs
+//        node scripts/fetch-routing-sources.mjs --only GW_FP_GROSS_AREA,GW_CIRCULATION_AREAS
+//          (fetches only those layers and merges them into the existing index.json; each
+//          of them gets its own retrievedAt, the index's retrievedAt stays as it was)
 //   then: node scripts/build-routing-data.mjs
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const ORG = 'https://services1.arcgis.com/NEfPUcqTuMvqwoCp/arcgis/rest/services';
 const WEB_MAP_ID = '7171709069ad4738af674591b0a89136'; // "Gopher Way Non-Schematic"
@@ -21,6 +28,22 @@ const OUT = new URL('../data/sources/arcgis/', import.meta.url);
  * where/outFields/keep: optional server-side filter and local field reduction.
  */
 const LAYERS = [
+	{
+		name: 'GW_FP_GROSS_AREA',
+		service: 'GW_FP_GROSS_AREA',
+		layer: 8,
+		// One polygon per building floor ("Buildings Connected by the Gopher Way"): the source
+		// of buildings.geojson. Drops the AutoCAD file, editor and area fields.
+		outFields: 'OBJECTID,SITE_BUILDING_FLOOR,SITE_BUILDING,SITE,BUILDING,FLOOR,VERTICAL_ORDER,BLDG_NAME_LABEL'
+	},
+	{
+		name: 'GW_CIRCULATION_AREAS',
+		service: 'GW_CIRCULATION_AREAS',
+		layer: 7,
+		// Hallway polygons per room ("Hallways"): the source of hallways.geojson. Drops the
+		// AutoCAD file, ETL timestamp and area fields.
+		outFields: 'OBJECTID,SITE_BUILDING_FLOOR_ROOM,SITE_BUILDING_FLOOR,SITE_BUILDING,SITE,BUILDING,FLOOR,ROOM,USE_CODE'
+	},
 	{ name: 'GW_ROUTE', service: 'GW_ROUTE', layer: 4 },
 	{ name: 'GW_PORTION_DIFFERENT_LEVEL', service: 'GW_PORTION_DIFFERENT_LEVEL', layer: 3 },
 	{ name: 'GW_ELEVATORS', service: 'GW_ELEVATORS', layer: 2 },
@@ -174,20 +197,35 @@ async function fetchClosures() {
 
 await mkdir(OUT, { recursive: true });
 const retrievedAt = new Date().toISOString();
-const index = {
-	retrievedAt,
-	organization: ORG,
-	webMap: `https://www.arcgis.com/home/item.html?id=${WEB_MAP_ID}`,
-	experience: `https://experience.arcgis.com/experience/${EXPERIENCE_ID}/`,
-	layers: []
-};
-
-for (const spec of [...LAYERS, 'closures']) {
-	const { meta, collection } = spec === 'closures' ? await fetchClosures() : await fetchLayer(spec);
-	await writeFile(new URL(`${meta.name}.geojson`, OUT), JSON.stringify(collection) + '\n');
-	index.layers.push(meta);
-	console.log(`${meta.name}: ${meta.featureCount}`);
+const onlyArg = process.argv.indexOf('--only');
+const only = onlyArg === -1 ? null : new Set(process.argv[onlyArg + 1]?.split(',').filter(Boolean));
+const specs = [...LAYERS, 'closures'];
+const nameOf = (spec) => (spec === 'closures' ? 'GW_WEBMAP_CLOSURES' : spec.name);
+if (only) {
+	const unknown = [...only].filter((name) => !specs.some((spec) => nameOf(spec) === name));
+	if (only.size === 0 || unknown.length) throw new Error(`--only: unknown layer(s) ${unknown.join(', ')}`);
 }
 
+const index = only
+	? JSON.parse(await readFile(new URL('index.json', OUT), 'utf8'))
+	: {
+			retrievedAt,
+			organization: ORG,
+			webMap: `https://www.arcgis.com/home/item.html?id=${WEB_MAP_ID}`,
+			experience: `https://experience.arcgis.com/experience/${EXPERIENCE_ID}/`,
+			layers: []
+		};
+const fetched = new Map();
+for (const spec of specs) {
+	if (only && !only.has(nameOf(spec))) continue;
+	const { meta, collection } = spec === 'closures' ? await fetchClosures() : await fetchLayer(spec);
+	await writeFile(new URL(`${meta.name}.geojson`, OUT), JSON.stringify(collection) + '\n');
+	fetched.set(meta.name, only ? { ...meta, retrievedAt } : meta);
+	console.log(`${meta.name}: ${meta.featureCount}`);
+}
+// Keep the order of LAYERS; layers not fetched this time keep their old entries.
+const old = new Map(index.layers.map((layer) => [layer.name, layer]));
+index.layers = specs.map(nameOf).flatMap((name) => fetched.get(name) ?? old.get(name) ?? []);
+
 await writeFile(new URL('index.json', OUT), JSON.stringify(index, null, '\t') + '\n');
-console.log(`wrote ${index.layers.length} layers to data/sources/arcgis/ (${retrievedAt})`);
+console.log(`wrote ${fetched.size} layer(s) to data/sources/arcgis/ (${retrievedAt})`);
