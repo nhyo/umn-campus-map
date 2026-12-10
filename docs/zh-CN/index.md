@@ -9,7 +9,7 @@ sources:
 
 # UMN-Campus-Map-Project-Integration-Technical-Documentation
 
-[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.8.0** 是一个校园地图数据与步行路线库：打包了 UMN Twin Cities 的建筑、Gopher Way 和室外步行路网数据，提供搜索、路线规划、位置匹配和一个地图组件。本文档说明要引入哪些数据、调用哪些函数、怎样处理返回值，以及哪些事情要由使用它的应用自己负责。所有 API、字段和默认值都对照 `v0.8.0` 的源码和打包数据核对过；与 README 不一致的地方在相关页面里单独标出。
+[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.8.0** 是一个校园地图数据与步行路线库：打包了 UMN Twin Cities 的建筑、Gopher Way 和室外步行路网数据，提供搜索、路线规划、位置匹配和一个地图组件。本文档说明要引入哪些数据、调用哪些函数、怎样处理返回值，以及哪些事情要由使用它的应用自己负责。所有 API、字段和默认值都对照 `v0.8.0` 的源码和打包数据核对过。
 
 > [!WARNING]
 > umn-campus-map 规划出的路线**不是官方路线**，**不是无障碍保证**，**不是安全保证**，也**不是实时门禁或施工系统**。时间是估算值。`unknown` 不等于可通行。界面必须把每条路线的 `warnings` 显示出来，详见 [错误、警告和限制](errors)。

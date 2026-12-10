@@ -124,7 +124,6 @@ The 250 m threshold of `long-outdoor` is this site's choice (`LONG_OUTDOOR_METER
 |---|---|---|
 | Comment on `GopherWaySources` in `types.ts` | The data is not bundled | Bundled since 0.3.0 (`umn-campus-map/gopher-way-data`) |
 | The `RouteDataManifest` type | No `projectRules` field | `manifest.json` has `projectRules` (undeclared in the type) |
-| README: `searchResultToEndpoint` | Returns `{ buildingId, floor?, accessPointId? }` | Also returns `nodeId` and `label`; `buildingId` is `undefined` when there is an `accessPointId` |
 | `EndpointError` | — | `name` is `'Error'`; `EndpointErrorCode` is not exported from the entry point |
 | The `floor-not-in-network` message | — | The floor list may end with an empty item (`02, 04, `) |
 | Error categories | `origin-not-found` and the like, as commonly written | Only exist in `planRoute`; see above |

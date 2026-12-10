@@ -124,7 +124,6 @@ export async function planForUi(graph: RouteGraph, origin: HybridRouteEndpoint, 
 |---|---|---|
 | `types.ts` 中 `GopherWaySources` 的注释 | 数据不随包提供 | 0.3.0 起随包提供（`umn-campus-map/gopher-way-data`） |
 | `RouteDataManifest` 类型 | 没有 `projectRules` 字段 | `manifest.json` 中有 `projectRules`（类型未声明） |
-| README：`searchResultToEndpoint` | 返回 `{ buildingId, floor?, accessPointId? }` | 还返回 `nodeId`、`label`；有 `accessPointId` 时 `buildingId` 为 `undefined` |
 | `EndpointError` | — | `name` 为 `'Error'`；`EndpointErrorCode` 未从入口导出 |
 | `floor-not-in-network` 消息 | — | 楼层列表末尾可能有空项（`02, 04, `） |
 | 错误类别 | 常见写法中的 `origin-not-found` 等 | 只在 `planRoute` 中存在，见上文 |

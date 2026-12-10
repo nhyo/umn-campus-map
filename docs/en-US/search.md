@@ -138,7 +138,7 @@ It returns a `HybridRouteEndpoint`:
 > A result's `lat` / `lng` is the building's **label point** (the centre of its bounding box) and is only for marking it on the map. `searchResultToEndpoint` does not put it in the endpoint, and callers should not use `{ lat, lng }` as a building's start or end either: the route would start from the nearest outdoor path instead of the building's entrances or Gopher Way nodes.
 
 > [!NOTE]
-> The README says `searchResultToEndpoint` returns `{ buildingId, floor?, accessPointId? }`. The implementation also includes `nodeId` and `label`, and sets `buildingId` to `undefined` when there is an `accessPointId` (endpoints resolve in the order `nodeId → accessPointId → buildingId`).
+> Besides `buildingId`, `floor` and `accessPointId`, the endpoint from `searchResultToEndpoint` also includes `nodeId` and `label`, and `buildingId` is `undefined` when there is an `accessPointId` (endpoints resolve in the order `nodeId → accessPointId → buildingId`).
 
 ## Adding the floor the user picked {#floor}
 

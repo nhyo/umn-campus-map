@@ -138,7 +138,7 @@ void endpoint;
 > 结果中的 `lat` / `lng` 是**建筑标注点**（包围盒中心），只能用来在地图上标出位置。`searchResultToEndpoint` 不会把它们放进端点；调用方也不应该自己用 `{ lat, lng }` 作为建筑的起终点，否则路线会从最近的室外道路开始，而不是从建筑的入口或 Gopher Way 节点开始。
 
 > [!NOTE]
-> README 写的是 `searchResultToEndpoint` 返回 `{ buildingId, floor?, accessPointId? }`。实际实现还会带上 `nodeId` 和 `label`，并且在有 `accessPointId` 时把 `buildingId` 设为 `undefined`（因为端点按 `nodeId → accessPointId → buildingId` 的顺序解析）。
+> `searchResultToEndpoint` 返回的端点除了 `buildingId`、`floor`、`accessPointId`，还会带上 `nodeId` 和 `label`；有 `accessPointId` 时 `buildingId` 为 `undefined`（因为端点按 `nodeId → accessPointId → buildingId` 的顺序解析）。
 
 ## 加上用户选择的楼层 {#floor}
 

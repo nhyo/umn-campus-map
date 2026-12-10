@@ -9,7 +9,7 @@ sources:
 
 # UMN-Campus-Map-Project-Integration-Technical-Documentation
 
-[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.8.0** is a campus map data and walking route library. It bundles buildings, the Gopher Way and an outdoor walking network for UMN Twin Cities, and provides search, route planning, position matching and a map component. These docs explain which data to load, which functions to call, how to handle what they return, and which jobs stay with the app that uses it. Every API, field and default here was checked against the `v0.8.0` source and the bundled data. Where the README says something different, the page concerned points it out.
+[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.8.0** is a campus map data and walking route library. It bundles buildings, the Gopher Way and an outdoor walking network for UMN Twin Cities, and provides search, route planning, position matching and a map component. These docs explain which data to load, which functions to call, how to handle what they return, and which jobs stay with the app that uses it. Every API, field and default here was checked against the `v0.8.0` source and the bundled data.
 
 > [!WARNING]
 > Routes planned by umn-campus-map are **not official routes**, **not an accessibility guarantee**, **not a safety guarantee**, and **not a live door, access or construction system**. Times are estimates. `unknown` does not mean passable. Your interface must show every route's `warnings`; see [Errors, warnings and limits](errors).
