@@ -3,12 +3,12 @@
 	import { onMount } from 'svelte';
 	import {
 		getRouteInstructions,
-		loadRouteGraph,
 		planHybridRoute,
 		type PlannedRoute,
 		type RouteGraph,
 		type RoutingBuilding
 	} from '#lib/routing.js';
+	import { getRouteGraph } from '#site/map/route-data.js';
 	import { ROUTE_MODE_COLORS, ROUTE_MODE_LABELS } from '#lib';
 	import { formatLength } from './config.js';
 
@@ -55,7 +55,7 @@
 
 	onMount(() => {
 		// The routing data (about 2 MB) is only fetched once the panel is opened.
-		loadRouteGraph()
+		getRouteGraph()
 			.then((value) => (graph = value))
 			.catch((error: unknown) => {
 				console.error('Unable to load the routing data.', error);

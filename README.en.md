@@ -49,6 +49,21 @@ After a successful build, deploy the generated `site/` directory as the new map.
 
 If you only want to replace an application's map data and do not want to use this project's UMN page, have the application read the four GeoJSON files from builder `data/display/`, load the routing files listed by `data/routing/manifest.json`, and use `umn-campus-map/routing/core` for route planning. See the [`campus-map-builder` README](https://github.com/nhyo/campus-map-builder#inputs-and-outputs) for the full configuration and handoff layout.
 
+If you want to keep this project's page and components, copy the whole builder `out/data/` directory into this repository as `static/data/`, then set this in `.env.local`:
+
+```powershell
+# In the umn-campus-map project
+New-Item -ItemType Directory -Force static\data | Out-Null
+Copy-Item ..\campus-map-builder\out\data\* static\data -Recurse -Force
+```
+
+```dotenv
+VITE_CAMPUS_MAP_DATA_URL=/data
+```
+
+This replaces both `data/display/` and `data/routing/`. The route loader first reads
+`data/routing/manifest.json`, then loads the files named by `manifest.files`; without this variable, the bundled UMN data remains the default. Run `npm run build` after copying the data. `static/data/` is a local data directory and is ignored by Git by default.
+
 ## Install
 
 The package ships as a GitHub Release asset; it is not published to the npm registry:

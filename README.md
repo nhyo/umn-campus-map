@@ -49,6 +49,22 @@ npm run cli -- site --config campus-map.config.json --build
 
 如果只想替换地图应用的数据而不使用本项目的 UMN 页面，请让应用从 builder 的 `data/display/` 读取四个 GeoJSON 文件，并从 `data/routing/manifest.json` 按清单加载路线文件；路线规划使用 `umn-campus-map/routing/core`。完整配置格式和标准交接目录见 [`campus-map-builder` 的 README](https://github.com/nhyo/campus-map-builder#输入和输出)。
 
+如果希望直接使用本项目的页面和组件，也可以把 builder 的整个 `out/data/` 复制到本仓库的 `static/data/`，然后在 `.env.local` 中设置：
+
+```powershell
+# 在 umn-campus-map 项目中
+New-Item -ItemType Directory -Force static\data | Out-Null
+Copy-Item ..\campus-map-builder\out\data\* static\data -Recurse -Force
+```
+
+```dotenv
+VITE_CAMPUS_MAP_DATA_URL=/data
+```
+
+此设置会同时替换 `data/display/` 和 `data/routing/`。路线加载会先读取
+`data/routing/manifest.json`，再按 `manifest.files` 加载文件；没有设置时仍使用包内置的 UMN 数据。
+数据复制完成后运行 `npm run build` 即可构建现有页面。`static/data/` 是本地数据目录，默认被 Git 忽略。
+
 ## 安装
 
 本包以 GitHub Release 附件的形式分发，没有发布到 npm 仓库：

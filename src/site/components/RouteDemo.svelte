@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { CampusMap, type CampusMapIndex } from '#lib';
 	import { bundledGopherWaySources } from '#lib/gopher-way-data.js';
+	import { bundledRouteDataSources } from '#lib/routing.js';
 	import type {
 		BuildingSearchProvider,
 		BuildingSearchResult,
@@ -58,7 +59,7 @@
 	async function load() {
 		loadError = false;
 		try {
-			const g = await getRouteGraph();
+			const g = await getRouteGraph({ sources: bundledRouteDataSources });
 			graph = g;
 			provider = createBuildingSearch(g);
 			// The Barn → Centennial Hall: neither has the Gopher Way, so the planner walks
