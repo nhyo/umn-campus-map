@@ -27,6 +27,28 @@ This repository is a concrete data application of [`campus-map-builder`](https:/
 - [Data sources and coverage](DATA_SOURCES.md)
 - [Data generation and handoff](https://github.com/nhyo/campus-map-builder)
 
+## Replace the map data with your own data using the builder
+
+If you want to generate a new campus map from your own GeoJSON or other map data, you do not need to modify this project's map components. Use [`campus-map-builder`](https://github.com/nhyo/campus-map-builder): put your source files in the paths configured by `inputs`, map their fields, and let the builder generate normalized data and a static site.
+
+Basic workflow:
+
+```powershell
+# In the campus-map-builder project
+npm install
+
+# Put your source GeoJSON files where campus-map.config.json inputs point
+npm run cli -- build --config campus-map.config.json
+npm run cli -- validate --config campus-map.config.json
+npm run cli -- site --config campus-map.config.json --build
+```
+
+The `inputs` configuration needs at least `buildings` and `routes`; configure `hallways`, `differentLevel`, entrances, elevators, stairs, building footprints and an outdoor network when your data provides them. Your field names do not need to match UMN's. Use `fields`, `layers` and mapping expressions to map source properties to standard fields such as `buildingId`, `floor`, `buildingName` and `featureId`.
+
+After a successful build, deploy the generated `site/` directory as the new map. If another map application will consume the result, hand off the whole `out/` output needed for the application, including `data/display/`, `data/routing/`, `build.json` and the reports. Do not copy your raw data into this repository or write builder-workspace absolute paths into the application.
+
+If you only want to replace an application's map data and do not want to use this project's UMN page, have the application read the four GeoJSON files from builder `data/display/`, load the routing files listed by `data/routing/manifest.json`, and use `umn-campus-map/routing/core` for route planning. See the [`campus-map-builder` README](https://github.com/nhyo/campus-map-builder#inputs-and-outputs) for the full configuration and handoff layout.
+
 ## Install
 
 The package ships as a GitHub Release asset; it is not published to the npm registry:
@@ -64,9 +86,9 @@ For more, see [Getting started](https://umn-campus-map.vercel.app/docs/en-US/get
 
 > These are not official routes: many indoor connections are inferred, and open status and accessibility are mostly unknown. Always show the route's `warnings` to the user.
 
-## Using AI
+## How to use AI effectively
 
-When an AI coding tool uses or develops this library, just have it read [`AI.md`](AI.md). The file is written for AI agents and holds the usage, every export, examples, a repository guide and the type declarations. The same file is also here:
+When an AI coding tool uses or develops this library, have it read [`AI.md`](AI.md) in full before asking it to change code. The file is written for AI agents and includes installation, every export, examples, the repository layout, the data format, type declarations and common development commands. For better results, include the target files, the current version, whether API or data-format changes are allowed, and the validation commands that must pass. The same file is also here:
 
 - after installing the package: `node_modules/umn-campus-map/AI.md`
 - on the website: https://umn-campus-map.vercel.app/AI.md

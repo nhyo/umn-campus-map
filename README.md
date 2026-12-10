@@ -27,6 +27,28 @@
 - [数据来源与覆盖说明](DATA_SOURCES.md)
 - [数据生成与交接说明](https://github.com/nhyo/campus-map-builder)
 
+## 使用 builder 替换自己的地图数据
+
+如果你想用自己的 GeoJSON 或其他地图数据生成一张新的校园地图，不需要修改本项目的组件代码。请使用 [`campus-map-builder`](https://github.com/nhyo/campus-map-builder)：把自己的原始文件写入配置的 `inputs`，为字段建立映射，然后让 builder 生成标准化数据和静态网站。
+
+基本流程：
+
+```powershell
+# 在 campus-map-builder 项目中
+npm install
+
+# 将自己的原始 GeoJSON 按 campus-map.config.json 的 inputs 配置放好
+npm run cli -- build --config campus-map.config.json
+npm run cli -- validate --config campus-map.config.json
+npm run cli -- site --config campus-map.config.json --build
+```
+
+配置中的 `inputs` 至少需要提供 `buildings` 和 `routes`；`hallways`、`differentLevel` 以及路线构建所需的入口、电梯、楼梯、建筑轮廓和室外路网等来源按你的数据情况配置。字段名不必与 UMN 相同，使用 `fields`、`layers` 和映射表达式把原始属性映射为 `buildingId`、`floor`、`buildingName`、`featureId` 等标准字段。
+
+构建成功后使用生成目录中的 `site/` 部署新地图；需要交给其他地图应用时，交付整个 `out/` 目录中的 `data/display/`、`data/routing/`、`build.json` 和报告文件。不要把自己的原始数据复制到本仓库，也不要把 builder 工作区的绝对路径写入应用。
+
+如果只想替换地图应用的数据而不使用本项目的 UMN 页面，请让应用从 builder 的 `data/display/` 读取四个 GeoJSON 文件，并从 `data/routing/manifest.json` 按清单加载路线文件；路线规划使用 `umn-campus-map/routing/core`。完整配置格式和标准交接目录见 [`campus-map-builder` 的 README](https://github.com/nhyo/campus-map-builder#输入和输出)。
+
 ## 安装
 
 本包以 GitHub Release 附件的形式分发，没有发布到 npm 仓库：
@@ -64,9 +86,9 @@ npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.1/umn
 
 > 这不是官方路线：很多室内连接是推断的，开放状态和无障碍情况大多未知。路线结果里的 `warnings` 必须显示给用户。
 
-## 使用 AI
+## 如何高效使用 AI
 
-用 AI 编程工具接入或开发本库时，直接让它读 [`AI.md`](AI.md) 就行。这个文件专门写给 AI 看，用法、全部导出、示例、仓库说明和类型声明都在里面。同一个文件也在这两处：
+用 AI 编程工具接入或开发本库时，先让它完整阅读 [`AI.md`](AI.md)，再提出具体任务。这个文件专门写给 AI 看，包含安装方式、全部导出、示例、仓库结构、数据格式、类型声明和常用开发命令。向 AI 提问时，最好同时说明目标文件、当前版本、是否允许修改 API 或数据格式，以及需要运行的验证命令。同一个文件也在这两处：
 
 - 安装本包后：`node_modules/umn-campus-map/AI.md`
 - 网站上：https://umn-campus-map.vercel.app/AI.md
