@@ -1,7 +1,8 @@
 import { distanceMeters } from './geo.js';
 import { networkNameOf } from './format.js';
 import type { RouteGraph } from './graph.js';
-import type { HybridRouteEndpoint, ResolvedRouteEndpoint } from './hybrid-types.js';
+import type { HybridRouteEndpoint, ResolvedRouteEndpoint, RouteErrorParams } from './hybrid-types.js';
+import { formatRouteError } from './text.js';
 import type { RouteNode } from './types.js';
 
 const GOPHER_WAY_TYPES = new Set(['junction', 'endpoint', 'elevator', 'stairs', 'floor-transition', 'wayfinding']);
@@ -21,11 +22,17 @@ export type EndpointErrorCode =
 
 export class EndpointError extends Error {
 	readonly code: EndpointErrorCode;
-	constructor(code: EndpointErrorCode, message: string) {
-		super(message);
+	/** The values in the message, for writing it in another language (see `formatRouteError`). */
+	readonly params: RouteErrorParams;
+	/** Without `message`, the English text is made from `code` and `params`. */
+	constructor(code: EndpointErrorCode, message?: string, params: RouteErrorParams = {}) {
+		super(message ?? formatRouteError(code, params));
 		this.code = code;
+		this.params = params;
 	}
 }
+
+const fail = (code: EndpointErrorCode, params: RouteErrorParams = {}) => new EndpointError(code, undefined, params);
 
 export interface ResolveOptions {
 	/** How far a `{ lat, lng }` point may be from the outdoor network or an entrance. Default 75 m. */
@@ -65,23 +72,21 @@ export function resolveRouteEndpoint(
 		onGopherWay: isGopherWayNode(node)
 	});
 	const nameOf = (id: string) => graph.buildings?.find((b) => b.id === id)?.name ?? id;
+	const buildingParams = (buildingId: string) => ({ buildingId, buildingName: graph.buildings?.find((b) => b.id === buildingId)?.name });
 
 	if (input.nodeId) {
 		const node = graph.nodeById.get(input.nodeId);
-		if (!node || !connected(graph, node)) throw new EndpointError('unknown-node', `No connected route node ${input.nodeId}.`);
+		if (!node || !connected(graph, node)) throw fail('unknown-node', { nodeId: input.nodeId });
 		return base(node, 'node', node.name ?? (node.buildingId ? nameOf(node.buildingId) : node.id));
 	}
 
 	if (input.accessPointId) {
 		const point = graph.accessPointById.get(input.accessPointId);
-		if (!point) throw new EndpointError('unknown-access-point', `No access point ${input.accessPointId}.`);
+		if (!point) throw fail('unknown-access-point', { accessPointId: input.accessPointId });
 		const id = point.properties.graphNodeId ?? point.properties.connectedNodeId;
 		const node = id ? graph.nodeById.get(id) : undefined;
 		if (!node) {
-			throw new EndpointError(
-				'access-point-not-in-graph',
-				`Access point ${input.accessPointId} is not linked to the route graph (no entrance node or route node within the threshold).`
-			);
+			throw fail('access-point-not-in-graph', { accessPointId: input.accessPointId });
 		}
 		return base(node, 'access-point', point.properties.name ?? input.accessPointId);
 	}
@@ -94,19 +99,21 @@ export function resolveRouteEndpoint(
 		if (gopherWay.length) {
 			nodes = input.floor ? gopherWay.filter((n) => n.floor === input.floor) : gopherWay;
 			if (!nodes.length) {
-				const floors = [...new Set(gopherWay.map((n) => n.floor))].sort().join(', ');
-				throw new EndpointError(
-					'floor-not-in-network',
-					`Floor ${input.floor} of ${nameOf(buildingId)} has no ${networkNameOf(graph)} nodes (floors in the network: ${floors}).`
-				);
+				const floors = [...new Set(gopherWay.map((n) => n.floor))].sort() as string[];
+				throw fail('floor-not-in-network', {
+					...buildingParams(buildingId),
+					floor: input.floor,
+					floors,
+					networkName: networkNameOf(graph)
+				});
 			}
 		} else if (entrances.length) {
 			// Not a Gopher Way building: start / end at its entrances. The floor is unknown.
 			nodes = entrances;
 		} else if (graph.buildings?.some((b) => b.id === buildingId) || graph.nodes.some((n) => n.buildingId === buildingId)) {
-			throw new EndpointError('building-has-no-entrance', `${nameOf(buildingId)} has no entrance or route node in the data.`);
+			throw fail('building-has-no-entrance', buildingParams(buildingId));
 		} else {
-			throw new EndpointError('unknown-building', `No building ${buildingId} in the routing data.`);
+			throw fail('unknown-building', { buildingId });
 		}
 		// With a point as well, keep the nodes nearest to it first (Dijkstra uses all).
 		if (input.lat !== undefined && input.lng !== undefined) {
@@ -137,7 +144,7 @@ export function resolveRouteEndpoint(
 			const d = distanceMeters([node.lng, node.lat], p);
 			if (d <= max && (!best || d < best.d) && connected(graph, node)) best = { node, d };
 		}
-		if (!best) throw new EndpointError('point-off-network', `No outdoor way or entrance within ${max} m of ${input.lat}, ${input.lng}.`);
+		if (!best) throw fail('point-off-network', { maxSnapMeters: max, lat: input.lat, lng: input.lng });
 		return {
 			...base(best.node, 'point', `${input.lat.toFixed(5)}, ${input.lng.toFixed(5)}`),
 			lat: input.lat,
@@ -147,5 +154,5 @@ export function resolveRouteEndpoint(
 		};
 	}
 
-	throw new EndpointError('empty-endpoint', 'The endpoint needs a nodeId, accessPointId, buildingId or lat / lng.');
+	throw fail('empty-endpoint');
 }

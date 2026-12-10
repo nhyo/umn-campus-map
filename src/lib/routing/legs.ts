@@ -13,12 +13,16 @@ import type {
 	PlannedRouteLeg,
 	PlannedRouteSummary,
 	ResolvedRouteEndpoint,
+	RouteDirection,
+	RouteFailureReason,
+	RouteErrorParams,
 	RouteStageResult,
 	RouteStrategy,
 	RouteTransition,
 	RouteWarning
 } from './hybrid-types.js';
 import type { RouteEdge, RouteNode, RouteStatusValue } from './types.js';
+import { formatRouteDirection, formatRouteError, formatRouteFailureReason, formatRouteWarning } from './text.js';
 
 export const LOCAL_GOPHER_WAY_PROVIDER = 'local-gopher-way';
 export const LOCAL_OSM_PROVIDER = 'local-osm';
@@ -70,98 +74,91 @@ function endpointOf(graph: RouteGraph, nodeId: string, namer: BuildingNamer): Le
 	};
 }
 
-const floorText = (floor?: string) => (floor ? `floor ${floor}` : 'an unknown floor');
-const meters = (m: number) => `${Math.round(m)} m`;
-
-/** Plain-language instructions for one leg. */
-export function legInstructions(graph: RouteGraph | undefined, leg: PlannedRouteLeg, namer: BuildingNamer): string[] {
-	const building = leg.buildingId ? namer(leg.buildingId) ?? leg.buildingId : 'the building';
-	const network = networkNameOf(graph);
+/** The steps of one leg, as data. */
+export function legDirections(graph: RouteGraph | undefined, leg: PlannedRouteLeg, namer: BuildingNamer): RouteDirection[] {
+	const place = { buildingId: leg.buildingId, buildingName: leg.buildingId ? namer(leg.buildingId) : undefined };
+	const networkName = networkNameOf(graph);
+	const floors = { fromFloor: leg.fromFloor, toFloor: leg.toFloor };
 	switch (leg.mode) {
 		case 'gopher-way':
-			return [`Follow the ${network} through ${building} (${floorText(leg.toFloor)}) for ${meters(leg.distanceMeters)}.`];
+			return [{ kind: 'follow-network', networkName, ...place, floor: leg.toFloor, distanceMeters: leg.distanceMeters }];
 		case 'indoor-hallway':
-			return [
-				`Walk about ${meters(leg.distanceMeters)} inside ${building} (${floorText(leg.toFloor)}); the exact way is not in the data.`
-			];
+			return [{ kind: 'walk-indoors', ...place, floor: leg.toFloor, distanceMeters: leg.distanceMeters }];
 		case 'elevator':
-			return [`Take the elevator in ${building} from ${floorText(leg.fromFloor)} to ${floorText(leg.toFloor)}.`];
+			return [{ kind: 'take-elevator', ...place, ...floors }];
 		case 'stairs':
-			return [`Take the stairs in ${building} from ${floorText(leg.fromFloor)} to ${floorText(leg.toFloor)}.`];
+			return [{ kind: 'take-stairs', ...place, ...floors }];
 		case 'floor-transition': {
 			const via = leg.edgeIds
 				.map((id) => graph?.edgeById.get(id)?.transition?.viaNodeId)
 				.map((id) => (id ? graph?.nodeById.get(id) : undefined))
 				.find(Boolean);
-			if (via?.transitionKind === 'floor-name-change') {
-				return [`Continue on the same level; the floor name changes from ${leg.fromFloor ?? '?'} to ${leg.toFloor ?? '?'}.`];
-			}
-			if (via?.transitionKind === 'same-building') {
-				return [
-					`Go from ${floorText(leg.fromFloor)} to ${floorText(leg.toFloor)} in ${building}; whether by stairs or elevator is not in the data.`
-				];
-			}
-			return [`The floor changes from ${leg.fromFloor ?? '?'} to ${leg.toFloor ?? '?'} here (connection not verified).`];
+			if (via?.transitionKind === 'floor-name-change') return [{ kind: 'floor-name-change', ...floors }];
+			if (via?.transitionKind === 'same-building') return [{ kind: 'change-floor-in-building', ...place, ...floors }];
+			return [{ kind: 'change-floor-unverified', ...floors }];
 		}
 		case 'entrance': {
 			const entranceNode = [leg.from.nodeId, leg.to.nodeId]
 				.map((id) => (id ? graph?.nodeById.get(id) : undefined))
 				.find((n) => n?.type === 'entrance');
-			const name = entranceNode?.name ?? 'the entrance';
+			const entrance = { entranceNodeId: entranceNode?.id, entranceName: entranceNode?.name };
 			return leg.from.nodeId === entranceNode?.id
-				? [`Enter ${building} at ${name} and go to the ${network} (${floorText(leg.toFloor)}).`]
-				: [`Leave the ${network} and exit ${building} at ${name}.`];
+				? [{ kind: 'enter-building', networkName, ...place, ...entrance, floor: leg.toFloor }]
+				: [{ kind: 'exit-building', networkName, ...place, ...entrance }];
 		}
 		case 'outdoor-connector':
-		case 'outdoor-walk': {
-			const target = leg.to.label ? ` to ${leg.to.label}` : '';
-			const by = leg.source === 'external' ? ` (route from ${leg.providerId})` : '';
-			return [`Walk ${meters(leg.distanceMeters)} outside${target}${by}.`];
-		}
+		case 'outdoor-walk':
+			return [
+				{
+					kind: 'walk-outdoors',
+					distanceMeters: leg.distanceMeters,
+					connector: leg.mode === 'outdoor-connector',
+					toLabel: leg.to.label || undefined,
+					toBuildingId: leg.to.buildingId,
+					providerId: leg.providerId,
+					external: leg.source === 'external'
+				}
+			];
 	}
+}
+
+/** Sets a leg's `directions` and the English `instructions` made from them. */
+export function describeLeg(graph: RouteGraph | undefined, leg: PlannedRouteLeg, namer: BuildingNamer): void {
+	leg.directions = legDirections(graph, leg, namer);
+	leg.instructions = leg.directions.map(formatRouteDirection);
+}
+
+/** Plain-language instructions for one leg. */
+export function legInstructions(graph: RouteGraph | undefined, leg: PlannedRouteLeg, namer: BuildingNamer): string[] {
+	return legDirections(graph, leg, namer).map(formatRouteDirection);
+}
+
+/** A warning with its English message. */
+export function warning(fields: Omit<RouteWarning, 'message'>): RouteWarning {
+	return { ...fields, message: formatRouteWarning(fields) };
 }
 
 /** Warnings about the edges of one leg. */
 function legWarnings(edges: RouteEdge[], mode: PlannedLegMode): RouteWarning[] {
 	const warnings: RouteWarning[] = [];
-	const add = (code: RouteWarning['code'], severity: RouteWarning['severity'], message: string, list: RouteEdge[]) => {
-		if (list.length) warnings.push({ code, severity, message, edgeIds: list.map((e) => e.id) });
+	const add = (code: RouteWarning['code'], severity: RouteWarning['severity'], list: RouteEdge[]) => {
+		if (list.length) warnings.push(warning({ code, severity, edgeIds: list.map((e) => e.id) }));
 	};
 	const indoor = edges.filter((e) => !isOutdoorEdge(e));
-	add('closed', 'error', 'Uses officially closed segments.', edges.filter((e) => e.status === 'closed' || e.temporarilyClosed));
-	add('restricted', 'warning', 'Uses partly closed (restricted) segments.', edges.filter((e) => e.status === 'restricted'));
-	add('status-unknown', 'info', 'Open / closed status is unknown.', indoor.filter((e) => e.status === 'unknown'));
-	add(
-		'assumed-open',
-		'info',
-		'Assumed open in both directions (project rule; no live status is used).',
-		indoor.filter((e) => e.status === 'open' && e.statusSource?.startsWith('project rule'))
-	);
-	add(
-		'inferred-connections',
-		'info',
-		'Connections inferred from the data, not stated by an official source.',
-		indoor.filter((e) => e.connectionConfidence === 'inferred')
-	);
-	add('unknown-connections', 'warning', 'Placeholder connections that need manual review.', edges.filter((e) => e.connectionConfidence === 'unknown'));
-	add('unknown-accessibility', 'info', 'Accessibility is unknown.', edges.filter((e) => e.accessible === 'unknown'));
-	add(
-		'same-building-assumption',
-		'info',
-		'Assumes the parts of one building connect; the exact way (and any stairs or elevator) is not in the data.',
-		edges.filter((e) => e.sameBuilding && e.mode !== 'entrance-connection')
-	);
-	add('schematic-geometry', 'info', 'Drawn as a straight line between two points, not a mapped path.', edges.filter((e) => e.schematicGeometry));
-	add('card-access-unknown', 'info', 'U Card / door access is unknown.', edges.filter((e) => e.requiresCard === 'unknown'));
-	add('direction-unknown', 'info', 'Walking direction rules are unknown.', edges.filter((e) => e.direction === 'unknown'));
-	add('outdoor-stairs', 'info', 'Outdoor steps.', edges.filter((e) => e.highway === 'steps'));
+	add('closed', 'error', edges.filter((e) => e.status === 'closed' || e.temporarilyClosed));
+	add('restricted', 'warning', edges.filter((e) => e.status === 'restricted'));
+	add('status-unknown', 'info', indoor.filter((e) => e.status === 'unknown'));
+	add('assumed-open', 'info', indoor.filter((e) => e.status === 'open' && e.statusSource?.startsWith('project rule')));
+	add('inferred-connections', 'info', indoor.filter((e) => e.connectionConfidence === 'inferred'));
+	add('unknown-connections', 'warning', edges.filter((e) => e.connectionConfidence === 'unknown'));
+	add('unknown-accessibility', 'info', edges.filter((e) => e.accessible === 'unknown'));
+	add('same-building-assumption', 'info', edges.filter((e) => e.sameBuilding && e.mode !== 'entrance-connection'));
+	add('schematic-geometry', 'info', edges.filter((e) => e.schematicGeometry));
+	add('card-access-unknown', 'info', edges.filter((e) => e.requiresCard === 'unknown'));
+	add('direction-unknown', 'info', edges.filter((e) => e.direction === 'unknown'));
+	add('outdoor-stairs', 'info', edges.filter((e) => e.highway === 'steps'));
 	if (mode === 'outdoor-connector' || mode === 'outdoor-walk') {
-		add(
-			'outdoor-rule',
-			'info',
-			'Outdoor ways from OpenStreetMap, open to everyone by project rule (weather, construction and traffic are not considered).',
-			edges.filter((e) => e.mode === 'outdoor')
-		);
+		add('outdoor-rule', 'info', edges.filter((e) => e.mode === 'outdoor'));
 	}
 	return warnings;
 }
@@ -229,14 +226,15 @@ export function buildLegs(
 		};
 		const synthetic = group.steps.flatMap((s) => [s.from, s.to]).some((id) => graph.nodeById.get(id)?.synthetic);
 		if (synthetic) {
-			leg.warnings.push({
-				code: 'synthetic-entrance',
-				severity: 'info',
-				message: 'The building has no mapped entrance: the route uses the point of the building closest to an outdoor way.',
-				edgeIds: edges.filter((e) => [e.from, e.to].some((id) => graph.nodeById.get(id)?.synthetic)).map((e) => e.id)
-			});
+			leg.warnings.push(
+				warning({
+					code: 'synthetic-entrance',
+					severity: 'info',
+					edgeIds: edges.filter((e) => [e.from, e.to].some((id) => graph.nodeById.get(id)?.synthetic)).map((e) => e.id)
+				})
+			);
 		}
-		leg.instructions = legInstructions(graph, leg, options.namer);
+		describeLeg(graph, leg, options.namer);
 		return leg;
 	});
 }
@@ -364,7 +362,7 @@ export function combineRouteLegs(legs: PlannedRouteLeg[], options: CombineOption
 	}
 	const strategy = options.routeStrategy ?? strategyOf(legs);
 	const warnings = mergeWarnings([
-		[{ code: 'estimated-times', severity: 'info', message: 'Times are project estimates, not official walking times.' }],
+		[warning({ code: 'estimated-times', severity: 'info' })],
 		options.warnings ?? [],
 		...legs.map((l) => l.warnings)
 	]);
@@ -396,12 +394,17 @@ export function failedRoute(
 		origin: HybridRouteEndpoint | ResolvedRouteEndpoint;
 		destination: HybridRouteEndpoint | ResolvedRouteEndpoint;
 		code: string;
-		message: string;
+		/** Default: made from `code` and `params`. */
+		message?: string;
+		params?: RouteErrorParams;
+		/** Default: the English text of `reasonDetails`, or `[message]`. */
 		reasons?: string[];
+		reasonDetails?: RouteFailureReason[];
 		stages?: RouteStageResult[];
 		warnings?: RouteWarning[];
 	}
 ): PlannedRoute {
+	const message = options.message ?? formatRouteError(options.code, options.params);
 	return {
 		id: newRouteId(),
 		status,
@@ -429,8 +432,9 @@ export function failedRoute(
 			longestOutdoorMeters: 0
 		},
 		stages: options.stages ?? [],
-		reasons: options.reasons ?? [options.message],
-		error: { code: options.code, message: options.message }
+		...(options.reasonDetails ? { reasonDetails: options.reasonDetails } : {}),
+		reasons: options.reasons ?? options.reasonDetails?.map(formatRouteFailureReason) ?? [message],
+		error: { code: options.code, message, params: options.params ?? {} }
 	};
 }
 
@@ -461,17 +465,14 @@ export function providerLeg(options: {
 		instructions: options.instructions ?? [],
 		warnings:
 			options.source === 'external'
-				? [
-						{
-							code: 'external-provider',
-							severity: 'info',
-							message: `Outdoor walk planned by ${options.providerId}; not part of the bundled routing data.`,
-							providerId: options.providerId
-						}
-					]
+				? [warning({ code: 'external-provider', severity: 'info', providerId: options.providerId })]
 				: []
 	};
-	if (!leg.instructions.length) leg.instructions = legInstructions(undefined, leg, () => undefined);
+	if (leg.instructions.length) {
+		leg.directions = leg.instructions.map((text) => ({ kind: 'provider-text', text, providerId: options.providerId }));
+	} else {
+		describeLeg(undefined, leg, () => undefined);
+	}
 	return leg;
 }
 

@@ -141,7 +141,7 @@ if (route.status === 'success') {
 ```
 
 > [!WARNING]
-> Routes are not official routes and guarantee neither accessibility nor safety; times are estimates. The interface must show `route.warnings`; see [Route results](route-results#warnings). In 0.8.0 `warning.message` is English; an interface in another language should show its own wording by `warning.code`.
+> Routes are not official routes and guarantee neither accessibility nor safety; times are estimates. The interface must show `route.warnings`; see [Route results](route-results#warnings). `warning.message` is English; an interface in another language should show its own wording by `warning.code` (and `warning.params`).
 
 ## 4. getRouteInstructions: step-by-step text {#instructions}
 

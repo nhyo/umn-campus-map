@@ -150,7 +150,13 @@
 	} from 'leaflet';
 	import { buildIndex, defaultFloor, type BuiltIndex } from './gopher-way-index.js';
 	import { drawDevicePosition, drawPlannedRoute, drawRouteAlternatives } from './route-layer.js';
-	import { resolveLabels, resolveTheme, type CampusMapTheme } from './presentation.js';
+	import {
+		directionText,
+		failedRouteLines,
+		resolveLabels,
+		resolveTheme,
+		type CampusMapTheme
+	} from './presentation.js';
 	import type { CampusBuilding, GopherWaySegment } from './types.js';
 
 	let {
@@ -534,7 +540,9 @@
 			mode: leg.mode,
 			external: leg.source === 'external',
 			meters: Math.round(leg.distanceMeters),
-			lines: leg.instructions
+			lines: leg.directions
+				? leg.directions.map((direction) => directionText(ui, direction))
+				: leg.instructions
 		}));
 	});
 
@@ -876,7 +884,7 @@
 			{:else}
 				<p class="route-total">{ui.noRoute}</p>
 				<ul>
-					{#each plannedRoute.reasons ?? [plannedRoute.error?.message ?? ui.noRouteFound] as reason, index (index)}
+					{#each failedRouteLines(ui, plannedRoute) as reason, index (index)}
 						<li class="route-line">{reason}</li>
 					{/each}
 				</ul>

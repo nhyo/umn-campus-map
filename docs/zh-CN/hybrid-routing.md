@@ -231,7 +231,7 @@ console.log(fallback.warnings.map((w) => w.code));
 
 ## 没有路线时 {#no-route}
 
-`status` 为 `no-route` 时，`reasons` 是英文说明，可能包括：
+`status` 为 `no-route` 时，`reasons` 是英文说明（同样的内容作为数据在 `reasonDetails` 里，见 [结构化步骤](route-results#directions)），可能包括：
 
 | `reasons` 中的句子 | 含义 |
 |---|---|
@@ -255,7 +255,7 @@ UI 建议：把“放宽后有路线”的句子做成按钮（例如“允许�
 |---|---|
 | `planGopherWayRoute(graph, origin, destination, preferences?, options?)` | **同步**，只做阶段 1，不用任何 Provider。适合“只看 Gopher Way 能不能到”。Keller Hall → Williamson Hall：`gopher-way-only`，434 m。端点无效时返回 `invalid-input`（`error.message` 没有 `origin: ` 前缀）。 |
 | `createFallbackRoutePlanner(options)` | 返回 `{ graph(), plan(request) }`：把 `graph`、`providers`、默认偏好和 `buildingName` 固定下来，每次 `plan` 时合并请求偏好。适合在服务端或一个 store 里复用。 |
-| `getRouteInstructions(route)` | 所有路线段的 `instructions`（英文）合成一个数组；`full-external-fallback` 时第一行是 `This route does not use the Gopher Way indoor network.`；失败时是 `[error.message]`。 |
+| `getRouteInstructions(route)` | 所有路线段的 `instructions`（英文）合成一个数组；`full-external-fallback` 时第一行是 `This route does not use the Gopher Way indoor network.`；失败时是 `[error.message]`。其他语言用 `getRouteDirections(route)` 取得步骤数据。 |
 | `validatePlannedRoute(graph, route, { maxOutdoorDistanceMeters? })` | 检查结果：边都存在、关闭的边没有显示成别的状态、`unknown` 无障碍已标出、室外段来自路网或有名字的 Provider、外部直线段 > 40 m 被拒绝、室外连接不超过上限。返回 `ValidationReport`（`warnings` 总为空）。 |
 | `combineRouteLegs(legs, options)` | 把若干 `PlannedRouteLeg` 合成一条 `PlannedRoute`（自己拼接路线时用；一般不需要）。 |
 

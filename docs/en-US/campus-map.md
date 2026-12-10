@@ -59,7 +59,7 @@ export type { CampusMapIndex, CampusMapProps };
 | `routeAlternatives` | `PlannedRoute[]` | `[]` | Other candidate routes, drawn underneath as grey dashed lines |
 | `currentPosition` | `DevicePosition \| null` | `null` | Device position: a dot and an accuracy circle |
 | `activeRouteEdgeIds` | `string[]` | `[]` | Route edges to highlight (the current step, for example) |
-| `showRouteInstructions` | `boolean` | `false` | Shows the route's step list on the map. Names and lengths follow `labels`; the step text (`leg.instructions`) stays English |
+| `showRouteInstructions` | `boolean` | `false` | Shows the route's step list on the map. Names, lengths and the step text follow `labels` (the text is made from `leg.directions`; a leg without `directions` shows its English `leg.instructions`). The reasons and errors of a route that was not found follow `labels` too |
 
 `tileUrl`, `tileAttribution`, `maxNativeZoom`, `bounds`, `center`, `initialZoom` and `minZoom` are read once, when the map is created; to change them later, remount the component (for example inside `{#key}`). Invalid values, such as coordinates out of range, fall back to the defaults.
 
@@ -136,6 +136,20 @@ Each built-in control can be hidden, and the text and colours of the map can be 
 
 - `labels` can hold only what you change, such as `{ zoomIn: '…' }`; `routeModes` and `transitions` may be partial too. Text with values is a function, such as `routeSummary(meters, minutes)`. The `CampusMapLabels` type lists every key.
 - `CAMPUS_MAP_LABELS_ZH_CN` is the built-in Simplified Chinese text; to change a few of its entries, spread it and override them: `{ ...CAMPUS_MAP_LABELS_ZH_CN, zoomIn: '…' }`.
+- Route steps and the reasons and errors of a route that was not found come from these keys: `directions` (one function `(d, labels) => string` per step `kind`), `failureReasons` (one function per reason), `routeErrors` (one function `(params, labels) => string` per error code), `endpointNames` (`origin`, `destination`, `waypoint(i)`) and `errorAt(endpoint, text)` (for "origin: …"). They may be partial too; the rest is English. For example:
+
+```ts
+import { CAMPUS_MAP_LABELS_ZH_CN, type CampusMapLabelOverrides } from 'umn-campus-map';
+
+const labels: CampusMapLabelOverrides = {
+	...CAMPUS_MAP_LABELS_ZH_CN,
+	directions: {
+		'take-elevator': (d, l) => `Lift: ${d.fromFloor ? l.floor(d.fromFloor) : l.floorUnknown} → ${d.toFloor ? l.floor(d.toFloor) : l.floorUnknown}`
+	}
+};
+```
+
+  The English defaults are the library's own `instructions` / `reasons` / `error.message`. For the data and its fields see [Route results: Steps as data](route-results#directions); to write the same text outside the map use [directionText and the related functions](api#label-text).
 - `theme` keys: `primary` (buttons, badge, Gopher Way routes, selection outline), `onPrimary` (text on `primary`), `accent` (connected buildings, selection highlight), `buildingOutline`, `hallwayFill`, `hallwayOutline` and `routeModes` (the colour of each kind of leg). A new `primary` alone also recolours Gopher Way legs, unless `routeModes['gopher-way']` is given.
 - The colours are also CSS variables on the map's root element, such as `--campus-primary`, `--campus-on-primary` and `--campus-accent`, for use in `toolbar` content too.
 - When `labels` or `theme` change, the text, the Gopher Way layer, the selection and the route update at once.

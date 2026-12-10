@@ -26,6 +26,9 @@ import {
 	type PlannedRoute,
 	type PlannedRouteLeg,
 	type ResolvedRouteEndpoint,
+	type RouteDirection,
+	type RouteErrorParams,
+	type RouteFailureReason,
 	type RouteStageResult,
 	type RouteStrategy,
 	type RouteWarning,
@@ -35,14 +38,16 @@ import {
 	buildLegs,
 	combineRouteLegs,
 	defaultBuildingNamer,
+	describeLeg,
 	failedRoute,
-	legInstructions,
+	warning,
 	strategyOf,
 	widerStrategy,
 	type BuildingNamer
 } from './legs.js';
 import { checkProviderLeg, createLocalOutdoorRoutingProvider } from './providers.js';
 import { applyRouteStatuses, getRouteStatusFreshness } from './status.js';
+import { formatRouteDirection } from './text.js';
 import type { RouteNode, ValidationIssue, ValidationReport } from './types.js';
 
 export interface PlanHybridRouteInput extends HybridRouteRequest {
@@ -79,17 +84,17 @@ function legCost(prefs: HybridRoutePreferences, leg: PlannedRouteLeg): number {
 
 function relabel(leg: PlannedRouteLeg, mode: PlannedRouteLeg['mode'], namer: BuildingNamer, graph: RouteGraph) {
 	leg.mode = mode;
-	leg.instructions = legInstructions(graph, leg, namer);
+	describeLeg(graph, leg, namer);
 }
 
 function snapWarnings(endpoint: ResolvedRouteEndpoint, which: 'origin' | 'destination'): RouteWarning[] {
 	if (!endpoint.snapDistanceMeters || endpoint.snapDistanceMeters < 1) return [];
 	return [
-		{
+		warning({
 			code: 'snap-distance',
 			severity: endpoint.snapDistanceMeters > 30 ? 'warning' : 'info',
-			message: `The ${which} point is ${Math.round(endpoint.snapDistanceMeters)} m from the nearest outdoor way or entrance; that part is not routed.`
-		}
+			params: { endpoint: which, distanceMeters: endpoint.snapDistanceMeters }
+		})
 	];
 }
 
@@ -298,12 +303,9 @@ async function providerStage(
 					options.push({ nodes: [candidate.entrance.id], leg, meters: leg.distanceMeters });
 					break;
 				} catch (error) {
-					warnings.push({
-						code: 'provider-error',
-						severity: 'warning',
-						message: `${provider.id}: ${(error as Error).message}`,
-						providerId: provider.id
-					});
+					warnings.push(
+						warning({ code: 'provider-error', severity: 'warning', providerId: provider.id, params: { detail: (error as Error).message } })
+					);
 				}
 			}
 		}
@@ -329,9 +331,9 @@ async function providerStage(
 	return best;
 }
 
-/** Why no hybrid route exists, in plain language, plus which relaxation would help. */
-function explain(ctx: PlanContext, from: ResolvedRouteEndpoint, to: ResolvedRouteEndpoint): string[] {
-	const reasons: string[] = [];
+/** Why no hybrid route exists, plus which relaxation would help. */
+function explain(ctx: PlanContext, from: ResolvedRouteEndpoint, to: ResolvedRouteEndpoint): RouteFailureReason[] {
+	const reasons: RouteFailureReason[] = [];
 	const max = maxOutdoor(ctx.prefs);
 	const reachable = (endpoint: ResolvedRouteEndpoint) =>
 		endpoint.onGopherWay ||
@@ -340,25 +342,29 @@ function explain(ctx: PlanContext, from: ResolvedRouteEndpoint, to: ResolvedRout
 			return usable.has(gateway) || outdoorReach(ctx, gateway, max, new Set()).ends.some((id) => usable.has(id));
 		});
 	if (ctx.prefs.allowOutdoorFallback) {
-		const network = networkNameOf(ctx.graph);
-		if (!reachable(from)) reasons.push(`No usable ${network} entrance can be reached within ${max} m of outdoor walking from the origin.`);
-		if (!reachable(to)) reasons.push(`No usable ${network} entrance can be reached within ${max} m of outdoor walking from the destination.`);
+		const networkName = networkNameOf(ctx.graph);
+		for (const [endpoint, point] of [['origin', from], ['destination', to]] as const) {
+			if (!reachable(point)) reasons.push({ kind: 'no-entrance-in-reach', endpoint, networkName, maxOutdoorMeters: max });
+		}
 	} else {
-		reasons.push('Outdoor connectors are not allowed (allowOutdoorFallback: false).');
+		reasons.push({ kind: 'connectors-not-allowed' });
 	}
-	if (!ctx.prefs.allowFullExternalFallback) reasons.push('A full outdoor route is not allowed (allowFullExternalFallback: false).');
-	const relaxations: [Partial<HybridRoutePreferences>, string][] = [];
+	if (!ctx.prefs.allowFullExternalFallback) reasons.push({ kind: 'full-fallback-not-allowed' });
+	type Relaxed = Extract<RouteFailureReason, { kind: 'route-if-relaxed' }>;
+	const relaxations: [Partial<HybridRoutePreferences>, Relaxed][] = [];
+	const relax = (change: Partial<HybridRoutePreferences>, relaxation: Relaxed['relaxation'], extra: Partial<Relaxed> = {}) =>
+		relaxations.push([change, { kind: 'route-if-relaxed', relaxation, ...extra }]);
 	if (ctx.prefs.requireAccessible && !ctx.prefs.allowUnknownAccessibility) {
-		relaxations.push([{ allowUnknownAccessibility: true }, 'allow edges whose accessibility is unknown']);
+		relax({ allowUnknownAccessibility: true }, 'allow-unknown-accessibility');
 	}
-	if (ctx.prefs.requireAccessible) relaxations.push([{ requireAccessible: false }, 'drop the accessibility requirement']);
-	if (ctx.prefs.avoidClosedSegments) relaxations.push([{ avoidClosedSegments: false }, 'allow closed or partly closed segments']);
-	if (!ctx.prefs.allowUnknownConnections) relaxations.push([{ allowUnknownConnections: true }, 'allow placeholder connections']);
-	if (ctx.prefs.avoidStairs) relaxations.push([{ avoidStairs: false }, 'allow stairs']);
-	if (ctx.prefs.avoidElevators) relaxations.push([{ avoidElevators: false }, 'allow elevators']);
-	if (ctx.prefs.allowOutdoorFallback) relaxations.push([{ maxOutdoorDistanceMeters: max * 2 }, `allow outdoor walks up to ${max * 2} m`]);
-	else relaxations.push([{ allowOutdoorFallback: true }, 'allow short outdoor connectors']);
-	for (const [change, description] of relaxations) {
+	if (ctx.prefs.requireAccessible) relax({ requireAccessible: false }, 'drop-accessibility');
+	if (ctx.prefs.avoidClosedSegments) relax({ avoidClosedSegments: false }, 'allow-closed');
+	if (!ctx.prefs.allowUnknownConnections) relax({ allowUnknownConnections: true }, 'allow-placeholder-connections');
+	if (ctx.prefs.avoidStairs) relax({ avoidStairs: false }, 'allow-stairs');
+	if (ctx.prefs.avoidElevators) relax({ avoidElevators: false }, 'allow-elevators');
+	if (ctx.prefs.allowOutdoorFallback) relax({ maxOutdoorDistanceMeters: max * 2 }, 'longer-outdoor-walks', { maxOutdoorMeters: max * 2 });
+	else relax({ allowOutdoorFallback: true }, 'allow-outdoor-connectors');
+	for (const [change, reason] of relaxations) {
 		const relaxed = createContext(ctx.graph, { ...ctx.prefs, ...change });
 		const starts = [...from.nodeIds, ...(from.outdoorNodeId ? [from.outdoorNodeId] : [])];
 		const targets = new Set([...to.nodeIds, ...(to.outdoorNodeId ? [to.outdoorNodeId] : [])]);
@@ -366,7 +372,7 @@ function explain(ctx: PlanContext, from: ResolvedRouteEndpoint, to: ResolvedRout
 			connectors: relaxed.prefs.allowOutdoorFallback,
 			maxOutdoorMeters: maxOutdoor(relaxed.prefs)
 		});
-		if (result.reached) reasons.push(`A route exists if you ${description}.`);
+		if (result.reached) reasons.push(reason);
 	}
 	return reasons;
 }
@@ -456,22 +462,19 @@ async function planPart(
 					stages,
 					warnings: [
 						...warnings,
-						{
+						warning({
 							code: 'no-gopher-way',
 							severity: 'warning',
-							message: `This route does not use the ${networkNameOf(ctx.graph)} indoor network: it is an outdoor route from ${provider.id}.`,
-							providerId: provider.id
-						}
+							providerId: provider.id,
+							params: { networkName: networkNameOf(ctx.graph) }
+						})
 					]
 				});
 				return { route, strategy: 'full-external-fallback' };
 			} catch (error) {
-				warnings.push({
-					code: 'provider-error',
-					severity: 'warning',
-					message: `${provider.id}: ${(error as Error).message}`,
-					providerId: provider.id
-				});
+				warnings.push(
+					warning({ code: 'provider-error', severity: 'warning', providerId: provider.id, params: { detail: (error as Error).message } })
+				);
 			}
 		}
 		stages.push({ stage: 'full-external-fallback', outcome: 'error', note: 'every provider failed' });
@@ -480,8 +483,8 @@ async function planPart(
 				origin: from,
 				destination: to,
 				code: 'provider-error',
-				message: `No route: the ${networkNameOf(ctx.graph)} and short outdoor connectors do not join the endpoints, and every outdoor provider failed.`,
-				reasons: explain(ctx, from, to),
+				params: { networkName: networkNameOf(ctx.graph) },
+				reasonDetails: explain(ctx, from, to),
 				stages,
 				warnings
 			})
@@ -494,8 +497,8 @@ async function planPart(
 			origin: from,
 			destination: to,
 			code: 'no-route',
-			message: 'No route connects the origin and destination under these preferences.',
-			reasons: explain(ctx, from, to),
+			params: { variant: 'general' },
+			reasonDetails: explain(ctx, from, to),
 			stages,
 			warnings
 		})
@@ -527,21 +530,21 @@ export async function planHybridRoute(input: PlanHybridRouteInput): Promise<Plan
 			graph = applyRouteStatuses(graph, await input.providers.routeStatus.getStatuses());
 		} catch (error) {
 			const freshness = getRouteStatusFreshness(graph);
-			warnings.push({
-				code: 'stale-status',
-				severity: 'warning',
-				message: `Live status unavailable (${(error as Error).message}); using the bundled snapshot from ${freshness.updatedAt ?? 'an unknown date'}.`,
-				providerId: input.providers.routeStatus.id
-			});
+			warnings.push(
+				warning({
+					code: 'stale-status',
+					severity: 'warning',
+					providerId: input.providers.routeStatus.id,
+					params: { reason: 'live-unavailable', detail: (error as Error).message, updatedAt: freshness.updatedAt ?? undefined }
+				})
+			);
 		}
 	}
 	const freshness = getRouteStatusFreshness(graph);
 	if (freshness.stale) {
-		warnings.push({
-			code: 'stale-status',
-			severity: 'info',
-			message: `Status data is from ${freshness.updatedAt}; it may be out of date.`
-		});
+		warnings.push(
+			warning({ code: 'stale-status', severity: 'info', params: { reason: 'snapshot-old', updatedAt: freshness.updatedAt ?? undefined } })
+		);
 	}
 	const prefs = resolvePreferences(input);
 	const ctx = createContext(graph, prefs);
@@ -553,13 +556,14 @@ export async function planHybridRoute(input: PlanHybridRouteInput): Promise<Plan
 		try {
 			resolved.push(resolveRouteEndpoint(graph, stop, resolveOptions));
 		} catch (error) {
-			const which = i === 0 ? 'origin' : i === stops.length - 1 ? 'destination' : `waypoint ${i}`;
-			const code = error instanceof EndpointError ? error.code : 'invalid-endpoint';
+			const where: RouteErrorParams =
+				i === 0 ? { endpoint: 'origin' } : i === stops.length - 1 ? { endpoint: 'destination' } : { endpoint: 'waypoint', waypointIndex: i };
+			const known = error instanceof EndpointError;
 			return failedRoute('invalid-input', {
 				origin: typeof input.origin === 'string' ? { nodeId: input.origin } : input.origin,
 				destination: typeof input.destination === 'string' ? { nodeId: input.destination } : input.destination,
-				code,
-				message: `${which}: ${(error as Error).message}`
+				code: known ? error.code : 'invalid-endpoint',
+				params: { ...(known ? error.params : { detail: (error as Error).message }), ...where }
 			});
 		}
 	}
@@ -610,7 +614,7 @@ export function planGopherWayRoute(
 			origin: typeof origin === 'string' ? { nodeId: origin } : origin,
 			destination: typeof destination === 'string' ? { nodeId: destination } : destination,
 			code: error instanceof EndpointError ? error.code : 'invalid-endpoint',
-			message: (error as Error).message
+			params: error instanceof EndpointError ? error.params : { detail: (error as Error).message }
 		});
 	}
 	const stages: RouteStageResult[] = [];
@@ -624,7 +628,7 @@ export function planGopherWayRoute(
 		origin: from,
 		destination: to,
 		code: 'no-route',
-		message: `The ${networkNameOf(graph)} alone does not connect the origin and destination under these preferences.`,
+		params: { variant: 'network-only', networkName: networkNameOf(graph) },
 		stages
 	});
 }
@@ -634,9 +638,24 @@ export function getRouteInstructions(route: PlannedRoute, networkName = DEFAULT_
 	if (route.status !== 'success') return [route.error?.message ?? 'No route.'];
 	const lines = route.legs.flatMap((leg) => leg.instructions);
 	if (route.routeStrategy === 'full-external-fallback') {
-		lines.unshift(`This route does not use the ${networkName} indoor network.`);
+		lines.unshift(formatRouteDirection({ kind: 'not-using-network', networkName }));
 	}
 	return lines;
+}
+
+/**
+ * All steps of a route as data, in the order of `getRouteInstructions` (empty when no
+ * route was found: see `reasonDetails` and `error.params`). A leg without `directions`
+ * (made by your own provider) gives its instructions as `provider-text`.
+ */
+export function getRouteDirections(route: PlannedRoute, networkName = DEFAULT_NETWORK_NAME): RouteDirection[] {
+	if (route.status !== 'success') return [];
+	const steps = route.legs.flatMap(
+		(leg): RouteDirection[] =>
+			leg.directions ?? leg.instructions.map((text) => ({ kind: 'provider-text', text, providerId: leg.providerId }))
+	);
+	if (route.routeStrategy === 'full-external-fallback') steps.unshift({ kind: 'not-using-network', networkName });
+	return steps;
 }
 
 interface FallbackRoutePlannerBase {

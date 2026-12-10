@@ -2,8 +2,30 @@
 //
 // Defaults reproduce the original English text and the UMN maroon and gold. Hosts pass
 // partial overrides (`labels`, `theme`); `resolveLabels` / `resolveTheme` fill in the rest.
-import type { PlannedLegMode, RouteTransition } from './routing/hybrid-types.js';
+import type {
+	PlannedLegMode,
+	PlannedRoute,
+	RouteDirection,
+	RouteErrorCode,
+	RouteErrorParams,
+	RouteFailureReason,
+	RouteTransition
+} from './routing/hybrid-types.js';
 import { DEFAULT_NETWORK_NAME } from './routing/format.js';
+import { formatRouteDirection, formatRouteError, formatRouteFailureReason } from './routing/text.js';
+
+/** Text of each kind of route step, from its data (`PlannedRouteLeg.directions`). */
+export type CampusMapDirectionLabels = {
+	[K in RouteDirection['kind']]: (direction: Extract<RouteDirection, { kind: K }>, labels: CampusMapLabels) => string;
+};
+
+/** Text of each kind of reason why no route was found (`PlannedRoute.reasonDetails`). */
+export type CampusMapFailureReasonLabels = {
+	[K in RouteFailureReason['kind']]: (reason: Extract<RouteFailureReason, { kind: K }>, labels: CampusMapLabels) => string;
+};
+
+/** Text of each error code (`PlannedRoute.error`), without the endpoint in front. */
+export type CampusMapRouteErrorLabels = Record<RouteErrorCode, (params: RouteErrorParams, labels: CampusMapLabels) => string>;
 
 /** Every piece of text CampusMap shows or reads out. */
 export interface CampusMapLabels {
@@ -57,15 +79,105 @@ export interface CampusMapLabels {
 	yourPosition: string;
 	floor: (floor: string) => string;
 	floorUnknown: string;
+	/** Route steps. A leg without `directions` (from your own provider) shows its `instructions`. */
+	directions: CampusMapDirectionLabels;
+	/** Why no route was found. */
+	failureReasons: CampusMapFailureReasonLabels;
+	/** Errors of a route that could not be planned (shown when it has no reasons). */
+	routeErrors: CampusMapRouteErrorLabels;
+	/** Names of the endpoints, for an error about one of them. */
+	endpointNames: { origin: string; destination: string; waypoint: (index: number) => string };
+	/** An error about one endpoint, e.g. `origin: No building 99-999 in the routing data.` */
+	errorAt: (endpoint: string, text: string) => string;
 }
 
 /** `labels` prop: any part of `CampusMapLabels`; the maps of names may be partial too. */
 export type CampusMapLabelOverrides = Partial<
-	Omit<CampusMapLabels, 'routeModes' | 'transitions'>
+	Omit<CampusMapLabels, 'routeModes' | 'transitions' | 'directions' | 'failureReasons' | 'routeErrors' | 'endpointNames'>
 > & {
 	routeModes?: Partial<CampusMapLabels['routeModes']>;
 	transitions?: Partial<CampusMapLabels['transitions']>;
+	directions?: Partial<CampusMapDirectionLabels>;
+	failureReasons?: Partial<CampusMapFailureReasonLabels>;
+	routeErrors?: Partial<CampusMapRouteErrorLabels>;
+	endpointNames?: Partial<CampusMapLabels['endpointNames']>;
 };
+
+const DIRECTION_KINDS: RouteDirection['kind'][] = [
+	'follow-network',
+	'walk-indoors',
+	'take-elevator',
+	'take-stairs',
+	'floor-name-change',
+	'change-floor-in-building',
+	'change-floor-unverified',
+	'enter-building',
+	'exit-building',
+	'walk-outdoors',
+	'provider-text',
+	'not-using-network'
+];
+const REASON_KINDS: RouteFailureReason['kind'][] = [
+	'no-entrance-in-reach',
+	'connectors-not-allowed',
+	'full-fallback-not-allowed',
+	'route-if-relaxed'
+];
+const ERROR_CODES: RouteErrorCode[] = [
+	'unknown-node',
+	'unknown-access-point',
+	'access-point-not-in-graph',
+	'unknown-building',
+	'floor-not-in-network',
+	'building-has-no-entrance',
+	'point-off-network',
+	'empty-endpoint',
+	'invalid-endpoint',
+	'no-route',
+	'provider-error'
+];
+
+// The English defaults are the planner's own text, so they always match `instructions`,
+// `reasons` and `error.message`.
+const englishDirections = Object.fromEntries(
+	DIRECTION_KINDS.map((kind) => [kind, (d: RouteDirection) => formatRouteDirection(d)])
+) as unknown as CampusMapDirectionLabels;
+const englishReasons = Object.fromEntries(
+	REASON_KINDS.map((kind) => [kind, (r: RouteFailureReason) => formatRouteFailureReason(r)])
+) as unknown as CampusMapFailureReasonLabels;
+const englishErrors = Object.fromEntries(
+	ERROR_CODES.map((code) => [code, (p: RouteErrorParams) => formatRouteError(code, { ...p, endpoint: undefined })])
+) as unknown as CampusMapRouteErrorLabels;
+
+/** The text of one route step in `labels`. */
+export function directionText(labels: CampusMapLabels, direction: RouteDirection): string {
+	const format = labels.directions[direction.kind] as (d: RouteDirection, l: CampusMapLabels) => string;
+	return format(direction, labels);
+}
+
+/** The text of one reason why no route was found, in `labels`. */
+export function failureReasonText(labels: CampusMapLabels, reason: RouteFailureReason): string {
+	const format = labels.failureReasons[reason.kind] as (r: RouteFailureReason, l: CampusMapLabels) => string;
+	return format(reason, labels);
+}
+
+/** The text of a route error in `labels`; its English `message` when it has no `params` or an unknown code. */
+export function routeErrorText(labels: CampusMapLabels, error: NonNullable<PlannedRoute['error']>): string {
+	const format = labels.routeErrors[error.code as RouteErrorCode];
+	if (!error.params || !format) return error.message;
+	const text = format(error.params, labels);
+	const { endpoint, waypointIndex } = error.params;
+	if (!endpoint) return text;
+	const name = endpoint === 'waypoint' ? labels.endpointNames.waypoint(waypointIndex ?? 0) : labels.endpointNames[endpoint];
+	return labels.errorAt(name, text);
+}
+
+/** The lines CampusMap shows for a route that was not found. */
+export function failedRouteLines(labels: CampusMapLabels, route: PlannedRoute): string[] {
+	if (route.reasonDetails) return route.reasonDetails.map((reason) => failureReasonText(labels, reason));
+	if (route.error?.params) return [routeErrorText(labels, route.error)];
+	return route.reasons ?? [route.error?.message ?? labels.noRouteFound];
+}
 
 /** The original English text. */
 export const DEFAULT_LABELS: CampusMapLabels = {
@@ -117,7 +229,26 @@ export const DEFAULT_LABELS: CampusMapLabels = {
 	destination: (name) => `Destination: ${name}`,
 	yourPosition: 'Your position',
 	floor: (floor) => `floor ${floor}`,
-	floorUnknown: 'floor unknown'
+	floorUnknown: 'floor unknown',
+	directions: englishDirections,
+	failureReasons: englishReasons,
+	routeErrors: englishErrors,
+	endpointNames: { origin: 'origin', destination: 'destination', waypoint: (index) => `waypoint ${index}` },
+	errorAt: (endpoint, text) => `${endpoint}: ${text}`
+};
+
+const zhFloor = (labels: CampusMapLabels, floor?: string) => (floor ? labels.floor(floor) : labels.floorUnknown);
+const zhPlace = (d: { buildingId?: string; buildingName?: string }) => d.buildingName ?? d.buildingId ?? '这栋楼';
+const zhMeters = (m: number) => `${Math.round(m)} 米`;
+const ZH_RELAXATIONS: Record<Extract<RouteFailureReason, { kind: 'route-if-relaxed' }>['relaxation'], string> = {
+	'allow-unknown-accessibility': '允许无障碍信息未知的路段',
+	'drop-accessibility': '取消无障碍要求',
+	'allow-closed': '允许关闭或部分关闭的路段',
+	'allow-placeholder-connections': '允许待核实的占位连接',
+	'allow-stairs': '允许走楼梯',
+	'allow-elevators': '允许乘电梯',
+	'longer-outdoor-walks': '允许室外步行最长 {m} 米',
+	'allow-outdoor-connectors': '允许短距离室外连接段'
 };
 
 /** Simplified Chinese text, ready to pass as `labels`. */
@@ -170,7 +301,49 @@ export const CAMPUS_MAP_LABELS_ZH_CN: CampusMapLabels = {
 	destination: (name) => `终点：${name}`,
 	yourPosition: '你的位置',
 	floor: (floor) => `${floor} 层`,
-	floorUnknown: '楼层未知'
+	floorUnknown: '楼层未知',
+	directions: {
+		'follow-network': (d, l) => `沿 ${d.networkName} 穿过${zhPlace(d)}（${zhFloor(l, d.floor)}），走 ${zhMeters(d.distanceMeters)}。`,
+		'walk-indoors': (d, l) => `在${zhPlace(d)}内（${zhFloor(l, d.floor)}）步行约 ${zhMeters(d.distanceMeters)}；数据中没有具体路径。`,
+		'take-elevator': (d, l) => `在${zhPlace(d)}乘电梯，从 ${zhFloor(l, d.fromFloor)} 到 ${zhFloor(l, d.toFloor)}。`,
+		'take-stairs': (d, l) => `在${zhPlace(d)}走楼梯，从 ${zhFloor(l, d.fromFloor)} 到 ${zhFloor(l, d.toFloor)}。`,
+		'floor-name-change': (d) => `在同一层继续走；楼层名称从 ${d.fromFloor ?? '?'} 变为 ${d.toFloor ?? '?'}。`,
+		'change-floor-in-building': (d, l) =>
+			`在${zhPlace(d)}内从 ${zhFloor(l, d.fromFloor)} 到 ${zhFloor(l, d.toFloor)}；数据中没有说明走楼梯还是乘电梯。`,
+		'change-floor-unverified': (d) => `楼层在这里从 ${d.fromFloor ?? '?'} 变为 ${d.toFloor ?? '?'}（连接未核实）。`,
+		'enter-building': (d, l) => `从${d.entranceName ?? '入口'}进入${zhPlace(d)}，前往 ${d.networkName}（${zhFloor(l, d.floor)}）。`,
+		'exit-building': (d) => `离开 ${d.networkName}，从${d.entranceName ?? '入口'}走出${zhPlace(d)}。`,
+		'walk-outdoors': (d) =>
+			`在室外步行 ${zhMeters(d.distanceMeters)}${d.toLabel ? `，到${d.toLabel}` : ''}${d.external ? `（路线来自 ${d.providerId}）` : ''}。`,
+		'provider-text': (d) => d.text,
+		'not-using-network': (d) => `这条路线没有经过 ${d.networkName} 室内通道。`
+	},
+	failureReasons: {
+		'no-entrance-in-reach': (r, l) =>
+			`从${l.endpointNames[r.endpoint]}出发，室外步行 ${r.maxOutdoorMeters} 米内到不了可用的 ${r.networkName} 入口。`,
+		'connectors-not-allowed': () => '不允许室外连接段（allowOutdoorFallback: false）。',
+		'full-fallback-not-allowed': () => '不允许整条路线走室外（allowFullExternalFallback: false）。',
+		'route-if-relaxed': (r) => `如果${ZH_RELAXATIONS[r.relaxation].replace('{m}', String(r.maxOutdoorMeters))}，就有路线。`
+	},
+	routeErrors: {
+		'unknown-node': (p) => `没有已连通的路线节点 ${p.nodeId}。`,
+		'unknown-access-point': (p) => `没有出入口 ${p.accessPointId}。`,
+		'access-point-not-in-graph': (p) => `出入口 ${p.accessPointId} 没有连到路线图上（阈值内没有入口节点或路线节点）。`,
+		'unknown-building': (p) => `路线数据中没有建筑 ${p.buildingId}。`,
+		'floor-not-in-network': (p) =>
+			`${p.buildingName ?? p.buildingId} 的 ${p.floor} 层没有 ${p.networkName} 节点（网络中有的楼层：${(p.floors ?? []).join('、')}）。`,
+		'building-has-no-entrance': (p) => `数据中 ${p.buildingName ?? p.buildingId} 没有入口或路线节点。`,
+		'point-off-network': (p) => `${p.lat}, ${p.lng} 周围 ${p.maxSnapMeters} 米内没有室外道路或入口。`,
+		'empty-endpoint': () => '端点需要 nodeId、accessPointId、buildingId 或 lat / lng。',
+		'invalid-endpoint': (p) => p.detail ?? '端点无效。',
+		'no-route': (p) =>
+			p.variant === 'network-only'
+				? `只靠 ${p.networkName}，在这些偏好下连不通起点和终点。`
+				: '在这些偏好下，没有连通起点和终点的路线。',
+		'provider-error': (p) => `没有路线：${p.networkName} 加上短距离室外连接段连不通起点和终点，所有室外路线服务也都失败了。`
+	},
+	endpointNames: { origin: '起点', destination: '终点', waypoint: (index) => `途经点 ${index}` },
+	errorAt: (endpoint, text) => `${endpoint}：${text}`
 };
 
 /** Puts `name` in place of "Gopher Way" in every piece of text (not in the functions). */
@@ -197,7 +370,11 @@ export function resolveLabels(
 				...DEFAULT_LABELS,
 				...overrides,
 				routeModes: { ...DEFAULT_LABELS.routeModes, ...overrides.routeModes },
-				transitions: { ...DEFAULT_LABELS.transitions, ...overrides.transitions }
+				transitions: { ...DEFAULT_LABELS.transitions, ...overrides.transitions },
+				directions: { ...DEFAULT_LABELS.directions, ...overrides.directions },
+				failureReasons: { ...DEFAULT_LABELS.failureReasons, ...overrides.failureReasons },
+				routeErrors: { ...DEFAULT_LABELS.routeErrors, ...overrides.routeErrors },
+				endpointNames: { ...DEFAULT_LABELS.endpointNames, ...overrides.endpointNames }
 			}
 		: DEFAULT_LABELS;
 	const name = networkName?.trim();

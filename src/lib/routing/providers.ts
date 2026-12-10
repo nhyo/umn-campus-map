@@ -12,7 +12,7 @@ import {
 	type PlannedRouteLeg,
 	type RemoteProviderOptions
 } from './hybrid-types.js';
-import { buildLegs, defaultBuildingNamer, LOCAL_OSM_PROVIDER, providerLeg } from './legs.js';
+import { buildLegs, defaultBuildingNamer, LOCAL_OSM_PROVIDER, providerLeg, warning } from './legs.js';
 import { callRemote } from './remote.js';
 import type { RouteNode } from './types.js';
 
@@ -81,11 +81,7 @@ export function createLocalOutdoorRoutingProvider(
 			leg.to = { ...leg.to, ...to, nodeId: undefined, label: undefined };
 			const gap = Math.round(Math.max(a.d, b.d));
 			if (gap >= 1) {
-				leg.warnings.push({
-					code: 'snap-distance',
-					severity: gap > 30 ? 'warning' : 'info',
-					message: `Up to ${gap} m between the given points and the outdoor network are not routed.`
-				});
+				leg.warnings.push(warning({ code: 'snap-distance', severity: gap > 30 ? 'warning' : 'info', params: { distanceMeters: gap } }));
 			}
 			return leg;
 		}

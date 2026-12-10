@@ -112,7 +112,7 @@ export async function planForUi(graph: RouteGraph, origin: HybridRouteEndpoint, 
 |---|---|
 | 楼层定位 | GPS 不能判断楼层；只能由用户选择 |
 | 房间级导航 | 不支持；端点最细到建筑 + Gopher Way 楼层 |
-| 多语言 | 地图上的文字可以用 `labels` 替换（内置简体中文 `CAMPUS_MAP_LABELS_ZH_CN`）；路线规划返回的说明、警告消息、`reasons`、`notes`，以及 `ROUTE_MODE_LABELS`、`floorLabel` 只有英文 |
+| 多语言 | 地图上的文字可以用 `labels` 替换（内置简体中文 `CAMPUS_MAP_LABELS_ZH_CN`）；路线规划返回的说明、警告消息、`reasons`、`error.message` 是英文，但都带有结构化数据（`directions`、`params`、`reasonDetails`），可以生成其他语言，CampusMap 的步骤列表已按 `labels` 显示（见 [结构化步骤](route-results#directions)）；`notes`、`ROUTE_MODE_LABELS`、`floorLabel` 只有英文 |
 | 中文搜索 | 本地搜索的规范化会去掉非 ASCII 字符，中文别名不起作用 |
 | 底图 | 默认 OpenStreetMap 公共瓦片，需要联网；可以用 `tileUrl` 更换 |
 | 建筑信息 | `building-info` 只有 87 栋 Gopher Way 建筑 |

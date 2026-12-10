@@ -4,6 +4,7 @@ description: PlannedRoute 的每个字段、路线段、转换、汇总、20 种
 sources:
   - src/lib/routing/hybrid-types.ts
   - src/lib/routing/legs.ts
+  - src/lib/routing/text.ts
   - src/lib/route-layer.ts
 ---
 
@@ -30,7 +31,8 @@ sources:
 | `summary` | `PlannedRouteSummary` | 见下文 |
 | `stages` | `RouteStageResult[]` | 每个规划阶段的结果 |
 | `reasons` | `string[]?` | 失败时：为什么没有路线（英文） |
-| `error` | `{ code, message }?` | 失败时：错误代码和消息（英文） |
+| `reasonDetails` | `RouteFailureReason[]?` | 同一批原因的数据，见 [结构化步骤](#directions) |
+| `error` | `{ code, message, params? }?` | 失败时：错误代码、消息（英文）和消息里的值 |
 
 The Barn → Centennial Hall（0.8.0 实测）：`distanceMeters` 988，`estimatedSeconds` 995.7，13 个路线段，47 条边，`floors` 为 `01-188:0B → 01-182:0B → 01-182:01 → name:Graduate Hotel:02 → 01-158:03 → 01-103:02`。
 
@@ -48,6 +50,7 @@ The Barn → Centennial Hall（0.8.0 实测）：`distanceMeters` 988，`estimat
 | `status` | 这一段最差的状态（`closed` > `restricted` > `unknown` > `open`） |
 | `segments` | `PlannedRouteSegment[]`：每条边一项，`{ edgeId, geometry, status, lengthMeters, schematic? }`，用于高亮和点击 |
 | `instructions` | 说明文字（**英文**），例如 `Take the elevator in McNamara Alumni Ctr from floor 0B to floor 01.` |
+| `directions` | 同样的步骤作为数据（`RouteDirection[]`），用来生成其他语言的文字，见 [结构化步骤](#directions) |
 | `warnings` | 只属于这一段的警告 |
 
 ### 路线段类型 {#leg-modes}
@@ -64,6 +67,53 @@ The Barn → Centennial Hall（0.8.0 实测）：`distanceMeters` 988，`estimat
 | `floor-transition` | 楼层转换（楼层名称变化等） | `#b45309` | `Floor change` |
 
 `ROUTE_MODE_COLORS` 和 `ROUTE_MODE_LABELS` 从根入口 `umn-campus-map` 导入（不是 `umn-campus-map/routing`）。`CampusMap` 用同样的颜色绘制，所以图例和列表应该用这两个常量。标签只有英文；中文标签由应用提供（本站 `route-format.ts` 的 `LEG_LABELS`）。
+
+## 结构化步骤 RouteDirection {#directions}
+
+`instructions`、警告的 `message`、`reasons` 和 `error.message` 都只有英文。要显示其他语言，读对应的数据，自己生成文字：
+
+| 英文文字 | 数据 | 英文由谁生成 |
+|---|---|---|
+| `leg.instructions` | `leg.directions: RouteDirection[]`（一一对应） | `formatRouteDirection` |
+| `warning.message` | `warning.code` + `warning.params` + `warning.providerId` | `formatRouteWarning` |
+| `route.reasons` | `route.reasonDetails: RouteFailureReason[]`（一一对应） | `formatRouteFailureReason` |
+| `route.error.message` | `route.error.code` + `route.error.params` | `formatRouteError` |
+
+规划器生成的段一定有 `directions`。自己写的 Provider 直接返回的段可以没有，这时用 `instructions`（`getRouteDirections` 会把它们当作 `provider-text`）。
+
+| `kind` | 字段（另有 `buildingId?`、`buildingName?` 的标 ★） | 对应的段 |
+|---|---|---|
+| `follow-network` ★ | `networkName`、`floor?`、`distanceMeters` | `gopher-way` |
+| `walk-indoors` ★ | `floor?`、`distanceMeters` | `indoor-hallway` |
+| `take-elevator` / `take-stairs` ★ | `fromFloor?`、`toFloor?` | `elevator` / `stairs` |
+| `floor-name-change` | `fromFloor?`、`toFloor?` | `floor-transition`（同一层，楼层名称变化） |
+| `change-floor-in-building` ★ | `fromFloor?`、`toFloor?` | `floor-transition`（同楼互通，走法不在数据中） |
+| `change-floor-unverified` | `fromFloor?`、`toFloor?` | `floor-transition`（连接未核实） |
+| `enter-building` ★ | `networkName`、`entranceNodeId?`、`entranceName?`、`floor?` | `entrance`（进入） |
+| `exit-building` ★ | `networkName`、`entranceNodeId?`、`entranceName?` | `entrance`（离开） |
+| `walk-outdoors` | `distanceMeters`、`connector`、`toLabel?`、`toBuildingId?`、`providerId`、`external` | `outdoor-connector` / `outdoor-walk` |
+| `provider-text` | `text`、`providerId` | Provider 自带的文字，只能原样显示 |
+| `not-using-network` | `networkName` | 只出现在 `getRouteDirections` 的第一项 |
+
+楼层是原始楼层名，没有楼层时为 `undefined`。`buildingName` 是路线数据里的名称（或 `buildingName` 选项的结果），换成自己的译名时用 `buildingId`。
+
+```ts
+import { formatRouteDirection, getRouteDirections, type PlannedRoute } from 'umn-campus-map/routing';
+
+declare const route: PlannedRoute;
+for (const step of getRouteDirections(route)) {
+	if (step.kind === 'take-elevator') console.log('elevator', step.buildingName, step.fromFloor, step.toFloor);
+	else console.log(formatRouteDirection(step));
+}
+```
+
+警告的 `params` 只有几个代码有：`snap-distance`（`endpoint?`、`distanceMeters`；没有 `endpoint` 时是 Provider 步行两端未规划的距离）、`no-gopher-way`（`networkName`）、`stale-status`（`reason: 'live-unavailable' | 'snapshot-old'`、`updatedAt?`、`detail?`）、`provider-error`（`detail`）。`external-provider` 用 `providerId`。其他代码的文字是固定的，按 `code` 翻译即可。`detail` 是抛出的错误原文，没法翻译。
+
+失败原因 `reasonDetails` 的 `kind`：`no-entrance-in-reach`（`endpoint`、`networkName`、`maxOutdoorMeters`）、`connectors-not-allowed`、`full-fallback-not-allowed`、`route-if-relaxed`（`relaxation`，`longer-outdoor-walks` 时还有 `maxOutdoorMeters`）。
+
+错误 `error.params`（`RouteErrorParams`）：`endpoint?`（`'origin' | 'destination' | 'waypoint'`，加上 `waypointIndex`）、端点错误的值（`nodeId`、`accessPointId`、`buildingId`、`buildingName`、`floor`、`floors`、`maxSnapMeters`、`lat`、`lng`、`networkName`）、`no-route` 的 `variant: 'general' | 'network-only'`，以及 `invalid-endpoint` 的 `detail`。
+
+CampusMap 用 `labels.directions`、`labels.failureReasons`、`labels.routeErrors` 生成这些文字，见 [CampusMap 集成](campus-map#look)。
 
 ## 转换 RouteTransition {#transitions}
 
@@ -94,7 +144,7 @@ The Barn → Centennial Hall（0.8.0 实测）：`distanceMeters` 988，`estimat
 
 ## 警告 RouteWarning {#warnings}
 
-每个警告是 `{ code, severity: 'info' | 'warning' | 'error', message, edgeIds?, providerId? }`。`message` 只有英文；UI 应按 `code` 显示自己的文字（本站 `route-format.ts` 的 `WARNING_ADVICE`）。
+每个警告是 `{ code, severity: 'info' | 'warning' | 'error', message, edgeIds?, providerId?, params? }`。`message` 只有英文；UI 应按 `code`（和 `params`，见 [结构化步骤](#directions)）显示自己的文字（本站 `route-format.ts` 的 `WARNING_ADVICE`）。
 
 | `code` | 含义 | 建议 UI 文字 |
 |---|---|---|

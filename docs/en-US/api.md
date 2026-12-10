@@ -11,19 +11,19 @@ sources:
 
 # API reference
 
-This page lists every public runtime export of `umn-campus-map@0.14.0` (type exports are covered on the topic pages). The routing API also has an entry without the bundled data; see [Two entries](#entries). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
+This page lists every public runtime export of `umn-campus-map@0.15.0` (type exports are covered on the topic pages). The routing API also has an entry without the bundled data; see [Two entries](#entries). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
 
 ## Index {#index}
 
 - **Data loading**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds), [`DATA_FORMAT_VERSION`](#data-format-version), [`networkNameOf`](#network-name-of)
 - **Graph**: [`buildRouteGraph`](#build-route-graph), [`checkEdge`](#check-edge), [`isOutdoorEdge`](#is-outdoor-edge), [`neighbors`](#neighbors), [`nearestNode`](#nearest-node), [`reachableFrom`](#reachable-from)
-- **Planning**: [`planHybridRoute`](#plan-hybrid-route), [`planGopherWayRoute`](#plan-gopher-way-route), [`planRoute`](#plan-route), [`findNearbyGopherWayAccessPoints`](#find-nearby-gopher-way-access-points), [`resolvePreferences`](#resolve-preferences), [`DEFAULT_HYBRID_ROUTE_PREFERENCES`](#default-hybrid-route-preferences), [`createFallbackRoutePlanner`](#create-fallback-route-planner), [`getRouteInstructions`](#get-route-instructions), [`validatePlannedRoute`](#validate-planned-route), [`combineRouteLegs`](#combine-route-legs)
+- **Planning**: [`planHybridRoute`](#plan-hybrid-route), [`planGopherWayRoute`](#plan-gopher-way-route), [`planRoute`](#plan-route), [`findNearbyGopherWayAccessPoints`](#find-nearby-gopher-way-access-points), [`resolvePreferences`](#resolve-preferences), [`DEFAULT_HYBRID_ROUTE_PREFERENCES`](#default-hybrid-route-preferences), [`createFallbackRoutePlanner`](#create-fallback-route-planner), [`getRouteInstructions`](#get-route-instructions), [`getRouteDirections`](#get-route-directions), [`formatRouteDirection`](#format-route-text), [`validatePlannedRoute`](#validate-planned-route), [`combineRouteLegs`](#combine-route-legs)
 - **Endpoints**: [`resolveRouteEndpoint`](#resolve-route-endpoint), [`EndpointError`](#endpoint-error)
 - **Outdoor routing providers**: [`createLocalOutdoorRoutingProvider`](#create-local-outdoor-routing-provider), [`createRemoteOutdoorRoutingProvider`](#create-remote-outdoor-routing-provider), [`createFallbackOutdoorRoutingProvider`](#create-fallback-outdoor-routing-provider), [`checkProviderLeg`](#check-provider-leg)
 - **Building search**: [`createLocalBuildingSearchProvider`](#create-local-building-search-provider), [`createRemoteBuildingSearchProvider`](#create-remote-building-search-provider), [`createFallbackBuildingSearchProvider`](#create-fallback-building-search-provider), [`searchResultToEndpoint`](#search-result-to-endpoint)
 - **Position matching**: [`matchPositionToRoute`](#match-position-to-route), [`findNearestRouteNode`](#find-nearest-route-node), [`createLocalMapMatcherProvider`](#create-local-map-matcher-provider)
 - **Route status**: [`getRouteStatus`](#get-route-status), [`getRouteStatusFreshness`](#get-route-status-freshness), [`applyRouteStatuses`](#apply-route-statuses), [`createLocalRouteStatusProvider`](#create-local-route-status-provider), [`createRemoteRouteStatusProvider`](#create-remote-route-status-provider), [`createFallbackRouteStatusProvider`](#create-fallback-route-status-provider)
-- **Map component and display data**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`CAMPUS_MAP_LABELS_ZH_CN`](#labels), [`resolveTheme`](#theme), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
+- **Map component and display data**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`CAMPUS_MAP_LABELS_ZH_CN`](#labels), [`directionText`](#label-text), [`resolveTheme`](#theme), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
 
 ## Two entries {#entries}
 
@@ -567,7 +567,7 @@ console.log(route.status);
 | Returns | `string[]`; `[error.message]` for a failed route |
 | Failures | Does not throw |
 | When to call | English UI, logs |
-| Wrap it? | Generate your own text for other languages |
+| Wrap it? | Use [getRouteDirections](#get-route-directions) for other languages |
 | Errors / warnings | None |
 
 ```ts
@@ -575,6 +575,55 @@ import { getRouteInstructions, type PlannedRoute } from 'umn-campus-map/routing'
 
 declare const route: PlannedRoute;
 for (const line of getRouteInstructions(route)) console.log(line);
+```
+
+### getRouteDirections {#get-route-directions}
+
+| | |
+|---|---|
+| Purpose | The step data (`RouteDirection`) of every leg, in the order of `getRouteInstructions`, for writing the text in any language |
+| Import | `import { getRouteDirections } from 'umn-campus-map/routing';` |
+| Signature | `getRouteDirections(route: PlannedRoute, networkName?: string): RouteDirection[]` |
+| Parameters | As `getRouteInstructions` |
+| Returns | `RouteDirection[]`; a `full-external-fallback` route starts with `not-using-network`; `[]` for a failed route (see `reasonDetails` and `error.params`) |
+| Failures | Does not throw; a leg without `directions` (made by your own provider) gives its `instructions` as `provider-text` |
+| When to call | A UI in another language |
+| Wrap it? | Write your own text per `kind`, or use `CampusMapLabels.directions` (see [directionText](#label-text)) |
+| Errors / warnings | None |
+
+```ts
+import { formatRouteDirection, getRouteDirections, type PlannedRoute } from 'umn-campus-map/routing';
+
+declare const route: PlannedRoute;
+for (const step of getRouteDirections(route)) {
+	if (step.kind === 'take-elevator') console.log('elevator', step.buildingName, step.fromFloor, step.toFloor);
+	else console.log(formatRouteDirection(step));
+}
+```
+
+### formatRouteDirection / formatRouteWarning / formatRouteFailureReason / formatRouteError {#format-route-text}
+
+| | |
+|---|---|
+| Purpose | The English text made from the data. The planners write their `instructions`, `message`, `reasons` and `error.message` with them |
+| Import | `import { formatRouteDirection, formatRouteWarning, formatRouteFailureReason, formatRouteError } from 'umn-campus-map/routing';` |
+| Signature | `formatRouteDirection(d: RouteDirection): string`; `formatRouteWarning(w: Pick<RouteWarning, 'code' \| 'params' \| 'providerId'>): string`; `formatRouteFailureReason(r: RouteFailureReason): string`; `formatRouteError(code: RouteErrorCode \| string, params?: RouteErrorParams): string` |
+| Parameters | See [Route results](route-results#directions) |
+| Returns | English text; `formatRouteError` starts with `origin: ` and so on when `params.endpoint` is set |
+| Failures | Does not throw; an unknown warning or error code gives the code itself (or the error's `params.detail`) |
+| When to call | English UI; a fallback when another language lacks a text |
+| Wrap it? | No |
+| Errors / warnings | None |
+
+```ts
+import { formatRouteDirection, formatRouteError, formatRouteWarning } from 'umn-campus-map/routing';
+
+console.log(formatRouteDirection({ kind: 'take-elevator', buildingName: 'Keller Hall', fromFloor: '04', toFloor: '02' }));
+// Take the elevator in Keller Hall from floor 04 to floor 02.
+console.log(formatRouteWarning({ code: 'snap-distance', params: { endpoint: 'origin', distanceMeters: 20.9 } }));
+// The origin point is 21 m from the nearest outdoor way or entrance; that part is not routed.
+console.log(formatRouteError('unknown-building', { endpoint: 'origin', buildingId: '99-999' }));
+// origin: No building 99-999 in the routing data.
 ```
 
 ### validatePlannedRoute {#validate-planned-route}
@@ -651,10 +700,10 @@ console.log(resolveRouteEndpoint(graph, { buildingId: '01-050' }).nodeIds.length
 |---|---|
 | Purpose | Error for an endpoint that cannot be resolved |
 | Import | `import { EndpointError } from 'umn-campus-map/routing';` |
-| Signature | `class EndpointError extends Error { readonly code: EndpointErrorCode }` |
+| Signature | `class EndpointError extends Error { readonly code: EndpointErrorCode; readonly params: RouteErrorParams }` |
 | Parameters | — |
 | Returns | — |
-| Failures | `name` is `'Error'`; the `EndpointErrorCode` type is not exported (use `EndpointError['code']`) |
+| Failures | `name` is `'Error'`; `params` holds the values in the message (building, floor, coordinates and so on) for writing it in another language; see [formatRouteError](#format-route-text) |
 | When to call | Check with `instanceof` in `catch` |
 | Wrap it? | — |
 | Errors / warnings | `unknown-node`, `unknown-access-point`, `access-point-not-in-graph`, `unknown-building`, `floor-not-in-network`, `building-has-no-entrance`, `point-off-network`, `empty-endpoint` |
@@ -1128,6 +1177,35 @@ const labels = resolveLabels({ zoomIn: 'Plus', routeModes: { stairs: 'Treppe' } 
 console.log(labels.zoomIn, labels.zoomOut, labels.routeModes.stairs); // Plus Zoom out Treppe
 console.log(DEFAULT_LABELS.routeSummary(988, 12)); // 988 m · about 12 min
 console.log(CAMPUS_MAP_LABELS_ZH_CN.routeModes.elevator === DEFAULT_LABELS.routeModes.elevator); // false
+```
+
+### directionText / failureReasonText / routeErrorText / failedRouteLines {#label-text}
+
+| | |
+|---|---|
+| Purpose | The text of steps, failure reasons and errors in one set of `CampusMapLabels`, as CampusMap writes it, for use outside the map too |
+| Import | `import { directionText, failureReasonText, routeErrorText, failedRouteLines } from 'umn-campus-map';` |
+| Signature | `directionText(labels, d: RouteDirection): string`; `failureReasonText(labels, r: RouteFailureReason): string`; `routeErrorText(labels, error: PlannedRoute['error']): string`; `failedRouteLines(labels, route: PlannedRoute): string[]` |
+| Parameters | `labels`: a complete `CampusMapLabels` (a constant or the result of `resolveLabels(...)`) |
+| Returns | Text. `failedRouteLines`: `labels.failureReasons` when there are `reasonDetails`, else `labels.routeErrors` when there are `error.params`, else the English `reasons` / `error.message` |
+| Failures | Does not throw; an error without `params` or with an unknown code gives its English `message` |
+| When to call | Your own route panel, notifications, spoken directions |
+| Wrap it? | No |
+| Errors / warnings | None |
+
+```ts
+import { CAMPUS_MAP_LABELS_ZH_CN, directionText, failedRouteLines } from 'umn-campus-map';
+import type { PlannedRoute } from 'umn-campus-map/routing';
+
+declare const route: PlannedRoute;
+if (route.status === 'success') {
+	for (const leg of route.legs) {
+		const lines = leg.directions?.map((d) => directionText(CAMPUS_MAP_LABELS_ZH_CN, d)) ?? leg.instructions;
+		console.log(lines.join(' '));
+	}
+} else {
+	console.log(failedRouteLines(CAMPUS_MAP_LABELS_ZH_CN, route).join('\n'));
+}
 ```
 
 ### DEFAULT_THEME / resolveTheme {#theme}

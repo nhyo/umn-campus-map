@@ -59,7 +59,7 @@ export type { CampusMapIndex, CampusMapProps };
 | `routeAlternatives` | `PlannedRoute[]` | `[]` | 其他候选路线，灰色虚线画在下面 |
 | `currentPosition` | `DevicePosition \| null` | `null` | 设备位置：圆点 + 精度圈 |
 | `activeRouteEdgeIds` | `string[]` | `[]` | 高亮的路线边（例如当前步骤） |
-| `showRouteInstructions` | `boolean` | `false` | 在地图上显示路线步骤列表。标题和长度按 `labels` 显示，每步的说明（`leg.instructions`）仍是英文 |
+| `showRouteInstructions` | `boolean` | `false` | 在地图上显示路线步骤列表。标题、长度和每步的说明都按 `labels` 显示（说明由 `leg.directions` 生成；没有 `directions` 的段显示英文 `leg.instructions`）。找不到路线时的原因和错误也按 `labels` 显示 |
 
 `tileUrl`、`tileAttribution`、`maxNativeZoom`、`bounds`、`center`、`initialZoom` 和 `minZoom` 只在地图创建时读取一次，之后修改要重新挂载组件（例如放进 `{#key}`）。不合法的值（例如超出范围的坐标）会退回默认值。
 
@@ -136,6 +136,20 @@ export type { CampusMapIndex, CampusMapProps };
 
 - `labels` 可以只传要改的部分，例如 `{ zoomIn: '…' }`；`routeModes` 和 `transitions` 里也可以只传几项。带参数的文字是函数，例如 `routeSummary(meters, minutes)`。完整的键见 `CampusMapLabels` 类型。
 - `CAMPUS_MAP_LABELS_ZH_CN` 是内置的简体中文文字；只想改其中几项时，展开它再覆盖：`{ ...CAMPUS_MAP_LABELS_ZH_CN, zoomIn: '…' }`。
+- 路线步骤、找不到路线的原因和错误由这几组键生成：`directions`（每种步骤 `kind` 一个函数 `(d, labels) => string`）、`failureReasons`（每种原因一个函数）、`routeErrors`（每个错误代码一个函数 `(params, labels) => string`）、`endpointNames`（`origin`、`destination`、`waypoint(i)`）和 `errorAt(endpoint, text)`（拼出“起点：…”）。它们也可以只传几项，其余用英文补上，例如：
+
+```ts
+import { CAMPUS_MAP_LABELS_ZH_CN, type CampusMapLabelOverrides } from 'umn-campus-map';
+
+const labels: CampusMapLabelOverrides = {
+	...CAMPUS_MAP_LABELS_ZH_CN,
+	directions: {
+		'take-elevator': (d, l) => `Lift: ${d.fromFloor ? l.floor(d.fromFloor) : l.floorUnknown} → ${d.toFloor ? l.floor(d.toFloor) : l.floorUnknown}`
+	}
+};
+```
+
+  英文默认值就是库自己的 `instructions` / `reasons` / `error.message`。数据和字段见 [路线结果：结构化步骤](route-results#directions)；在地图外生成同样的文字用 [directionText 等函数](api#label-text)。
 - `theme` 的键：`primary`（按钮、标签、Gopher Way 路线、选中轮廓）、`onPrimary`（`primary` 上的文字）、`accent`（相连建筑、选中高亮）、`buildingOutline`、`hallwayFill`、`hallwayOutline` 和 `routeModes`（各类路线段的颜色）。只改 `primary` 时，Gopher Way 路线段也跟着变，除非另外给了 `routeModes['gopher-way']`。
 - 颜色同时以 CSS 变量提供：`--campus-primary`、`--campus-on-primary`、`--campus-accent` 等，写在地图根元素上，`toolbar` 里的内容也可以使用。
 - `labels` 和 `theme` 改变时，地图上的文字、Gopher Way 图层、选中高亮和路线都会立即更新。

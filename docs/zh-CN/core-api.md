@@ -141,7 +141,7 @@ if (route.status === 'success') {
 ```
 
 > [!WARNING]
-> 路线不是官方路线，也不保证无障碍或安全；时间是估算值。界面必须显示 `route.warnings`，见 [路线结果](route-results#warnings)。0.8.0 的 `warning.message` 是英文，中文界面应按 `warning.code` 显示自己的文案。
+> 路线不是官方路线，也不保证无障碍或安全；时间是估算值。界面必须显示 `route.warnings`，见 [路线结果](route-results#warnings)。`warning.message` 是英文，中文界面应按 `warning.code`（和 `warning.params`）显示自己的文案。
 
 ## 4. getRouteInstructions：逐步说明 {#instructions}
 

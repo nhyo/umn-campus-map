@@ -112,7 +112,7 @@ The 250 m threshold of `long-outdoor` is this site's choice (`LONG_OUTDOOR_METER
 |---|---|
 | Floor positioning | GPS cannot tell the floor; only the user can pick it |
 | Room-level navigation | Not supported; endpoints go down to building + Gopher Way floor |
-| Languages | The map's own text can be replaced with `labels` (Simplified Chinese built in: `CAMPUS_MAP_LABELS_ZH_CN`); instructions, warning messages, `reasons` and `notes` from route planning, and `ROUTE_MODE_LABELS` and `floorLabel`, are English only |
+| Languages | The map's own text can be replaced with `labels` (Simplified Chinese built in: `CAMPUS_MAP_LABELS_ZH_CN`); the instructions, warning messages, `reasons` and `error.message` from route planning are English, but each comes with data (`directions`, `params`, `reasonDetails`) for writing it in another language, and CampusMap's step list follows `labels` (see [Steps as data](route-results#directions)); `notes`, `ROUTE_MODE_LABELS` and `floorLabel` are English only |
 | Chinese search | Local search normalization drops non-ASCII characters, so Chinese aliases do not work |
 | Base map | Public OpenStreetMap tiles by default; needs a network connection; `tileUrl` changes it |
 | Building information | `building-info` covers only 87 Gopher Way buildings |

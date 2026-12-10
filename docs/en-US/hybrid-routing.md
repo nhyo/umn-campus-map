@@ -231,7 +231,7 @@ The stage 4 provider chain is `[...providers.outdoorRouting, local OSM]`. The ca
 
 ## When there is no route {#no-route}
 
-With `status` `no-route`, `reasons` holds English explanations, which may include:
+With `status` `no-route`, `reasons` holds English explanations (the same as data in `reasonDetails`; see [Steps as data](route-results#directions)), which may include:
 
 | Sentence in `reasons` | Meaning |
 |---|---|
@@ -255,7 +255,7 @@ UI suggestion: turn the "a route exists if" sentences into buttons (such as "all
 |---|---|
 | `planGopherWayRoute(graph, origin, destination, preferences?, options?)` | **Synchronous**; runs stage 1 only and uses no provider. Good for "can the Gopher Way alone get there?". Keller Hall → Williamson Hall: `gopher-way-only`, 434 m. An invalid endpoint gives `invalid-input` (without the `origin: ` prefix in `error.message`). |
 | `createFallbackRoutePlanner(options)` | Returns `{ graph(), plan(request) }`, fixing `graph`, `providers`, default preferences and `buildingName`; each `plan` merges the request's preferences. Good for reuse on a server or in a store. |
-| `getRouteInstructions(route)` | The `instructions` (English) of all legs in one array; for `full-external-fallback` the first line is `This route does not use the Gopher Way indoor network.`; on failure it is `[error.message]`. |
+| `getRouteInstructions(route)` | The `instructions` (English) of all legs in one array; for `full-external-fallback` the first line is `This route does not use the Gopher Way indoor network.`; on failure it is `[error.message]`. For other languages, `getRouteDirections(route)` gives the steps as data. |
 | `validatePlannedRoute(graph, route, { maxOutdoorDistanceMeters? })` | Checks a result: every edge exists, closed edges are not shown as something else, unknown accessibility is flagged, outdoor parts come from the network or a named provider, external straight lines over 40 m are rejected, and outdoor connectors stay within the limit. Returns a `ValidationReport` (`warnings` is always empty). |
 | `combineRouteLegs(legs, options)` | Combines several `PlannedRouteLeg`s into one `PlannedRoute` (for assembling routes yourself; rarely needed). |
 

@@ -57,7 +57,7 @@ Demo。地图顶栏的 Documentation 和 About 面板也有文档入口。
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.14.0/umn-campus-map-0.14.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.0/umn-campus-map-0.15.0.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。

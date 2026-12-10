@@ -153,9 +153,129 @@ export interface RouteWarning {
 		| 'assumed-open'
 		| 'synthetic-entrance';
 	severity: 'info' | 'warning' | 'error';
+	/** English text; `formatRouteWarning` makes it from `code`, `params` and `providerId`. */
 	message: string;
 	edgeIds?: string[];
 	providerId?: string;
+	/** The values in the text, for writing it in another language. Only some codes have them. */
+	params?: RouteWarningParams;
+}
+
+/** Values of a warning's text. Codes not listed here have a fixed text. */
+export interface RouteWarningParams {
+	/** `snap-distance`: which end is off the network; left out for the gap of a provider's walk. */
+	endpoint?: 'origin' | 'destination';
+	/** `snap-distance`: metres not routed. */
+	distanceMeters?: number;
+	/** `no-gopher-way`. */
+	networkName?: string;
+	/** `stale-status`: date of the status data in use. */
+	updatedAt?: string;
+	/** `stale-status`: live status could not be read, or the status data is old. */
+	reason?: 'live-unavailable' | 'snapshot-old';
+	/** `provider-error`, `stale-status` (`live-unavailable`): the error text, as thrown (not translated). */
+	detail?: string;
+}
+
+interface DirectionPlace {
+	buildingId?: string;
+	/** The building's name in the routing data (or `buildingName` option). */
+	buildingName?: string;
+}
+
+/**
+ * One step of a route as data, for writing it in any language. `formatRouteDirection`
+ * gives the English text that `PlannedRouteLeg.instructions` holds. Floors are the raw
+ * floor names; a missing floor is `undefined`.
+ */
+export type RouteDirection =
+	/** Follow the indoor network (`gopher-way` leg). */
+	| ({ kind: 'follow-network'; networkName: string; floor?: string; distanceMeters: number } & DirectionPlace)
+	/** Walk inside a building; the exact way is not in the data (`indoor-hallway` leg). */
+	| ({ kind: 'walk-indoors'; floor?: string; distanceMeters: number } & DirectionPlace)
+	| ({ kind: 'take-elevator'; fromFloor?: string; toFloor?: string } & DirectionPlace)
+	| ({ kind: 'take-stairs'; fromFloor?: string; toFloor?: string } & DirectionPlace)
+	/** Same level, the floor name changes. */
+	| { kind: 'floor-name-change'; fromFloor?: string; toFloor?: string }
+	/** Change floors inside one building; stairs or elevator is not in the data. */
+	| ({ kind: 'change-floor-in-building'; fromFloor?: string; toFloor?: string } & DirectionPlace)
+	/** The floor changes here; the connection is not verified. */
+	| { kind: 'change-floor-unverified'; fromFloor?: string; toFloor?: string }
+	| ({ kind: 'enter-building'; networkName: string; entranceNodeId?: string; entranceName?: string; floor?: string } & DirectionPlace)
+	| ({ kind: 'exit-building'; networkName: string; entranceNodeId?: string; entranceName?: string } & DirectionPlace)
+	/** Walk outside (`outdoor-connector` when `connector`, else `outdoor-walk`). */
+	| {
+			kind: 'walk-outdoors';
+			distanceMeters: number;
+			connector: boolean;
+			/** Label of where the walk ends (from `leg.to.label`). */
+			toLabel?: string;
+			toBuildingId?: string;
+			providerId: string;
+			/** Planned by an external provider. */
+			external: boolean;
+	  }
+	/** Text an outdoor provider gave; shown as it is. */
+	| { kind: 'provider-text'; text: string; providerId: string }
+	/** Only from `getRouteDirections`: the route does not use the indoor network. */
+	| { kind: 'not-using-network'; networkName: string };
+
+/** Why no route was found, as data (`PlannedRoute.reasonDetails`). */
+export type RouteFailureReason =
+	| { kind: 'no-entrance-in-reach'; endpoint: 'origin' | 'destination'; networkName: string; maxOutdoorMeters: number }
+	| { kind: 'connectors-not-allowed' }
+	| { kind: 'full-fallback-not-allowed' }
+	| {
+			kind: 'route-if-relaxed';
+			relaxation:
+				| 'allow-unknown-accessibility'
+				| 'drop-accessibility'
+				| 'allow-closed'
+				| 'allow-placeholder-connections'
+				| 'allow-stairs'
+				| 'allow-elevators'
+				| 'longer-outdoor-walks'
+				| 'allow-outdoor-connectors';
+			/** `longer-outdoor-walks`: the longer limit. */
+			maxOutdoorMeters?: number;
+	  };
+
+/** Codes of `PlannedRoute.error`. */
+export type RouteErrorCode =
+	| 'unknown-node'
+	| 'unknown-access-point'
+	| 'access-point-not-in-graph'
+	| 'unknown-building'
+	| 'floor-not-in-network'
+	| 'building-has-no-entrance'
+	| 'point-off-network'
+	| 'empty-endpoint'
+	| 'invalid-endpoint'
+	| 'no-route'
+	| 'provider-error';
+
+/** Values of an error's text (`PlannedRoute.error.params`, `EndpointError.params`). */
+export interface RouteErrorParams {
+	/** Which endpoint the error is about; the English text starts with it (`origin: …`). */
+	endpoint?: 'origin' | 'destination' | 'waypoint';
+	/** With `endpoint: 'waypoint'`: its position in the stops (1 for the first waypoint). */
+	waypointIndex?: number;
+	nodeId?: string;
+	accessPointId?: string;
+	buildingId?: string;
+	buildingName?: string;
+	floor?: string;
+	/** `floor-not-in-network`: the floors that are in the network. */
+	floors?: string[];
+	/** `point-off-network`. */
+	maxSnapMeters?: number;
+	lat?: number;
+	lng?: number;
+	networkName?: string;
+	/** `no-route`: the indoor network alone was tried (`planGopherWayRoute`), or every stage. */
+	variant?: 'general' | 'network-only';
+	/** `invalid-endpoint`: the error text, as thrown (not translated). */
+	detail?: string;
 }
 
 /** A point a leg starts or ends at. */
@@ -197,7 +317,10 @@ export interface PlannedRouteLeg {
 	/** Worst status along the leg (`closed` > `restricted` > `unknown` > `open`). */
 	status: RouteStatusValue;
 	segments: PlannedRouteSegment[];
+	/** English text of each step. */
 	instructions: string[];
+	/** The same steps as data, one per instruction. Always set on legs the planners make. */
+	directions?: RouteDirection[];
 	warnings: RouteWarning[];
 }
 
@@ -265,9 +388,11 @@ export interface PlannedRoute {
 	summary: PlannedRouteSummary;
 	/** What each planning stage did. */
 	stages: RouteStageResult[];
-	/** Why no route was found (`status` other than `success`). */
+	/** Why no route was found (`status` other than `success`), in English. */
 	reasons?: string[];
-	error?: { code: string; message: string };
+	/** The same reasons as data, one per reason, when the planner worked them out. */
+	reasonDetails?: RouteFailureReason[];
+	error?: { code: string; message: string; params?: RouteErrorParams };
 }
 
 // ---------------------------------------------------------------------------

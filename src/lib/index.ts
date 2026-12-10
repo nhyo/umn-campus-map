@@ -6,12 +6,19 @@ export {
 	CAMPUS_MAP_LABELS_ZH_CN,
 	DEFAULT_LABELS,
 	DEFAULT_THEME,
+	directionText,
+	failedRouteLines,
+	failureReasonText,
 	resolveLabels,
+	routeErrorText,
 	resolveTheme
 } from './presentation.js';
 export type {
+	CampusMapDirectionLabels,
+	CampusMapFailureReasonLabels,
 	CampusMapLabelOverrides,
 	CampusMapLabels,
+	CampusMapRouteErrorLabels,
 	CampusMapTheme,
 	CampusMapThemeOverrides
 } from './presentation.js';

@@ -45,6 +45,7 @@ export {
 	planGopherWayRoute,
 	findNearbyGopherWayAccessPoints,
 	getRouteInstructions,
+	getRouteDirections,
 	createFallbackRoutePlanner,
 	validatePlannedRoute,
 	resolvePreferences
@@ -55,6 +56,8 @@ export type {
 	FallbackRoutePlannerOptions
 } from './routing/hybrid-planner.js';
 export { resolveRouteEndpoint, EndpointError } from './routing/endpoints.js';
+export type { EndpointErrorCode } from './routing/endpoints.js';
+export { formatRouteDirection, formatRouteWarning, formatRouteFailureReason, formatRouteError } from './routing/text.js';
 export type { ResolveOptions } from './routing/endpoints.js';
 export { combineRouteLegs } from './routing/legs.js';
 export type { CombineOptions, BuildingNamer } from './routing/legs.js';

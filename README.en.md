@@ -73,7 +73,7 @@ The package is distributed as a tarball attached to a GitHub Release (it is not 
 registry). Pin an exact version:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.14.0/umn-campus-map-0.14.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.0/umn-campus-map-0.15.0.tgz
 ```
 
 Peer dependency: `svelte@^5`. Runtime dependencies (`leaflet`, `@lucide/svelte`) are installed

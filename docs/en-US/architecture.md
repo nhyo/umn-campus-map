@@ -21,7 +21,7 @@ The library only goes from data to a graph, to a route, to drawing it. Users, st
 | API keys and backend proxies | Route results, legs, transitions and warnings (`PlannedRoute`) |
 | Scheduling live status refreshes (when to call a status provider) | Merging statuses (`applyRouteStatuses`) and judging freshness |
 | The navigation UI and when to reroute | Matching a position to a route and the basic reroute check (`matchPositionToRoute().shouldReroute`) |
-| Localized interface text (the library's instructions and warnings are English only) | The props `CampusMap` uses to draw route layers |
+| Localized interface text (the library's instruction and warning text is English only; for the data behind it see [Route results](route-results#directions)) | The props `CampusMap` uses to draw route layers |
 | Showing `unknown` as "unknown" and showing warnings to the user | Marking `unknown`, `inferred` and values set by data rules in the results |
 
 ## Suggested layout {#layout}

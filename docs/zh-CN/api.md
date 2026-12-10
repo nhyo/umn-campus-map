@@ -11,19 +11,19 @@ sources:
 
 # API 参考
 
-本页列出 `umn-campus-map@0.14.0` 的全部公开运行时导出（类型导出见各主题页）。路线 API 另有一个不含自带数据的入口，见[两个入口](#entries)。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
+本页列出 `umn-campus-map@0.15.0` 的全部公开运行时导出（类型导出见各主题页）。路线 API 另有一个不含自带数据的入口，见[两个入口](#entries)。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
 
 ## 索引 {#index}
 
 - **数据加载**: [`bundledRouteDataSources`](#bundled-route-data-sources), [`loadRouteData`](#load-route-data), [`loadRouteGraph`](#load-route-graph), [`parseRouteData`](#parse-route-data), [`parseOutdoorNetwork`](#parse-outdoor-network), [`decodePolyline`](#decode-polyline), [`validateRouteData`](#validate-route-data), [`TWIN_CITIES_BOUNDS`](#twin-cities-bounds), [`DATA_FORMAT_VERSION`](#data-format-version), [`networkNameOf`](#network-name-of)
 - **路线图**: [`buildRouteGraph`](#build-route-graph), [`checkEdge`](#check-edge), [`isOutdoorEdge`](#is-outdoor-edge), [`neighbors`](#neighbors), [`nearestNode`](#nearest-node), [`reachableFrom`](#reachable-from)
-- **路线规划**: [`planHybridRoute`](#plan-hybrid-route), [`planGopherWayRoute`](#plan-gopher-way-route), [`planRoute`](#plan-route), [`findNearbyGopherWayAccessPoints`](#find-nearby-gopher-way-access-points), [`resolvePreferences`](#resolve-preferences), [`DEFAULT_HYBRID_ROUTE_PREFERENCES`](#default-hybrid-route-preferences), [`createFallbackRoutePlanner`](#create-fallback-route-planner), [`getRouteInstructions`](#get-route-instructions), [`validatePlannedRoute`](#validate-planned-route), [`combineRouteLegs`](#combine-route-legs)
+- **路线规划**: [`planHybridRoute`](#plan-hybrid-route), [`planGopherWayRoute`](#plan-gopher-way-route), [`planRoute`](#plan-route), [`findNearbyGopherWayAccessPoints`](#find-nearby-gopher-way-access-points), [`resolvePreferences`](#resolve-preferences), [`DEFAULT_HYBRID_ROUTE_PREFERENCES`](#default-hybrid-route-preferences), [`createFallbackRoutePlanner`](#create-fallback-route-planner), [`getRouteInstructions`](#get-route-instructions), [`getRouteDirections`](#get-route-directions), [`formatRouteDirection`](#format-route-text), [`validatePlannedRoute`](#validate-planned-route), [`combineRouteLegs`](#combine-route-legs)
 - **端点**: [`resolveRouteEndpoint`](#resolve-route-endpoint), [`EndpointError`](#endpoint-error)
 - **室外路线 Provider**: [`createLocalOutdoorRoutingProvider`](#create-local-outdoor-routing-provider), [`createRemoteOutdoorRoutingProvider`](#create-remote-outdoor-routing-provider), [`createFallbackOutdoorRoutingProvider`](#create-fallback-outdoor-routing-provider), [`checkProviderLeg`](#check-provider-leg)
 - **建筑搜索**: [`createLocalBuildingSearchProvider`](#create-local-building-search-provider), [`createRemoteBuildingSearchProvider`](#create-remote-building-search-provider), [`createFallbackBuildingSearchProvider`](#create-fallback-building-search-provider), [`searchResultToEndpoint`](#search-result-to-endpoint)
 - **位置匹配**: [`matchPositionToRoute`](#match-position-to-route), [`findNearestRouteNode`](#find-nearest-route-node), [`createLocalMapMatcherProvider`](#create-local-map-matcher-provider)
 - **路线状态**: [`getRouteStatus`](#get-route-status), [`getRouteStatusFreshness`](#get-route-status-freshness), [`applyRouteStatuses`](#apply-route-statuses), [`createLocalRouteStatusProvider`](#create-local-route-status-provider), [`createRemoteRouteStatusProvider`](#create-remote-route-status-provider), [`createFallbackRouteStatusProvider`](#create-fallback-route-status-provider)
-- **地图组件和显示数据**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`CAMPUS_MAP_LABELS_ZH_CN`](#labels), [`resolveTheme`](#theme), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
+- **地图组件和显示数据**: [`CampusMap`](#campus-map), [`ROUTE_MODE_COLORS`](#route-mode-colors), [`CAMPUS_MAP_LABELS_ZH_CN`](#labels), [`directionText`](#label-text), [`resolveTheme`](#theme), [`floorLabel`](#floor-label), [`bundledGopherWaySources`](#bundled-gopher-way-sources), [`getBuildingInfo`](#building-info)
 
 ## 两个入口 {#entries}
 
@@ -567,7 +567,7 @@ console.log(route.status);
 | 返回值 | `string[]`；失败时 `[error.message]` |
 | 失败情况 | 不抛错 |
 | 什么时候调用 | 英文界面、日志 |
-| 是否封装 | 中文界面自己生成说明 |
+| 是否封装 | 其他语言用 [getRouteDirections](#get-route-directions) |
 | 错误 / 警告 | 无 |
 
 ```ts
@@ -575,6 +575,55 @@ import { getRouteInstructions, type PlannedRoute } from 'umn-campus-map/routing'
 
 declare const route: PlannedRoute;
 for (const line of getRouteInstructions(route)) console.log(line);
+```
+
+### getRouteDirections {#get-route-directions}
+
+| | |
+|---|---|
+| 用途 | 所有路线段的步骤数据（`RouteDirection`），顺序和 `getRouteInstructions` 相同，用来生成任何语言的文字 |
+| 导入 | `import { getRouteDirections } from 'umn-campus-map/routing';` |
+| 签名 | `getRouteDirections(route: PlannedRoute, networkName?: string): RouteDirection[]` |
+| 参数 | 同 `getRouteInstructions` |
+| 返回值 | `RouteDirection[]`；`full-external-fallback` 路线第一项是 `not-using-network`；失败时为 `[]`（看 `reasonDetails` 和 `error.params`） |
+| 失败情况 | 不抛错；没有 `directions` 的段（自己写的 Provider 做的）按 `instructions` 给出 `provider-text` |
+| 什么时候调用 | 非英文界面 |
+| 是否封装 | 按 `kind` 写自己的文字，或用 `CampusMapLabels.directions`（见 [directionText](#label-text)） |
+| 错误 / 警告 | 无 |
+
+```ts
+import { formatRouteDirection, getRouteDirections, type PlannedRoute } from 'umn-campus-map/routing';
+
+declare const route: PlannedRoute;
+for (const step of getRouteDirections(route)) {
+	if (step.kind === 'take-elevator') console.log('elevator', step.buildingName, step.fromFloor, step.toFloor);
+	else console.log(formatRouteDirection(step));
+}
+```
+
+### formatRouteDirection / formatRouteWarning / formatRouteFailureReason / formatRouteError {#format-route-text}
+
+| | |
+|---|---|
+| 用途 | 从数据生成英文文字。规划器自己的 `instructions`、`message`、`reasons`、`error.message` 就是用它们生成的 |
+| 导入 | `import { formatRouteDirection, formatRouteWarning, formatRouteFailureReason, formatRouteError } from 'umn-campus-map/routing';` |
+| 签名 | `formatRouteDirection(d: RouteDirection): string`；`formatRouteWarning(w: Pick<RouteWarning, 'code' \| 'params' \| 'providerId'>): string`；`formatRouteFailureReason(r: RouteFailureReason): string`；`formatRouteError(code: RouteErrorCode \| string, params?: RouteErrorParams): string` |
+| 参数 | 见 [路线结果](route-results#directions) |
+| 返回值 | 英文文字；`formatRouteError` 在 `params.endpoint` 存在时以 `origin: ` 等开头 |
+| 失败情况 | 不抛错；未知的警告代码或错误代码返回代码本身（错误有 `params.detail` 时返回它） |
+| 什么时候调用 | 英文界面；其他语言缺某种文字时作为后备 |
+| 是否封装 | 否 |
+| 错误 / 警告 | 无 |
+
+```ts
+import { formatRouteDirection, formatRouteError, formatRouteWarning } from 'umn-campus-map/routing';
+
+console.log(formatRouteDirection({ kind: 'take-elevator', buildingName: 'Keller Hall', fromFloor: '04', toFloor: '02' }));
+// Take the elevator in Keller Hall from floor 04 to floor 02.
+console.log(formatRouteWarning({ code: 'snap-distance', params: { endpoint: 'origin', distanceMeters: 20.9 } }));
+// The origin point is 21 m from the nearest outdoor way or entrance; that part is not routed.
+console.log(formatRouteError('unknown-building', { endpoint: 'origin', buildingId: '99-999' }));
+// origin: No building 99-999 in the routing data.
 ```
 
 ### validatePlannedRoute {#validate-planned-route}
@@ -651,10 +700,10 @@ console.log(resolveRouteEndpoint(graph, { buildingId: '01-050' }).nodeIds.length
 |---|---|
 | 用途 | 端点无法解析时的错误 |
 | 导入 | `import { EndpointError } from 'umn-campus-map/routing';` |
-| 签名 | `class EndpointError extends Error { readonly code: EndpointErrorCode }` |
+| 签名 | `class EndpointError extends Error { readonly code: EndpointErrorCode; readonly params: RouteErrorParams }` |
 | 参数 | — |
 | 返回值 | — |
-| 失败情况 | `name` 为 `'Error'`；`EndpointErrorCode` 类型未导出（用 `EndpointError['code']`） |
+| 失败情况 | `name` 为 `'Error'`；`params` 是消息里的值（建筑、楼层、坐标等），用来生成其他语言的文字，见 [formatRouteError](#format-route-text) |
 | 什么时候调用 | `catch` 中用 `instanceof` 判断 |
 | 是否封装 | — |
 | 错误 / 警告 | `unknown-node`、`unknown-access-point`、`access-point-not-in-graph`、`unknown-building`、`floor-not-in-network`、`building-has-no-entrance`、`point-off-network`、`empty-endpoint` |
@@ -1128,6 +1177,35 @@ const labels = resolveLabels({ zoomIn: 'Plus', routeModes: { stairs: 'Treppe' } 
 console.log(labels.zoomIn, labels.zoomOut, labels.routeModes.stairs); // Plus Zoom out Treppe
 console.log(DEFAULT_LABELS.routeSummary(988, 12)); // 988 m · about 12 min
 console.log(CAMPUS_MAP_LABELS_ZH_CN.routeModes.elevator === DEFAULT_LABELS.routeModes.elevator); // false
+```
+
+### directionText / failureReasonText / routeErrorText / failedRouteLines {#label-text}
+
+| | |
+|---|---|
+| 用途 | 用一套 `CampusMapLabels` 生成步骤、失败原因和错误的文字，和 CampusMap 的做法相同，地图外也能用 |
+| 导入 | `import { directionText, failureReasonText, routeErrorText, failedRouteLines } from 'umn-campus-map';` |
+| 签名 | `directionText(labels, d: RouteDirection): string`；`failureReasonText(labels, r: RouteFailureReason): string`；`routeErrorText(labels, error: PlannedRoute['error']): string`；`failedRouteLines(labels, route: PlannedRoute): string[]` |
+| 参数 | `labels`：完整的 `CampusMapLabels`（常量或 `resolveLabels(...)` 的结果） |
+| 返回值 | 文字。`failedRouteLines`：有 `reasonDetails` 时用 `labels.failureReasons`，否则有 `error.params` 时用 `labels.routeErrors`，都没有时退回英文的 `reasons` / `error.message` |
+| 失败情况 | 不抛错；错误没有 `params` 或代码不认识时返回英文 `message` |
+| 什么时候调用 | 自己的路线面板、通知、语音播报 |
+| 是否封装 | 否 |
+| 错误 / 警告 | 无 |
+
+```ts
+import { CAMPUS_MAP_LABELS_ZH_CN, directionText, failedRouteLines } from 'umn-campus-map';
+import type { PlannedRoute } from 'umn-campus-map/routing';
+
+declare const route: PlannedRoute;
+if (route.status === 'success') {
+	for (const leg of route.legs) {
+		const lines = leg.directions?.map((d) => directionText(CAMPUS_MAP_LABELS_ZH_CN, d)) ?? leg.instructions;
+		console.log(lines.join(' '));
+	}
+} else {
+	console.log(failedRouteLines(CAMPUS_MAP_LABELS_ZH_CN, route).join('\n'));
+}
 ```
 
 ### DEFAULT_THEME / resolveTheme {#theme}

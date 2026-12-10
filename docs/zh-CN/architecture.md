@@ -21,7 +21,7 @@ sources:
 | API Key 和后端代理 | 路线结果、路线段、转换和警告生成（`PlannedRoute`） |
 | 实时状态刷新调度（何时调用状态 Provider） | 状态合并（`applyRouteStatuses`）和新鲜度判断 |
 | 设备导航 UI、重新规划的时机 | 路线匹配和基础重规划判断（`matchPositionToRoute().shouldReroute`） |
-| 中文界面文字（库返回的说明和警告只有英文） | 地图路线图层的显示接口（`CampusMap` 的 props） |
+| 中文界面文字（库返回的说明和警告文字只有英文；结构化数据见 [路线结果](route-results#directions)） | 地图路线图层的显示接口（`CampusMap` 的 props） |
 | 把 `unknown` 显示为“未知”、把警告显示给用户 | 在结果中标出 `unknown`、`inferred` 和按数据规则得出的值 |
 
 ## 推荐目录结构 {#layout}

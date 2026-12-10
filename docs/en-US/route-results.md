@@ -4,6 +4,7 @@ description: Every field of PlannedRoute, legs, transitions, the summary, the 20
 sources:
   - src/lib/routing/hybrid-types.ts
   - src/lib/routing/legs.ts
+  - src/lib/routing/text.ts
   - src/lib/route-layer.ts
 ---
 
@@ -30,7 +31,8 @@ sources:
 | `summary` | `PlannedRouteSummary` | See below |
 | `stages` | `RouteStageResult[]` | The result of each planning stage |
 | `reasons` | `string[]?` | On failure: why there is no route (English) |
-| `error` | `{ code, message }?` | On failure: error code and message (English) |
+| `reasonDetails` | `RouteFailureReason[]?` | The same reasons as data; see [Steps as data](#directions) |
+| `error` | `{ code, message, params? }?` | On failure: error code, message (English) and the values in the message |
 
 The Barn → Centennial Hall (measured with 0.8.0): `distanceMeters` 988, `estimatedSeconds` 995.7, 13 legs, 47 edges, and `floors` `01-188:0B → 01-182:0B → 01-182:01 → name:Graduate Hotel:02 → 01-158:03 → 01-103:02`.
 
@@ -48,6 +50,7 @@ The Barn → Centennial Hall (measured with 0.8.0): `distanceMeters` 988, `estim
 | `status` | The worst status in the leg (`closed` > `restricted` > `unknown` > `open`) |
 | `segments` | `PlannedRouteSegment[]`: one per edge, `{ edgeId, geometry, status, lengthMeters, schematic? }`, for highlighting and clicking |
 | `instructions` | Instruction text (**English**), such as `Take the elevator in McNamara Alumni Ctr from floor 0B to floor 01.` |
+| `directions` | The same steps as data (`RouteDirection[]`), for text in other languages; see [Steps as data](#directions) |
 | `warnings` | Warnings that belong to this leg only |
 
 ### Leg types {#leg-modes}
@@ -64,6 +67,53 @@ The Barn → Centennial Hall (measured with 0.8.0): `distanceMeters` 988, `estim
 | `floor-transition` | A floor transition (floor name change and the like) | `#b45309` | `Floor change` |
 
 Import `ROUTE_MODE_COLORS` and `ROUTE_MODE_LABELS` from the root entry `umn-campus-map` (not `umn-campus-map/routing`). `CampusMap` draws with the same colours, so legends and lists should use these two constants. The labels are English only; labels in other languages come from the app (`LEG_LABELS` in this site's `route-format.ts`).
+
+## Steps as data: RouteDirection {#directions}
+
+`instructions`, warning `message`s, `reasons` and `error.message` are English only. For another language, read the matching data and write the text yourself:
+
+| English text | Data | English made by |
+|---|---|---|
+| `leg.instructions` | `leg.directions: RouteDirection[]` (one per instruction) | `formatRouteDirection` |
+| `warning.message` | `warning.code` + `warning.params` + `warning.providerId` | `formatRouteWarning` |
+| `route.reasons` | `route.reasonDetails: RouteFailureReason[]` (one per reason) | `formatRouteFailureReason` |
+| `route.error.message` | `route.error.code` + `route.error.params` | `formatRouteError` |
+
+Legs the planners make always have `directions`. A leg returned directly by your own provider may not; use its `instructions` then (`getRouteDirections` gives them as `provider-text`).
+
+| `kind` | Fields (★ also `buildingId?`, `buildingName?`) | Leg |
+|---|---|---|
+| `follow-network` ★ | `networkName`, `floor?`, `distanceMeters` | `gopher-way` |
+| `walk-indoors` ★ | `floor?`, `distanceMeters` | `indoor-hallway` |
+| `take-elevator` / `take-stairs` ★ | `fromFloor?`, `toFloor?` | `elevator` / `stairs` |
+| `floor-name-change` | `fromFloor?`, `toFloor?` | `floor-transition` (same level, the floor name changes) |
+| `change-floor-in-building` ★ | `fromFloor?`, `toFloor?` | `floor-transition` (same building; the way is not in the data) |
+| `change-floor-unverified` | `fromFloor?`, `toFloor?` | `floor-transition` (connection not verified) |
+| `enter-building` ★ | `networkName`, `entranceNodeId?`, `entranceName?`, `floor?` | `entrance` (in) |
+| `exit-building` ★ | `networkName`, `entranceNodeId?`, `entranceName?` | `entrance` (out) |
+| `walk-outdoors` | `distanceMeters`, `connector`, `toLabel?`, `toBuildingId?`, `providerId`, `external` | `outdoor-connector` / `outdoor-walk` |
+| `provider-text` | `text`, `providerId` | A provider's own text, shown as it is |
+| `not-using-network` | `networkName` | Only first in `getRouteDirections` |
+
+Floors are the raw floor names, `undefined` when there is no floor. `buildingName` is the name in the routing data (or from the `buildingName` option); use `buildingId` for your own translated names.
+
+```ts
+import { formatRouteDirection, getRouteDirections, type PlannedRoute } from 'umn-campus-map/routing';
+
+declare const route: PlannedRoute;
+for (const step of getRouteDirections(route)) {
+	if (step.kind === 'take-elevator') console.log('elevator', step.buildingName, step.fromFloor, step.toFloor);
+	else console.log(formatRouteDirection(step));
+}
+```
+
+Only a few warning codes have `params`: `snap-distance` (`endpoint?`, `distanceMeters`; without `endpoint` it is the unrouted distance at the ends of a provider's walk), `no-gopher-way` (`networkName`), `stale-status` (`reason: 'live-unavailable' | 'snapshot-old'`, `updatedAt?`, `detail?`) and `provider-error` (`detail`). `external-provider` uses `providerId`. The other codes have a fixed text: translate them by `code`. `detail` is the text of the thrown error and cannot be translated.
+
+The `kind`s of `reasonDetails`: `no-entrance-in-reach` (`endpoint`, `networkName`, `maxOutdoorMeters`), `connectors-not-allowed`, `full-fallback-not-allowed` and `route-if-relaxed` (`relaxation`, plus `maxOutdoorMeters` for `longer-outdoor-walks`).
+
+Error `params` (`RouteErrorParams`): `endpoint?` (`'origin' | 'destination' | 'waypoint'`, with `waypointIndex`), the values of endpoint errors (`nodeId`, `accessPointId`, `buildingId`, `buildingName`, `floor`, `floors`, `maxSnapMeters`, `lat`, `lng`, `networkName`), `variant: 'general' | 'network-only'` for `no-route`, and `detail` for `invalid-endpoint`.
+
+CampusMap writes these texts with `labels.directions`, `labels.failureReasons` and `labels.routeErrors`; see [CampusMap integration](campus-map#look).
 
 ## Transitions: RouteTransition {#transitions}
 
@@ -94,7 +144,7 @@ Each has `nodeId?`, `buildingId?`, `fromFloor?`, `toFloor?`, `lat`, `lng` and `l
 
 ## Warnings: RouteWarning {#warnings}
 
-Each warning is `{ code, severity: 'info' | 'warning' | 'error', message, edgeIds?, providerId? }`. `message` is English only; the UI should show its own text per `code` (`WARNING_ADVICE` in this site's `route-format.ts`).
+Each warning is `{ code, severity: 'info' | 'warning' | 'error', message, edgeIds?, providerId?, params? }`. `message` is English only; the UI should show its own text per `code` (and `params`; see [Steps as data](#directions)) (`WARNING_ADVICE` in this site's `route-format.ts`).
 
 | `code` | Meaning | Suggested UI text |
 |---|---|---|
