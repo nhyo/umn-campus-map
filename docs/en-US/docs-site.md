@@ -61,9 +61,10 @@ npm run dev
 | Command | Checks |
 |---|---|
 | `npm run check:docs` | Every navigation page exists in both languages; both languages have the same heading anchors; English code blocks equal the Chinese ones after the table is applied; internal links point to pages and anchors that exist |
-| `npm run check:snippets` | Extracts every `ts` / `svelte` code block (except `no-check`) into `.snippets/` and type-checks it against the library source with `tsc` and `svelte-check` |
+| `npm run check:snippets` | Extracts every `ts` / `svelte` code block (except `no-check`) into `.snippets/` and type-checks it against the library source with `tsc` and `svelte-check`; the recipes in `ai/recipes/` are checked too |
 | `npm run check` | `svelte-check` of the whole app (map, docs, library) |
 | `npm test` | The library's route tests |
+| `npm run check:ai` | Packages `dist/` again and checks that `AI.md` at the repository root is what would be generated; that the paths listed in `ai/repo.yaml` exist and its `commands` match the `package.json` scripts one to one |
 | `npm run build` | Builds the website (prerendering every docs page; any 404 link or missing anchor fails the build), then packages the library with `svelte-package` |
 
 ## Build and deployment {#deploy}
@@ -77,8 +78,28 @@ The docs have no deployment of their own. After a push to `main`, Vercel builds 
 | `https://umn-campus-map.vercel.app/docs/zh-CN` | Chinese docs home |
 | `https://umn-campus-map.vercel.app/docs/en-US` | English documentation |
 | `https://umn-campus-map.vercel.app/docs/zh-CN/api` | API reference |
+| `https://umn-campus-map.vercel.app/AI.md` | The single file for AI agents (see [Files for AI agents](#ai)) |
+| `https://umn-campus-map.vercel.app/llms.txt` | Index in the llmstxt.org format, pointing to `AI.md` and every English docs page |
 
 Docs pages are prerendered static HTML; the search indexes are the prerendered `/docs/search/zh-CN.json` and `/docs/search/en-US.json`. The docs need no environment variables or API keys.
+
+## Files for AI agents {#ai}
+
+`AI.md` is the whole package as one file of code blocks only, for AI coding tools that use the library or work on this repository. It is not written for people. Its blocks, in order:
+
+| Block | Source | Content |
+|---|---|---|
+| `facts.yaml` | `ai/facts.yaml` (hand-written) | Installing, choosing an entry, the planning stages, reading results, the data, the map component, deployment and common problems |
+| `generated.yaml` | the build, `dist/` | Every export of each entry; route statuses, strategies, stages, modes, error codes, warning codes, step kinds and their fields; default preferences and cost constants; the bundled data files and their sizes |
+| `recipes/*` | `ai/recipes/` (hand-written) | Complete examples of common tasks, type-checked by `check:snippets` (except those with a `// check: off` line) |
+| `repo.yaml` | `ai/repo.yaml` (hand-written) | Repository layout, commands, release steps and the files each common change touches |
+| `api.d.ts` | the build, `dist/` | Every type declaration, JSDoc included |
+
+The same `AI.md` is in three places: the repository root, the npm package (`node_modules/umn-campus-map/AI.md`) and the website at `/AI.md`; `/llms.txt` points to it.
+
+- Generating: `npm run ai:build` (`prepack` runs it too, so the package from `npm pack` is always current).
+- After changing the API, a file under `ai/` or the version, run `npm run ai:build` and commit `AI.md`; `npm run check:ai` fails while it is out of date.
+- New facts about usage go into `ai/facts.yaml`; a new common task becomes a file in `ai/recipes/`.
 
 ## How the site features work {#features}
 

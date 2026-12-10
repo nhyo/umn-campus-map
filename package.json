@@ -22,7 +22,8 @@
 	"files": [
 		"dist",
 		"!dist/**/*.test.*",
-		"!dist/**/*.spec.*"
+		"!dist/**/*.spec.*",
+		"AI.md"
 	],
 	"type": "module",
 	"sideEffects": [
@@ -66,7 +67,7 @@
 		"build": "vite build && npm run prepack",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"prepack": "svelte-kit sync && svelte-package && publint",
+		"prepack": "svelte-kit sync && svelte-package && node scripts/ai/build-ai.mjs && publint",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"data:buildings": "node scripts/fetch-building-info.mjs",
 		"data:display:build": "node --import ./tests/register.mjs scripts/build-display-data.mjs",
@@ -77,7 +78,9 @@
 		"test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
 		"check:docs": "node scripts/docs/check-docs.mjs",
 		"check:snippets": "node scripts/docs/extract-snippets.mjs && svelte-check --workspace .snippets --tsconfig ./tsconfig.json --fail-on-warnings",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"ai:build": "svelte-kit sync && svelte-package && node scripts/ai/build-ai.mjs",
+		"check:ai": "svelte-kit sync && svelte-package && node scripts/ai/build-ai.mjs --check"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-auto": "^8.0.1",

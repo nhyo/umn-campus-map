@@ -52,12 +52,16 @@ Gopher Way 入口之间加短距离地面连接，只有明确允许时才完全
 文档说明怎样在 project 中集成本库（数据、API、混合路线、错误和限制、示例），并带一个直接使用本库代码的路线
 Demo。地图顶栏的 Documentation 和 About 面板也有文档入口。
 
+## 给 AI 的文件
+
+用 AI 编程工具接入或开发这个库时，让它读 [`AI.md`](AI.md)（也在 `node_modules/umn-campus-map/AI.md` 和 https://umn-campus-map.vercel.app/AI.md ）：用法事实、全部导出和代码、经过类型检查的示例、仓库说明和全部类型声明都在这一个文件里，由 `npm run ai:build` 生成。见[文档站点：给 AI 的文件](https://umn-campus-map.vercel.app/docs/zh-CN/docs-site#ai)。
+
 ## 安装组件
 
 本包以 GitHub Release 附件（tarball）的形式分发，没有发布到 npm 仓库。请固定版本安装：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.0/umn-campus-map-0.15.0.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.1/umn-campus-map-0.15.1.tgz
 ```
 
 同伴依赖（peer dependency）：`svelte@^5`。运行时依赖（`leaflet`、`@lucide/svelte`）会自动安装。
@@ -475,7 +479,9 @@ npm run check      # svelte-check
 npm run check:docs       # 检查中英文文档的页面、锚点、代码块和站内链接是否一致
 npm run check:snippets   # 对文档中的 ts / svelte 代码块做类型检查
 npm run build      # 构建独立站（含 /docs 技术文档）并打包组件
-npm run prepack    # svelte-package + publint -> dist/
+npm run prepack    # svelte-package + AI.md + publint -> dist/
+npm run ai:build   # 重新生成 AI.md（改了 API、ai/ 或版本号之后）
+npm run check:ai   # 检查 AI.md 是否最新
 npm pack           # -> umn-campus-map-<version>.tgz
 npm run data:buildings   # 从 UMN 建筑图层重新抓取建筑基础信息
 npm run data:routing:fetch      # 抓取路线数据所需的官方 ArcGIS 图层 -> data/sources/arcgis/

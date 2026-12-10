@@ -11,7 +11,7 @@ sources:
 
 # API reference
 
-This page lists every public runtime export of `umn-campus-map@0.15.0` (type exports are covered on the topic pages). The routing API also has an entry without the bundled data; see [Two entries](#entries). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
+This page lists every public runtime export of `umn-campus-map@0.15.1` (type exports are covered on the topic pages). The routing API also has an entry without the bundled data; see [Two entries](#entries). Each API has nine items: purpose, import, parameters, return value, minimal example, how it can fail, when to call it, whether to wrap it, and errors or warnings.
 
 ## Index {#index}
 

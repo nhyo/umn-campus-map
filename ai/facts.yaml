@@ -1,0 +1,98 @@
+# Facts the types do not show. Hand-written; copied into AI.md as it is.
+# {{version}} is replaced with the package version.
+
+what: >-
+  Svelte 5 component + TypeScript routing library. CampusMap: Leaflet map of the UMN Twin Cities
+  campus with a toggleable Gopher Way layer (the indoor tunnel / skyway network), route drawing,
+  device position. Routing: Gopher Way-first walking routes (indoor network first, short outdoor
+  walks on OpenStreetMap ways between entrances, optional external outdoor providers), building
+  search, endpoint resolution, position matching, open / closed status. Works with any campus
+  data set in data format 2.x (routing/core + your own files).
+not: [an npm registry package, room-level indoor navigation, official university routes, guaranteed accessibility or safety]
+
+install:
+  cmd: npm install https://github.com/nhyo/umn-campus-map/releases/download/v{{version}}/umn-campus-map-{{version}}.tgz
+  package_json: '"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v{{version}}/umn-campus-map-{{version}}.tgz"'
+  fails:
+    npm install umn-campus-map: 404, not on the npm registry
+    npm install github:nhyo/umn-campus-map: no dist/ (gitignored; prepare only runs svelte-kit sync)
+  needs: [svelte ^5]
+  typescript_extra: npm install -D @types/geojson
+  api_keys: none (remote providers are optional; their URL / key live in the host app's requestMapper or fetcher)
+  docs: https://umn-campus-map.vercel.app/docs/en-US (zh-CN also)
+  this_file: https://umn-campus-map.vercel.app/AI.md and node_modules/umn-campus-map/AI.md
+
+choose_entry:
+  show the map: umn-campus-map (CampusMap) + umn-campus-map/gopher-way-data (bundledGopherWaySources for the Gopher Way layer)
+  plan on the bundled UMN data: umn-campus-map/routing (loadRouteGraph() with no arguments)
+  plan on your own data, or keep the ~7 MB UMN routing files out of the build: umn-campus-map/routing/core (graph / sources required)
+  building address / photo / page: umn-campus-map/building-info
+  validate your data files: umn-campus-map/routing (validateRouteData, parseRouteData) + umn-campus-map/schemas/*.json
+
+planning:
+  call: planHybridRoute({ graph, origin, destination, waypoints?, preferences?, allowOutdoorConnector?, allowFullExternalFallback?, providers?, buildingName?, maxSnapMeters? })
+  endpoint_forms: ['"<nodeId>"', '{ buildingId, floor? }', '{ accessPointId }', '{ nodeId }', '{ lat, lng } (snapped to outdoor way or entrance within maxSnapMeters=75)']
+  stages_in_order:   # route.stages[].stage
+    - gopher-way-only: indoor network only
+    - hybrid-local: indoor network + local OSM walks <= maxOutdoorDistanceMeters between entrances (routeStrategy gopher-way-with-outdoor-connector, or outdoor-only when a short walk alone is enough)
+    - hybrid-provider: providers.outdoorRouting walk the origin / destination side
+    - full-external-fallback: whole route from an outdoor provider; only with allowFullExternalFallback true
+  cost: time by default; preferIndoor multiplies outdoor cost by 1.5; each connector +30; floor change +120; stairs +10
+  never_throws_for_routing: result.status in [success, no-route, invalid-input, provider-error]; check status before legs
+  failure_info: reasons (English) + reasonDetails (data); error { code, message, params }
+  stages: route.stages lists what each stage did (found / no-path / skipped / error)
+  graph: load once per page session, cache the Promise (clear it on failure), pass graph to every call
+  status_updates: providers.routeStatus rebuilds the graph on each plan; refresh on a schedule with applyRouteStatuses instead
+  planGopherWayRoute: synchronous, indoor network only, no providers
+  createFallbackRoutePlanner: planner with providers and default preferences fixed once
+
+results:
+  route: PlannedRoute { status, legs[], geometry, edgeIds, distanceMeters, estimatedSeconds (estimate), floors, transitions, warnings, routeStrategy, summary, stages, reasons?, reasonDetails?, error? }
+  leg: PlannedRouteLeg { mode, from, to, buildingId?, fromFloor?, toFloor?, instructions (English), directions (data), warnings, segments, providerId, source }
+  text_in_other_languages:
+    steps: leg.directions or getRouteDirections(route) -> your text per kind, or directionText(labels, d)
+    warnings: warning.code + warning.params + warning.providerId
+    no_route: route.reasonDetails -> failureReasonText(labels, r); else route.error.params -> routeErrorText(labels, route.error)
+    english_defaults: formatRouteDirection, formatRouteWarning, formatRouteFailureReason, formatRouteError (the exact strings the planner returns)
+  warnings_must_be_shown: routes are not official; unknown-accessibility, card-access-unknown and assumed-open mean the route might not be passable
+  ids_and_times: route.id and createdAt change on every plan; do not persist them
+
+data:
+  bundled_routing_files: loaded from new URL(..., import.meta.url); a bundler copies them into the build (Vite: build/_app/immutable/assets/)
+  optional_files: outdoorNetwork (largest; leave out for indoor-only), buildings
+  tri_state_fields: true | false | 'unknown' (accessible, requiresCard, bidirectional, ...); 'unknown' is common, so strict accessibility often gives no-route
+  building_ids: UMN building codes such as '01-165' (Keller Hall); 'name:<Name>' for buildings without a code
+  floors: building floor codes as strings, such as '01', '04', '0B' (basement), '0G', 'SB'; compare as strings
+  status: no live data; segments are assumed open by project rule unless providers.routeStatus or applyRouteStatuses says otherwise
+  own_data: data format 2.x (manifest.version); JSON Schemas at umn-campus-map/schemas/*.json; validateRouteData(data, { bounds }) for data outside the Twin Cities box
+  network_name: manifest.network.name (default 'Gopher Way'); networkNameOf(data) reads it; pass it to CampusMap networkName
+
+map:
+  ssr: safe; Leaflet is imported in onMount, the map renders in the browser only
+  size: the parent needs a height, or use variant 'card' (default)
+  gopher_way_layer: pass gopherWaySources={bundledGopherWaySources}; without it the toggle is disabled
+  route: plannedRoute (success routes only; a new object per plan), activeRouteEdgeIds, currentPosition, showRouteInstructions
+  text: labels (partial overrides; CAMPUS_MAP_LABELS_ZH_CN for Chinese; covers route steps, failure reasons, errors), networkName
+  colours: theme (partial overrides)
+  tiles: default public OpenStreetMap tiles; tileUrl / maxNativeZoom for another service
+  leaflet_access: onMapReady({ map, leaflet, baseLayer }); do not call map.remove()
+
+deploy:
+  static_or_any_host: works with adapter-static, Vercel, Netlify; the data / layer files in the build output must be served as files (an SPA fallback that returns index.html breaks them: "Unexpected token '<'")
+  self_host_data: copy node_modules/umn-campus-map/dist/data/routing/* to a CDN and pass sources; keep all files from one version
+  node_or_server: bundled sources are file:// URLs; Node fetch cannot read them, pass a fetch that reads files; do not load the graph per request
+  geolocation: needs HTTPS (or localhost)
+  no_env_vars: the library needs none
+
+pitfalls:
+  - Cannot find module 'umn-campus-map/routing' -> installed from github:, use the Release tgz
+  - 'Routing data request ... failed with status 404' -> data files missing from the deployment or wrong self-hosted URL
+  - first plan slow -> graph loaded per call; cache it and pass graph
+  - 'invalid-input: origin: No building ...' -> use ids from graph.buildings or search results
+  - floor-not-in-network -> offer only floors that are in the network (error.params.floors)
+  - no-route with only "A full outdoor route is not allowed" -> places not joined by the network or short walks (St. Paul <-> Minneapolis); offer allowFullExternalFallback
+  - local building search matches ASCII only -> map other-language names to building ids first or use a remote search provider
+  - map has zero height -> give the parent a height
+  - route not drawn -> a failed route or a mutated object was passed
+  - '$lib' not resolving in SvelteKit 3 -> use package.json imports (#lib/*)
+  - CampusMap runes errors -> Svelte 4 app; Svelte 5 is required

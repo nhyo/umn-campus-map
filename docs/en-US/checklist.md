@@ -36,7 +36,7 @@ flowchart TD
 
 ## 1. Data {#data}
 
-- [ ] `umn-campus-map@0.15.0` is installed from the GitHub Release tgz (not a `github:` address).
+- [ ] `umn-campus-map@0.15.1` is installed from the GitHub Release tgz (not a `github:` address).
 - [ ] The route graph loads once per page session; the Promise is cached; a failure clears the cache and can be retried.
 - [ ] Route data loads when the user opens the route feature, not in every page's `load` function.
 - [ ] Planning always passes `graph` explicitly.

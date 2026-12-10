@@ -61,9 +61,10 @@ npm run dev
 | 命令 | 检查 |
 |---|---|
 | `npm run check:docs` | 每个导航页面两种语言都存在；两种语言的标题锚点集合相同；英文代码块等于中文代码块按对照表替换后的结果；站内链接指向存在的页面和锚点 |
-| `npm run check:snippets` | 把所有 `ts` / `svelte` 代码块（`no-check` 除外）抽到 `.snippets/`，用 `tsc` 和 `svelte-check` 对地图库源码做类型检查 |
+| `npm run check:snippets` | 把所有 `ts` / `svelte` 代码块（`no-check` 除外）抽到 `.snippets/`，用 `tsc` 和 `svelte-check` 对地图库源码做类型检查；`ai/recipes/` 下的示例也一起检查 |
 | `npm run check` | 整个应用（地图、文档、地图库）的 `svelte-check` |
 | `npm test` | 地图库的路线测试 |
+| `npm run check:ai` | 重新打包 `dist/`，确认仓库根目录的 `AI.md` 与生成结果一致；`ai/repo.yaml` 中列出的路径都存在，`commands` 与 `package.json` 的脚本一一对应 |
 | `npm run build` | 构建网站（预渲染全部文档页面；任何 404 链接或不存在的锚点都会让构建失败），然后 `svelte-package` 打包地图库 |
 
 ## 构建和部署 {#deploy}
@@ -77,8 +78,28 @@ npm run dev
 | `https://umn-campus-map.vercel.app/docs/zh-CN` | 中文文档首页 |
 | `https://umn-campus-map.vercel.app/docs/en-US` | English documentation |
 | `https://umn-campus-map.vercel.app/docs/zh-CN/api` | API 参考 |
+| `https://umn-campus-map.vercel.app/AI.md` | 给 AI 的单文件说明（见[给 AI 的文件](#ai)） |
+| `https://umn-campus-map.vercel.app/llms.txt` | 按 llmstxt.org 约定的索引，指向 `AI.md` 和英文文档各页 |
 
 文档页面是预渲染的静态 HTML；搜索索引是预渲染的 `/docs/search/zh-CN.json` 和 `/docs/search/en-US.json`。文档不需要任何环境变量或 API Key。
+
+## 给 AI 的文件 {#ai}
+
+`AI.md` 把整个包写成一个只含代码块的文件，供 AI 编程工具在使用这个库或开发这个仓库时读取。它不是给人读的文档，内容按下面的顺序排列：
+
+| 代码块 | 来源 | 内容 |
+|---|---|---|
+| `facts.yaml` | `ai/facts.yaml`（手写） | 安装、入口的选择、规划阶段、结果的读法、数据、地图组件、部署和常见问题 |
+| `generated.yaml` | 构建结果 `dist/` | 每个入口的全部导出；路线状态、策略、阶段、模式、错误代码、警告代码、步骤种类和字段；默认偏好和代价常量；附带数据文件和大小 |
+| `recipes/*` | `ai/recipes/`（手写） | 常见任务的完整示例，由 `check:snippets` 做类型检查（第一行带 `// check: off` 的除外） |
+| `repo.yaml` | `ai/repo.yaml`（手写） | 仓库目录、命令、发布步骤和常见改动要改的文件 |
+| `api.d.ts` | 构建结果 `dist/` | 全部类型声明，含 JSDoc |
+
+同一份 `AI.md` 出现在三处：仓库根目录、npm 包（`node_modules/umn-campus-map/AI.md`）和网站 `/AI.md`；`/llms.txt` 指向它。
+
+- 生成：`npm run ai:build`（`prepack` 也会运行，所以 `npm pack` 打出的包总是最新的）。
+- 改了 API、`ai/` 下的文件或版本号之后运行 `npm run ai:build`，并提交 `AI.md`；`npm run check:ai` 在它过时时失败。
+- 用法上的新事实写进 `ai/facts.yaml`，新的常见任务写成 `ai/recipes/` 下的一个文件。
 
 ## 站点功能的实现 {#features}
 

@@ -36,7 +36,7 @@ flowchart TD
 
 ## 1. 数据 {#data}
 
-- [ ] 从 GitHub Release 的 tgz 安装 `umn-campus-map@0.15.0`（不是 `github:` 地址）。
+- [ ] 从 GitHub Release 的 tgz 安装 `umn-campus-map@0.15.1`（不是 `github:` 地址）。
 - [ ] 路线图在整个页面会话中只加载一次；缓存的是 Promise；失败时清除缓存并可重试。
 - [ ] 路线数据在用户打开路线功能时才加载，不放在每个页面的 `load` 函数里。
 - [ ] 规划时总是显式传入 `graph`。

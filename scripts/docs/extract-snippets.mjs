@@ -2,9 +2,10 @@
 // `npm run check:snippets` can type-check them against the library source in src/lib.
 // Blocks marked `ts no-check` are skipped; a block marked `ts file=name.ts` is written
 // as name.ts, so other blocks can import it as './name'. English code blocks are the same code
-// (see build-en.mjs), so the Chinese pages are enough.
+// (see build-en.mjs), so the Chinese pages are enough. The recipes of AI.md (ai/recipes/)
+// are copied as recipe-<name>; a recipe with a `// check: off` line is skipped.
 //   node scripts/docs/extract-snippets.mjs
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, codeBlocks, pages, readPage } from './blocks.mjs';
 
@@ -71,5 +72,18 @@ for (const page of pages('zh-CN')) {
 		else writeFileSync(join(OUT, `${name}.svelte`), `<!-- docs/zh-CN/${page}.md:${block.line + 1} -->\n${body}\n`);
 		count++;
 	}
+}
+const RECIPES = join(ROOT, 'ai', 'recipes');
+for (const file of readdirSync(RECIPES).sort()) {
+	const text = readFileSync(join(RECIPES, file), 'utf8');
+	if (/^\/\/ check: off/m.test(text)) {
+		skipped++;
+		continue;
+	}
+	const body = file.endsWith('.ts') ? `${text}
+export {};
+` : text;
+	writeFileSync(join(OUT, `recipe-${file}`), body);
+	count++;
 }
 console.log(`Wrote ${count} snippets to .snippets/ (${skipped} marked no-check).`);
