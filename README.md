@@ -11,10 +11,12 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-types%20included-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Leaflet 1.9](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet&logoColor=white)](https://leafletjs.com/reference-1.9.4.html)
 
-明尼苏达大学双城校区的地图组件和步行路线库，以及基于它的在线地图。
+明尼苏达大学双城校区的地图组件和步行路线库，以及基于它的在线地图示例。
+
+本仓库是 [`campus-map-builder`](https://github.com/nhyo/campus-map-builder) 的一个实际数据应用示例：builder 从 UMN 官方地图服务和 OpenStreetMap 抓取原始数据，按 UMN preset 处理并生成标准化的显示数据和路线数据；本项目使用这些生成后的数据，通过组件和在线地图将结果呈现出来。
 
 - **`CampusMap` 组件**（Svelte 5 + Leaflet）：校园地图，可切换的 Gopher Way 图层，选择建筑、楼层和通道，显示路线和设备位置。
-- **附带的数据**：Gopher Way 图层、建筑基础信息、路线数据（室内路网、入口、电梯和楼梯、OpenStreetMap 室外路网），来自 UMN 官方 ArcGIS 图层和 OpenStreetMap。
+- **附带的生成数据**：Gopher Way 图层、建筑基础信息、路线数据（室内路网、入口、电梯和楼梯、OpenStreetMap 室外路网），原始来源是 UMN 官方 ArcGIS 图层和 OpenStreetMap，处理流程由 [`campus-map-builder`](https://github.com/nhyo/campus-map-builder) 完成。
 - **路线规划**：Gopher Way 优先的混合路线、建筑搜索、位置匹配、开放状态，可接入外部服务。
 - **数据格式规范**：也可以用符合规范的其他园区数据。
 - **UMN Campus Explorer**（`src/routes`）：在线地图和技术文档网站。
@@ -23,6 +25,7 @@
 
 - [中文技术文档](https://umn-campus-map.vercel.app/docs/zh-CN)、[English Documentation](https://umn-campus-map.vercel.app/docs/en-US)：安装、全部 API、数据、路线规划、地图组件、错误和限制、示例。
 - [数据来源与覆盖说明](DATA_SOURCES.md)
+- [数据生成与交接说明](https://github.com/nhyo/campus-map-builder)
 
 ## 安装
 

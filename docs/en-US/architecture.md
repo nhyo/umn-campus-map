@@ -9,6 +9,12 @@ sources:
 
 # Integration architecture
 
+## Data generation and application relationship {#data-generation}
+
+The UMN data in `umn-campus-map` is generated with the UMN preset of [`campus-map-builder`](https://github.com/nhyo/campus-map-builder). The builder fetches raw data from UMN's official map services and OpenStreetMap, maps fields, normalizes geometries, builds the routing graph, and validates it. This project stores and releases the generated data, while its components and online map load, plan with, and display it.
+
+The online map is therefore an example application of UMN data processed by the builder. The builder owns the “raw data → normalized data” step; this project owns the “normalized data → map components and online map” step.
+
 ## Who does what {#responsibilities}
 
 The library only goes from data to a graph, to a route, to drawing it. Users, storage, secrets, scheduling and the interface belong to the app that uses it. Do not patch the library's internals. When you need different behaviour, handle it in your own wrapper modules or ask for a new library release.

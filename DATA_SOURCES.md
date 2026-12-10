@@ -4,6 +4,12 @@
 
 ## 简体中文
 
+### 数据生成链路
+
+本仓库中的 UMN 地图数据是 `campus-map-builder` 的 UMN preset 生成结果。builder 负责从 UMN 官方 ArcGIS/Web Map 服务和 OpenStreetMap 获取原始快照，执行字段映射、几何规范化、路线图构建和校验；本仓库保存并发布生成后的数据，组件和在线地图负责读取、规划和展示这些数据。
+
+因此，本项目的在线地图是 builder 处理 UMN 数据后的一个示例实现，不是另一套独立的数据抓取系统。builder 的通用抓取、构建和交接说明见 [`campus-map-builder`](https://github.com/nhyo/campus-map-builder)。
+
 ### 附带的数据
 
 从 0.3.0 起，仓库的 `src/lib/data/gopher-way/` 和安装包的 `dist/data/gopher-way/` 附带下文所列的
@@ -318,6 +324,12 @@
 自建或商业瓦片服务。
 
 ## English
+
+### Data generation pipeline
+
+The UMN map data in this repository is generated with the UMN preset of `campus-map-builder`. The builder fetches raw snapshots from UMN's official ArcGIS/Web Map services and OpenStreetMap, maps fields, normalizes geometries, builds the routing graph, and validates the result. This repository stores and releases the generated data; its components and online map load, plan with, and display that data.
+
+The online map is therefore an example implementation of UMN data processed by the builder, not a separate data-fetching system. See [`campus-map-builder`](https://github.com/nhyo/campus-map-builder) for the generic fetching, building, and handoff workflow.
 
 ### Bundled data
 

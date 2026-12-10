@@ -11,10 +11,12 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-types%20included-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Leaflet 1.9](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet&logoColor=white)](https://leafletjs.com/reference-1.9.4.html)
 
-A map component and walking route library for the University of Minnesota Twin Cities campus, and the online map built on it.
+A map component and walking route library for the University of Minnesota Twin Cities campus, with an online map example built on it.
+
+This repository is a concrete data application of [`campus-map-builder`](https://github.com/nhyo/campus-map-builder): the builder fetches raw data from UMN's official map services and OpenStreetMap, processes it with the UMN preset, and generates the normalized display and routing data used here. This project presents that generated data through the library components and the online map.
 
 - **The `CampusMap` component** (Svelte 5 + Leaflet): the campus map with a toggleable Gopher Way layer, selection of buildings, floors and segments, routes and the device position.
-- **Bundled data**: the Gopher Way layers, building information and routing data (indoor network, entrances, elevators and stairs, the OpenStreetMap outdoor network), from the official UMN ArcGIS layers and OpenStreetMap.
+- **Bundled generated data**: the Gopher Way layers, building information and routing data (indoor network, entrances, elevators and stairs, the OpenStreetMap outdoor network), sourced from the official UMN ArcGIS layers and OpenStreetMap and processed by [`campus-map-builder`](https://github.com/nhyo/campus-map-builder).
 - **Route planning**: Gopher Way-first hybrid routes, building search, position matching and open / closed status, with hooks for outside services.
 - **A data format specification**: other campuses' data that follows it works too.
 - **UMN Campus Explorer** (`src/routes`): the online map and documentation site.
@@ -23,6 +25,7 @@ A map component and walking route library for the University of Minnesota Twin C
 
 - [English Documentation](https://umn-campus-map.vercel.app/docs/en-US), [中文技术文档](https://umn-campus-map.vercel.app/docs/zh-CN): installing, every API, the data, route planning, the map component, errors and limits, examples.
 - [Data sources and coverage](DATA_SOURCES.md)
+- [Data generation and handoff](https://github.com/nhyo/campus-map-builder)
 
 ## Install
 

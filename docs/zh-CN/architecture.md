@@ -9,6 +9,12 @@ sources:
 
 # 接入架构
 
+## 数据生成与应用关系 {#data-generation}
+
+`umn-campus-map` 的 UMN 数据由 [`campus-map-builder`](https://github.com/nhyo/campus-map-builder) 的 UMN preset 生成。builder 从 UMN 官方地图服务和 OpenStreetMap 获取原始数据，完成字段映射、几何规范化、路线图构建和校验；本项目保存并发布生成后的数据，组件和在线地图负责读取、规划和展示。
+
+因此，在线地图是 builder 处理 UMN 数据后的一个示例应用。builder 负责“原始数据 → 标准化数据”，本项目负责“标准化数据 → 地图组件和在线地图”。
+
 ## 职责边界 {#responsibilities}
 
 地图库只做“数据 → 图 → 路线 → 绘制”。用户、存储、密钥、调度和界面都由使用它的应用负责。不要修改地图库内部实现；需要不同行为时，在应用自己的封装模块里处理，或者向地图库提交新版本。

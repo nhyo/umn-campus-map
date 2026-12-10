@@ -129,6 +129,13 @@
 
 <section class="block" aria-labelledby="sources-title">
 	<h2 id="sources-title">Sources</h2>
+	<p>
+		This map is an example application of
+		<a href="https://github.com/nhyo/campus-map-builder" target="_blank" rel="noreferrer"
+			>campus-map-builder</a
+		>. The builder processes UMN map snapshots into the generated display and routing data used
+		 here; this site presents that result.
+	</p>
 	<ul class="links">
 		<li>
 			Base map:
