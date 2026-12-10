@@ -23,7 +23,6 @@ A map component and walking route library for the University of Minnesota Twin C
 
 - [English Documentation](https://umn-campus-map.vercel.app/docs/en-US), [中文技术文档](https://umn-campus-map.vercel.app/docs/zh-CN): installing, every API, the data, route planning, the map component, errors and limits, examples.
 - [Data sources and coverage](DATA_SOURCES.md)
-- **For AI agents**: [`AI.md`](AI.md) (also at `node_modules/umn-campus-map/AI.md` and https://umn-campus-map.vercel.app/AI.md ) puts usage, every export, examples and the type declarations in one file. Point your AI coding tool to it when it uses or develops this library.
 
 ## Install
 
@@ -61,6 +60,13 @@ It needs `svelte@^5`.
 For more, see [Getting started](https://umn-campus-map.vercel.app/docs/en-US/getting-started), [CampusMap integration](https://umn-campus-map.vercel.app/docs/en-US/campus-map) and [Hybrid routing](https://umn-campus-map.vercel.app/docs/en-US/hybrid-routing).
 
 > These are not official routes: many indoor connections are inferred, and open status and accessibility are mostly unknown. Always show the route's `warnings` to the user.
+
+## Using AI
+
+When an AI coding tool uses or develops this library, just have it read [`AI.md`](AI.md). The file is written for AI agents and holds the usage, every export, examples, a repository guide and the type declarations. The same file is also here:
+
+- after installing the package: `node_modules/umn-campus-map/AI.md`
+- on the website: https://umn-campus-map.vercel.app/AI.md
 
 ## Develop
 

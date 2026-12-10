@@ -23,7 +23,6 @@
 
 - [中文技术文档](https://umn-campus-map.vercel.app/docs/zh-CN)、[English Documentation](https://umn-campus-map.vercel.app/docs/en-US)：安装、全部 API、数据、路线规划、地图组件、错误和限制、示例。
 - [数据来源与覆盖说明](DATA_SOURCES.md)
-- **给 AI 的文件**：[`AI.md`](AI.md)（也在 `node_modules/umn-campus-map/AI.md` 和 https://umn-campus-map.vercel.app/AI.md ）把用法、全部导出、示例和类型声明写在一个文件里，用 AI 编程工具接入或开发本库时让它读这个文件。
 
 ## 安装
 
@@ -61,6 +60,13 @@ npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.1/umn
 更多用法见[快速开始](https://umn-campus-map.vercel.app/docs/zh-CN/getting-started)、[CampusMap 集成](https://umn-campus-map.vercel.app/docs/zh-CN/campus-map)和[混合路线规划](https://umn-campus-map.vercel.app/docs/zh-CN/hybrid-routing)。
 
 > 这不是官方路线：很多室内连接是推断的，开放状态和无障碍情况大多未知。路线结果里的 `warnings` 必须显示给用户。
+
+## 使用 AI
+
+用 AI 编程工具接入或开发本库时，直接让它读 [`AI.md`](AI.md) 就行。这个文件专门写给 AI 看，用法、全部导出、示例、仓库说明和类型声明都在里面。同一个文件也在这两处：
+
+- 安装本包后：`node_modules/umn-campus-map/AI.md`
+- 网站上：https://umn-campus-map.vercel.app/AI.md
 
 ## 开发
 
