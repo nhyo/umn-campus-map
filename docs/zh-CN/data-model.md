@@ -75,11 +75,11 @@ sources:
 | `outdoor-network.json` | 2.8 MB | OpenStreetMap 室外步行网络（紧凑格式） | Overpass API，ODbL | 并入 `graph.nodes` / `graph.edges`（`osm:*`） |
 | `buildings.json` | 0.1 MB | 可作为起终点的 304 栋建筑 | EGISADMIN_BUILDING_POLYGON_HOSTED | `graph.buildings` |
 
-0.8.0 打包数据解析后：30 758 个节点、45 265 条边（其中室外 29 490 个节点、43 528 条边）、626 个访问点、401 个垂直连接、304 栋建筑（88 栋有 Gopher Way）。
+0.15.1 打包数据解析后：30 758 个节点、45 265 条边（其中室外 29 490 个节点、43 528 条边）、626 个访问点、401 个垂直连接、304 栋建筑（88 栋有 Gopher Way）。
 
 ### manifest.json {#manifest}
 
-| 字段 | 0.8.0 的值 | 用途 |
+| 字段 | 0.15.1 的值 | 用途 |
 |---|---|---|
 | `version` | `2.0.0` | 数据格式版本；保存路线时记录它 |
 | `network` | `{ name: 'Gopher Way' }` | 通道网络的名称，用在路线说明里 |
@@ -118,11 +118,11 @@ sources:
 
 每条记录都继承 `Provenance`：`source`、`sourceLayer`、`sourceObjectId`、`sourceUrl`、`sourceUpdatedAt`、`convertedAt`。连接还有 `connectionConfidence`：
 
-| 值 | 含义 | 0.8.0 室内边数量 | UI 措辞 |
+| 值 | 含义 | 0.15.1 室内边数量 | UI 措辞 |
 |---|---|---|---|
 | `official` | 官方图层自己的几何（Gopher Way 线） | 211 | “官方路线” |
 | `inferred` | 按书面规则推导（共享顶点、距离阈值、数据规则） | 1 526 | “根据数据推断” |
-| `unknown` | 占位，需人工复核；规划默认不用（`allowUnknownConnections: false`） | 0（0.8.0 中没有） | “未核实，可能不存在” |
+| `unknown` | 占位，需人工复核；规划默认不用（`allowUnknownConnections: false`） | 0（0.15.1 中没有） | “未核实，可能不存在” |
 
 区分 local / external：路线段 `leg.source` 为 `local`（包内数据：`providerId` 为 `local-gopher-way` 或 `local-osm`）或 `external`（Provider 返回，`providerId` 为 Provider 的 ID）。
 
@@ -136,12 +136,12 @@ export type Tristate = boolean | 'unknown';
 
 > [!DANGER]
 > **`unknown` 不能自动当作 `true`。**
-> - `accessible: 'unknown'` 不能描述成“无障碍”。0.8.0 中 148 条官方线段有 142 条是 `unknown`、6 条是 `false`，**没有一条是 `true`**。
+> - `accessible: 'unknown'` 不能描述成“无障碍”。0.15.1 中 148 条官方线段有 142 条是 `unknown`、6 条是 `false`，**没有一条是 `true`**。
 > - `requiresCard: 'unknown'` 不能描述成“不需要门禁”。入口节点上的 `requiresCard: false` 来自数据规则（“不检查门禁”），也不是“确认无门禁”。
-> - `status: 'unknown'` 不能描述成“开放”。0.8.0 打包数据里没有 `unknown` 状态，是因为数据规则把所有连接设成了 `open`（`statusSource` 以 `project rule` 开头）；这同样只是“假定开放”。
+> - `status: 'unknown'` 不能描述成“开放”。0.15.1 打包数据里没有 `unknown` 状态，是因为数据规则把所有连接设成了 `open`（`statusSource` 以 `project rule` 开头）；这同样只是“假定开放”。
 > - 界面必须显示相应警告：`unknown-accessibility`、`card-access-unknown`、`status-unknown`、`assumed-open`。
 
-规划与描述是两回事：规划器在 `allowUnknownAccessibility: true`（默认）时**允许经过**无障碍未知的路段，这是为了在数据不全时仍能给出路线；但它同时在 `warnings` 中加上 `unknown-accessibility`。界面可以显示这条路线，但不能把它称为“无障碍路线”。要只走确认无障碍的路段，设置 `requireAccessible: true, allowUnknownAccessibility: false`；以 0.8.0 数据，这样通常找不到路线（`reasons` 会说明放宽哪一项能找到）。
+规划与描述是两回事：规划器在 `allowUnknownAccessibility: true`（默认）时**允许经过**无障碍未知的路段，这是为了在数据不全时仍能给出路线；但它同时在 `warnings` 中加上 `unknown-accessibility`。界面可以显示这条路线，但不能把它称为“无障碍路线”。要只走确认无障碍的路段，设置 `requireAccessible: true, allowUnknownAccessibility: false`；以 0.15.1 数据，这样通常找不到路线（`reasons` 会说明放宽哪一项能找到）。
 
 ```ts
 import type { RouteEdge, Tristate } from 'umn-campus-map/routing';

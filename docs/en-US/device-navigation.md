@@ -84,7 +84,7 @@ console.log(indoor.floor, indoor.floorSource, indoor.confidence); // '02' 'devic
 | `shouldReroute` | `!onRoute` and confidence `high` or `medium` |
 | `notes` | English notes, such as `Indoors: GPS cannot tell the floor; choose the building and floor to confirm the position.` |
 
-Measured with 0.8.0:
+Measured with 0.15.1:
 
 | Position | Result |
 |---|---|

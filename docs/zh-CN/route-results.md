@@ -34,7 +34,7 @@ sources:
 | `reasonDetails` | `RouteFailureReason[]?` | 同一批原因的数据，见 [结构化步骤](#directions) |
 | `error` | `{ code, message, params? }?` | 失败时：错误代码、消息（英文）和消息里的值 |
 
-The Barn → Centennial Hall（0.8.0 实测）：`distanceMeters` 988，`estimatedSeconds` 995.7，13 个路线段，47 条边，`floors` 为 `01-188:0B → 01-182:0B → 01-182:01 → name:Graduate Hotel:02 → 01-158:03 → 01-103:02`。
+The Barn → Centennial Hall（0.15.1 实测）：`distanceMeters` 988，`estimatedSeconds` 995.7，13 个路线段，47 条边，`floors` 为 `01-188:0B → 01-182:0B → 01-182:01 → name:Graduate Hotel:02 → 01-158:03 → 01-103:02`。
 
 ## 路线段 PlannedRouteLeg {#legs}
 
@@ -117,7 +117,7 @@ CampusMap 用 `labels.directions`、`labels.failureReasons`、`labels.routeError
 
 ## 转换 RouteTransition {#transitions}
 
-| `type` | 含义 | 0.8.0 例子 |
+| `type` | 含义 | 0.15.1 例子 |
 |---|---|---|
 | `enter-building` | 从入口进入建筑 | 进入 University Avenue Ramp（`01-188`），到 `0B` 层 |
 | `exit-building` | 从入口离开建筑 | 离开 `01-103` |

@@ -195,7 +195,7 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 | 失败情况 | 不抛错，问题在 `errors` 中 |
 | 什么时候调用 | CI、自托管数据上传前 |
 | 是否封装 | 否 |
-| 错误 / 警告 | 0.8.0：8 个 `needs-manual-review` 警告；没传 `bounds` 时，越界的 `coordinates` 错误信息末尾提示可以传 `bounds` |
+| 错误 / 警告 | 0.15.1：8 个 `needs-manual-review` 警告；没传 `bounds` 时，越界的 `coordinates` 错误信息末尾提示可以传 `bounds` |
 
 ```ts
 import { loadRouteData, validateRouteData } from 'umn-campus-map/routing';
@@ -1292,4 +1292,4 @@ console.log(info?.officialName, formatAddress(info)); // Kenneth H Keller Hall 2
 
 ## 类型导出 {#types}
 
-`umn-campus-map/routing` 用 `export type *` 导出 `types.ts` 和 `hybrid-types.ts` 中的全部类型（`RouteNode`、`RouteEdge`、`HybridRouteEndpoint`、`PlannedRoute`、`RouteWarning`、`DevicePosition`、`RouteStatus` 等）；`umn-campus-map` 导出 `CampusMapProps`、`CampusMapIndex`、`CampusBuilding`、`GopherWaySources`、`GopherWayStatus` 等。`EndpointErrorCode` **没有**导出。
+`umn-campus-map/routing` 用 `export type *` 导出 `types.ts` 和 `hybrid-types.ts` 中的全部类型（`RouteNode`、`RouteEdge`、`HybridRouteEndpoint`、`PlannedRoute`、`RouteWarning`、`DevicePosition`、`RouteStatus` 等）；`umn-campus-map` 导出 `CampusMapProps`、`CampusMapIndex`、`CampusBuilding`、`GopherWaySources`、`GopherWayStatus` 等。`EndpointErrorCode` 从 `umn-campus-map/routing` 和 `umn-campus-map/routing/core` 导出。

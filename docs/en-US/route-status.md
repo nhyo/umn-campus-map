@@ -11,7 +11,7 @@ sources:
 ## The bundled statuses are not live {#snapshot}
 
 > [!WARNING]
-> The 0.8.0 `route-status.json` has 1,175 statuses, **all `open`**, all from the data rule `project rule: every connection is open in both directions (no live status is used)`. UMN publishes no live open / closed data for the Gopher Way. So every route has an `assumed-open` warning, and an interface must not present a route as "confirmed open".
+> The 0.15.1 `route-status.json` has 1,175 statuses, **all `open`**, all from the data rule `project rule: every connection is open in both directions (no live status is used)`. UMN publishes no live open / closed data for the Gopher Way. So every route has an `assumed-open` warning, and an interface must not present a route as "confirmed open".
 
 One status record:
 
@@ -42,7 +42,7 @@ console.log(getRouteStatusFreshness(graph, new Date('2027-01-01T00:00:00Z')).sta
 ```
 
 - `getRouteStatus(graph, targetId)` returns that target's status or `undefined`.
-- `getRouteStatusFreshness(graph, now = new Date())`: `updatedAt` is the latest of `manifest.sourceRetrievedAt` (or `generatedAt`) and every status's `updatedAt`; `stale` only compares **the manifest's retrieval time** with `staleAfterSeconds` (604,800 seconds = 7 days in 0.8.0).
+- `getRouteStatusFreshness(graph, now = new Date())`: `updatedAt` is the latest of `manifest.sourceRetrievedAt` (or `generatedAt`) and every status's `updatedAt`; `stale` only compares **the manifest's retrieval time** with `staleAfterSeconds` (604,800 seconds = 7 days in 0.15.1).
 
 > [!NOTE]
 > `stale` ignores the `updatedAt` of remote statuses. Even after fresh remote statuses are applied, `stale` stays `true` once the bundled data is older than 7 days, and `planHybridRoute` still adds a `stale-status` (`info`) warning. With reliable live statuses, you can decide from your own refresh time whether to show that warning.

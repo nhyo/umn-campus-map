@@ -123,7 +123,7 @@ await pending.catch((error: unknown) => console.log((error as Error).name)); // 
 ```ts
 import { loadRouteGraph, type RouteDataSources } from 'umn-campus-map/routing';
 
-const base = 'https://cdn.example.edu/umn-campus-map/0.8.0/routing';
+const base = 'https://cdn.example.edu/umn-campus-map/0.15.1/routing';
 const sources: RouteDataSources = {
 	manifest: `${base}/manifest.json`,
 	nodes: `${base}/nodes.geojson`,
@@ -140,7 +140,7 @@ const graph = await loadRouteGraph({ sources });
 ```
 
 > [!IMPORTANT]
-> 9 个文件必须来自同一个版本（`manifest.json` 的 `version` 和 `generatedAt` 相同）。混用版本时边会引用不存在的节点，`validateRouteData` 会报 `edge-node-references` 错误。目录名里带上库版本号（如 `/0.8.0/`）可以避免缓存混版。
+> 9 个文件必须来自同一个版本（`manifest.json` 的 `version` 和 `generatedAt` 相同）。混用版本时边会引用不存在的节点，`validateRouteData` 会报 `edge-node-references` 错误。目录名里带上库版本号（如 `/0.15.1/`）可以避免缓存混版。
 
 数据来源说明：所有地图数据只在 umn-campus-map 仓库中维护；使用方只复制发布版本的文件，不修改它们。
 
@@ -169,7 +169,7 @@ for (const warning of report.warnings) console.log(warning.check, warning.messag
 // needs-manual-review placeholder node transition:44.976934,-93.235020 …
 ```
 
-0.8.0 的打包数据：`ok: true`，0 个错误，8 个 `needs-manual-review` 警告（8 个 `transition:*` 占位节点）。
+0.15.1 的打包数据：`ok: true`，0 个错误，8 个 `needs-manual-review` 警告（8 个 `transition:*` 占位节点）。
 
 `ValidateOptions.knownSegmentIds` 可以传入显示数据中所有线要素的 ID（`routes:<featureId>`、`differentLevel:<featureId>`），用来检查路线数据和显示数据是否对应。
 

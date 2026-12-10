@@ -195,7 +195,7 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 | Failures | Does not throw; problems are in `errors` |
 | When to call | In CI, before uploading self-hosted data |
 | Wrap it? | No |
-| Errors / warnings | 0.8.0: 8 `needs-manual-review` warnings; without `bounds`, an out-of-bounds `coordinates` error ends with a hint to pass `bounds` |
+| Errors / warnings | 0.15.1: 8 `needs-manual-review` warnings; without `bounds`, an out-of-bounds `coordinates` error ends with a hint to pass `bounds` |
 
 ```ts
 import { loadRouteData, validateRouteData } from 'umn-campus-map/routing';
@@ -1292,4 +1292,4 @@ console.log(info?.officialName, formatAddress(info)); // Kenneth H Keller Hall 2
 
 ## Type exports {#types}
 
-`umn-campus-map/routing` re-exports every type of `types.ts` and `hybrid-types.ts` with `export type *` (`RouteNode`, `RouteEdge`, `HybridRouteEndpoint`, `PlannedRoute`, `RouteWarning`, `DevicePosition`, `RouteStatus`, …); `umn-campus-map` exports `CampusMapProps`, `CampusMapIndex`, `CampusBuilding`, `GopherWaySources`, `GopherWayStatus`, …. `EndpointErrorCode` is **not** exported.
+`umn-campus-map/routing` re-exports every type of `types.ts` and `hybrid-types.ts` with `export type *` (`RouteNode`, `RouteEdge`, `HybridRouteEndpoint`, `PlannedRoute`, `RouteWarning`, `DevicePosition`, `RouteStatus`, …); `umn-campus-map` exports `CampusMapProps`, `CampusMapIndex`, `CampusBuilding`, `GopherWaySources`, `GopherWayStatus`, …. `EndpointErrorCode` is exported from `umn-campus-map/routing` and `umn-campus-map/routing/core`.

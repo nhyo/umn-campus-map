@@ -37,7 +37,7 @@ sources:
 | `floor-not-in-network` | 选了该建筑没有 Gopher Way 节点的楼层 | 只提供 Gopher Way 楼层（[端点解析](endpoints#floors)） |
 | 明明有 Gopher Way 却走了室外 | 某个 Gopher Way 段在当前偏好下不可用（关闭、无障碍、避开电梯）；或者纯 Gopher Way 路线不存在，最短组合包含室外连接 | 看 `stages`：`gopher-way-only` 为 `no-path` 说明纯 Gopher Way 不连通；用 `planGopherWayRoute` 和 `checkEdge` 定位 |
 | `no-route`，`reasons` 只有 `A full outdoor route is not allowed` | 两地之间没有 Gopher Way，也没有短距离连接（如 St. Paul ↔ Minneapolis） | 告诉用户，并提供“允许完整室外路线”选项 |
-| 严格无障碍总是 `no-route` | 0.8.0 中很多边的无障碍状态是 `unknown` | 说明数据限制；提供宽松模式（并显示 `unknown-accessibility` 警告） |
+| 严格无障碍总是 `no-route` | 0.15.1 中很多边的无障碍状态是 `unknown` | 说明数据限制；提供宽松模式（并显示 `unknown-accessibility` 警告） |
 | 路线比预期长 | `preferIndoor` 让室外成本 × 1.5；`maxOutdoorDistanceMeters` 太小；`avoidFloorChanges` | 调整偏好；对比 `preferShortestDistance: true` 的结果 |
 | `validatePlannedRoute` 报 `connector of … exceeds …` | 校验时的 `maxOutdoorDistanceMeters` 与规划时不同 | 用 `resolvePreferences` 取规划时的值 |
 | 中文搜索没有结果 | 本地搜索只匹配 ASCII 字母数字 | 先把中文名映射到建筑 ID，或实现自己的搜索 Provider |

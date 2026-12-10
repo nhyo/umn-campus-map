@@ -82,7 +82,7 @@ export function gopherWayFloors(graph: RouteGraph, buildingId: string): string[]
 
 `resolveRouteEndpoint` 不能解析时抛出 `EndpointError`，它有只读的 `code` 和 `message`。
 
-| `code` | 触发条件 | 0.8.0 实际消息示例 | UI 提示 |
+| `code` | 触发条件 | 0.15.1 实际消息示例 | UI 提示 |
 |---|---|---|---|
 | `unknown-node` | 节点不存在或没有任何边 | `No connected route node node:bad.` | 重新选择位置 |
 | `unknown-access-point` | 访问点 ID 不存在 | `No access point x.` | 重新选择入口 |
@@ -96,7 +96,6 @@ export function gopherWayFloors(graph: RouteGraph, buildingId: string): string[]
 > [!WARNING]
 > 实际与类型的差异：
 > - `EndpointError` 没有设置 `name`，所以 `error.name` 是 `'Error'`。判断类型请用 `instanceof EndpointError` 或检查 `code`。
-> - `EndpointErrorCode` 联合类型**没有**从 `umn-campus-map/routing` 导出；需要时用 `EndpointError['code']`。
 > - `floor-not-in-network` 的消息中楼层列表结尾可能有一个空项（如 `02, 04, `），因为该建筑有一个没有 `floor` 的 Gopher Way 节点。UI 应使用自己的楼层列表，不要解析这条消息。
 > - 这些消息只有英文。
 

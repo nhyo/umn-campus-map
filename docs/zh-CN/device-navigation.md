@@ -84,7 +84,7 @@ console.log(indoor.floor, indoor.floorSource, indoor.confidence); // '02' 'devic
 | `shouldReroute` | `!onRoute` 且置信度为 `high` 或 `medium` |
 | `notes` | 英文说明，例如 `Indoors: GPS cannot tell the floor; choose the building and floor to confirm the position.` |
 
-0.8.0 实测：
+0.15.1 实测：
 
 | 位置 | 结果 |
 |---|---|

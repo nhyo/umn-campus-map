@@ -82,7 +82,7 @@ To display a floor, use `floorLabel(code)` from the root entry `umn-campus-map`:
 
 When `resolveRouteEndpoint` cannot resolve an endpoint it throws an `EndpointError`, which has read-only `code` and `message`.
 
-| `code` | When | Actual 0.8.0 message | UI hint |
+| `code` | When | Actual 0.15.1 message | UI hint |
 |---|---|---|---|
 | `unknown-node` | The node does not exist or has no edges | `No connected route node node:bad.` | Pick the location again |
 | `unknown-access-point` | The access point ID does not exist | `No access point x.` | Pick the entrance again |
@@ -96,7 +96,6 @@ When `resolveRouteEndpoint` cannot resolve an endpoint it throws an `EndpointErr
 > [!WARNING]
 > Where the implementation differs from the types:
 > - `EndpointError` does not set `name`, so `error.name` is `'Error'`. Check with `instanceof EndpointError` or look at `code`.
-> - The `EndpointErrorCode` union is **not** exported from `umn-campus-map/routing`; use `EndpointError['code']` when you need it.
 > - The floor list in the `floor-not-in-network` message can end with an empty item (such as `02, 04, `) because that building has a Gopher Way node without a `floor`. Use your own floor list in the UI instead of parsing this message.
 > - These messages are English only.
 

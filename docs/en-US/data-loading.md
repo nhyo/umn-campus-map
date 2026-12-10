@@ -123,7 +123,7 @@ Copy the nine files from `node_modules/umn-campus-map/dist/data/routing/` unchan
 ```ts
 import { loadRouteGraph, type RouteDataSources } from 'umn-campus-map/routing';
 
-const base = 'https://cdn.example.edu/umn-campus-map/0.8.0/routing';
+const base = 'https://cdn.example.edu/umn-campus-map/0.15.1/routing';
 const sources: RouteDataSources = {
 	manifest: `${base}/manifest.json`,
 	nodes: `${base}/nodes.geojson`,
@@ -140,7 +140,7 @@ const graph = await loadRouteGraph({ sources });
 ```
 
 > [!IMPORTANT]
-> All nine files must come from the same version (the same `version` and `generatedAt` in `manifest.json`). With mixed versions, edges point at nodes that do not exist and `validateRouteData` reports `edge-node-references` errors. Putting the library version in the folder name (such as `/0.8.0/`) keeps caches from mixing versions.
+> All nine files must come from the same version (the same `version` and `generatedAt` in `manifest.json`). With mixed versions, edges point at nodes that do not exist and `validateRouteData` reports `edge-node-references` errors. Putting the library version in the folder name (such as `/0.15.1/`) keeps caches from mixing versions.
 
 About the data source: all map data is maintained only in the umn-campus-map repository. Users of the library copy the files of a released version and do not edit them.
 
@@ -169,7 +169,7 @@ for (const warning of report.warnings) console.log(warning.check, warning.messag
 // needs-manual-review placeholder node transition:44.976934,-93.235020 …
 ```
 
-The 0.8.0 bundled data gives `ok: true`, 0 errors and 8 `needs-manual-review` warnings (the 8 `transition:*` placeholder nodes).
+The 0.15.1 bundled data gives `ok: true`, 0 errors and 8 `needs-manual-review` warnings (the 8 `transition:*` placeholder nodes).
 
 `ValidateOptions.knownSegmentIds` accepts the IDs of every line feature in the display data (`routes:<featureId>`, `differentLevel:<featureId>`), to check that the route data and the display data match.
 

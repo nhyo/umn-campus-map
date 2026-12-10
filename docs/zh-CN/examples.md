@@ -8,7 +8,7 @@ sources:
 
 # 完整示例
 
-除特别说明外，示例都只使用包内数据，不需要 API Key。示例中的 `getRouteGraph()` 来自本站的 `src/site/map/route-data.ts`（缓存的 `loadRouteGraph()`，见 [数据加载](data-loading#cache)）；不用这个模块时，换成自己缓存的 `loadRouteGraph()` 即可。数字是 0.8.0 打包数据的实测值。
+除特别说明外，示例都只使用包内数据，不需要 API Key。示例中的 `getRouteGraph()` 来自本站的 `src/site/map/route-data.ts`（缓存的 `loadRouteGraph()`，见 [数据加载](data-loading#cache)）；不用这个模块时，换成自己缓存的 `loadRouteGraph()` 即可。数字是 0.15.1 打包数据的实测值。
 
 ## 1. 最小规划 {#minimal}
 

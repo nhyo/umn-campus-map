@@ -60,7 +60,7 @@ if (edge) {
 | `allowInferredConnections` | `true` | Allow `inferred` connections (outdoor edges are not affected) |
 | `allowUnknownConnections` | `false` | Allow `unknown` placeholder connections |
 | `allowRestricted` | `false` | Allow `restricted` edges |
-| `allowCardRequired` | `true` | Allow edges that need a U Card (0.8.0 has no edges known to need one) |
+| `allowCardRequired` | `true` | Allow edges that need a U Card (0.15.1 has no edges known to need one) |
 | `allowElevators` | `true` | Allow elevators |
 | `allowStairs` | `true` | Allow stairs (ignored with `accessibleOnly`) |
 

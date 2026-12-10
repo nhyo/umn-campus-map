@@ -120,7 +120,7 @@ export const CODE_STRINGS = [
 	['U->>P: 选择起点 / 终点 / 偏好', 'U->>P: Choose origin / destination / preferences'],
 	['P-->>U: 策略、距离、警告、地图', 'P-->>U: Strategy, distance, warnings, map'],
 	// getting-started.md
-	["// 988 m（0.8.0 打包数据）", '// 988 m (0.8.0 bundled data)'],
+	["// 988 m（0.15.1 打包数据）", '// 988 m (0.15.1 bundled data)'],
 	['The Barn → University Avenue Ramp 入口', 'The Barn → University Avenue Ramp entrance'],
 	['Public Safety Bldg 出口 → Centennial Hall', 'Public Safety Bldg exit → Centennial Hall'],
 	// hybrid-routing.md (Mermaid)

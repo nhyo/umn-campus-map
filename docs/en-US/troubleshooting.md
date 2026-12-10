@@ -37,7 +37,7 @@ sources:
 | `floor-not-in-network` | A floor without Gopher Way nodes in that building was chosen | Offer only Gopher Way floors ([Endpoint resolution](endpoints#floors)) |
 | Goes outdoors although there is a Gopher Way | A Gopher Way segment is unusable under the current preferences (closed, accessibility, avoiding elevators), or no pure Gopher Way route exists and the shortest combination includes an outdoor connector | Look at `stages`: `no-path` for `gopher-way-only` means the Gopher Way alone does not connect; narrow it down with `planGopherWayRoute` and `checkEdge` |
 | `no-route` whose only reason is `A full outdoor route is not allowed` | No Gopher Way and no short connection between the two places (such as St. Paul ↔ Minneapolis) | Tell the user and offer an "allow a full outdoor route" option |
-| Strict accessibility always gives `no-route` | Many edges have `unknown` accessibility in 0.8.0 | Explain the data limit; offer the lenient mode (with the `unknown-accessibility` warning shown) |
+| Strict accessibility always gives `no-route` | Many edges have `unknown` accessibility in 0.15.1 | Explain the data limit; offer the lenient mode (with the `unknown-accessibility` warning shown) |
 | The route is longer than expected | `preferIndoor` makes outdoor cost × 1.5; `maxOutdoorDistanceMeters` is too small; `avoidFloorChanges` | Adjust preferences; compare with `preferShortestDistance: true` |
 | `validatePlannedRoute` reports `connector of … exceeds …` | Validation used a different `maxOutdoorDistanceMeters` than planning | Take the planning value from `resolvePreferences` |
 | No results for a Chinese search | Local search only matches ASCII letters and digits | Map Chinese names to building IDs first, or write your own search provider |

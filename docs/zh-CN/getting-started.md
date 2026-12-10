@@ -87,7 +87,7 @@ const route = await planHybridRoute({
 
 if (route.status === 'success') {
 	console.log(route.routeStrategy); // 'gopher-way-with-outdoor-connector'
-	console.log(Math.round(route.distanceMeters), 'm'); // 988 m（0.8.0 打包数据）
+	console.log(Math.round(route.distanceMeters), 'm'); // 988 m（0.15.1 打包数据）
 	console.log(`${Math.round(route.summary.gopherWayShare * 100)}% Gopher Way`); // 32%
 	for (const line of getRouteInstructions(route)) console.log(line);
 } else {
@@ -95,7 +95,7 @@ if (route.status === 'success') {
 }
 ```
 
-用 0.8.0 打包数据运行的实际结果：
+用 0.15.1 打包数据运行的实际结果：
 
 ```text
 Status:   success

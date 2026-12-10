@@ -32,7 +32,7 @@ These are the names after `parseRouteData`. A few names differ in the files of d
 | `mode` | E S | Edges: `gopher-way` `hallway` `stairs` `elevator` `outdoor` `outdoor-connection` `entrance-connection` `building-connection` `floor-transition` | Edge kind (graph level) | Results use `PlannedRouteLeg.mode` (display level; see [Route results](route-results#leg-modes)) |
 | `lengthMeters` | E S | `number` | Geometric length in metres | Shown in totals |
 | `estimatedSeconds` | E V S | `number` (may be missing) | **Estimated** time | Always show as "about … minutes" |
-| `bidirectional` | E | `boolean \| 'unknown'` | Two-way or not | All `true` in 0.8.0 (data rule) |
+| `bidirectional` | E | `boolean \| 'unknown'` | Two-way or not | All `true` in 0.15.1 (data rule) |
 | `direction` | E S | `'both' \| 'forward' \| 'backward' \| 'unknown'` | Walkable direction; an `unknown` edge appears in the adjacency in both directions | `unknown` → warning `direction-unknown` |
 | `connectionConfidence` | E A | `'official' \| 'inferred' \| 'unknown'` | How the connection was established | `inferred` → `inferred-connections`; `unknown` → `unknown-connections` |
 | `connectionMethod` | E | `string` | How it was derived, such as "route point within 3 m of an official elevator point" | Debugging / details panel |
@@ -60,7 +60,7 @@ These are the names after `parseRouteData`. A few names differ in the files of d
 | `status` | N E V S T | `'open' \| 'closed' \| 'restricted' \| 'unknown'` | Open status | `unknown` must not be shown as open; `open` with a `statusSource` starting with `project rule` → "assumed open" |
 | `statusSource` | E S | `string` | Why, when the status does not come from route-status.json | Decides "assumed open"; `route status provider` after `applyRouteStatuses` |
 | `temporarilyClosed` / `partiallyClosed` | E S | `boolean` | Temporarily / partly closed | Closed edges are never used (unless `avoidClosedSegments: false`) |
-| `accessRestriction` | S | `'none' \| 'card' \| 'hours' \| 'restricted-building' \| 'unknown'` | Door / hours restriction; all `unknown` in 0.8.0 | Must not be read as "unrestricted" |
+| `accessRestriction` | S | `'none' \| 'card' \| 'hours' \| 'restricted-building' \| 'unknown'` | Door / hours restriction; all `unknown` in 0.15.1 | Must not be read as "unrestricted" |
 | `structure` | S | `'tunnel' \| 'skyway' \| 'ramp' \| 'building-corridor' \| 'unknown'` | Structure | Details panel |
 | `poweredDoor` | N A | Tri-state | Powered door | Details panel |
 | `updatedAt` | S T | ISO 8601 | When the status was updated | Status freshness |

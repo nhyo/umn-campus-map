@@ -91,13 +91,13 @@ export async function planForUi(graph: RouteGraph, origin: HybridRouteEndpoint, 
 
 ### 数据 {#data-limits}
 
-| 限制 | 0.8.0 实际情况 |
+| 限制 | 0.15.1 实际情况 |
 |---|---|
 | 实时状态 | 没有。1 175 条状态全部按数据规则为 `open` |
 | 无障碍 | 边的 `accessible`：`true` 774、`false` 79、`unknown` 884；线段：`unknown` 142、`false` 6、`true` 0 |
 | 门禁 | 边的 `requiresCard`：`unknown` 754、`false` 983（入口的 `false` 来自数据规则） |
 | 连接可信度 | 边：`official` 211、`inferred` 1 526、`unknown` 0（室外边不计） |
-| 占位节点 | 8 个 `transition:*` 节点、20 条推断边，`needsManualReview: true`，**默认会使用**（转换类型 `unknown`） |
+| 占位节点 | 8 个 `transition:*` 节点和 16 条推断边带 `needsManualReview: true`，另有 2 个 `transition:gap:*` 节点和 4 条推断边；**默认会使用**（转换类型 `unknown`） |
 | 推定入口 | 121 个 `synthetic` 入口（建筑没有标注入口时取离道路最近的点） |
 | 访问点楼层 | `access-points.geojson` 的 `floor` 总是 `'unknown'` |
 | 楼层编码 | 建筑本地编码，不同建筑的同名编码不代表同一高度 |
@@ -124,7 +124,7 @@ export async function planForUi(graph: RouteGraph, origin: HybridRouteEndpoint, 
 |---|---|---|
 | `types.ts` 中 `GopherWaySources` 的注释 | 数据不随包提供 | 0.3.0 起随包提供（`umn-campus-map/gopher-way-data`） |
 | `RouteDataManifest` 类型 | 没有 `projectRules` 字段 | `manifest.json` 中有 `projectRules`（类型未声明） |
-| `EndpointError` | — | `name` 为 `'Error'`；`EndpointErrorCode` 未从入口导出 |
+| `EndpointError` | — | `name` 为 `'Error'` |
 | `floor-not-in-network` 消息 | — | 楼层列表末尾可能有空项（`02, 04, `） |
 | 错误类别 | 常见写法中的 `origin-not-found` 等 | 只在 `planRoute` 中存在，见上文 |
 | `allowUnknownAccessibility` 默认值 | “unknown 不等于可通行” | 规划时默认把 `unknown` 当作可通行（数据规则）；结果中用警告标出。显示时仍必须把 `unknown` 显示为“未知” |

@@ -124,7 +124,7 @@ flowchart TD
 | `preferIndoor` | `true` | Outdoor edge cost × 1.5 |
 | `avoidFloorChanges` | `false` | Adds 120 seconds of cost per floor change |
 | `avoidClosedSegments` | `true` | No closed or partly closed segments; with `false` they are allowed, at +900 s cost for closed and +300 s for restricted |
-| `allowUnknownConnections` | `false` | Allow placeholder connections with `connectionConfidence: 'unknown'` (the 0.8.0 data has none) |
+| `allowUnknownConnections` | `false` | Allow placeholder connections with `connectionConfidence: 'unknown'` (the 0.15.1 data has none) |
 | `preferShortestDistance` | `false` | Cost by distance instead of time |
 | `preferShortestTime` | `true` | Cost by estimated time |
 
@@ -146,7 +146,7 @@ console.log(prefs.preferShortestTime, prefs.maxOutdoorDistanceMeters); // false 
 ```
 
 > [!DANGER]
-> **`requireAccessible: true` does not guarantee accessibility.** The default `allowUnknownAccessibility: true` keeps `unknown` edges in use (in 0.8.0, 884 edges have unknown accessibility and only 774 are `true`). The result carries an `unknown-accessibility` warning, which the UI must show. To use only edges known to be accessible, also set `allowUnknownAccessibility: false`. With the 0.8.0 data that gives `no-route` for many origin–destination pairs, and `reasons` says a route exists if edges with unknown accessibility are allowed.
+> **`requireAccessible: true` does not guarantee accessibility.** The default `allowUnknownAccessibility: true` keeps `unknown` edges in use (in 0.15.1, 884 edges have unknown accessibility and only 774 are `true`). The result carries an `unknown-accessibility` warning, which the UI must show. To use only edges known to be accessible, also set `allowUnknownAccessibility: false`. With the 0.15.1 data that gives `no-route` for many origin–destination pairs, and `reasons` says a route exists if edges with unknown accessibility are allowed.
 
 ### Cost rules {#costs}
 
@@ -166,7 +166,7 @@ These constants are not exported; they are listed here to explain how routes are
 ## Outdoor connectors and the outdoor distance limit {#outdoor-connector}
 
 - Stage 2 looks for outdoor connectors only on the **local outdoor network** (the bundled OpenStreetMap walking paths). It needs no network request and no API key.
-- Every outdoor connector is limited by `maxOutdoorDistanceMeters`. The Barn → Centennial Hall with the default 350 m has two outdoor connectors, 171 m and 291 m (`summary.longestOutdoorMeters` is 290.9), 988 m in total. Measured with the 0.8.0 data at different limits:
+- Every outdoor connector is limited by `maxOutdoorDistanceMeters`. The Barn → Centennial Hall with the default 350 m has two outdoor connectors, 171 m and 291 m (`summary.longestOutdoorMeters` is 290.9), 988 m in total. Measured with the 0.15.1 data at different limits:
 
 | `maxOutdoorDistanceMeters` | Result |
 |---|---|

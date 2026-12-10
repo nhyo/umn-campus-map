@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Technical documentation for umn-campus-map 0.8.0 — Gopher Way-first campus walking routes, the data, the API, the limits and the smallest working setup.
+description: Technical documentation for umn-campus-map 0.15.1 — Gopher Way-first campus walking routes, the data, the API, the limits and the smallest working setup.
 sources:
   - README.md
   - DATA_SOURCES.md
@@ -9,7 +9,7 @@ sources:
 
 # UMN-Campus-Map-Project-Integration-Technical-Documentation
 
-[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.8.0** is a campus map data and walking route library. It bundles buildings, the Gopher Way and an outdoor walking network for UMN Twin Cities, and provides search, route planning, position matching and a map component. These docs explain which data to load, which functions to call, how to handle what they return, and which jobs stay with the app that uses it. Every API, field and default here was checked against the `v0.8.0` source and the bundled data.
+[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.15.1** is a campus map data and walking route library. It bundles buildings, the Gopher Way and an outdoor walking network for UMN Twin Cities, and provides search, route planning, position matching and a map component. These docs explain which data to load, which functions to call, how to handle what they return, and which jobs stay with the app that uses it. Every API, field and default here was checked against the `v0.15.1` source and the bundled data.
 
 > [!WARNING]
 > Routes planned by umn-campus-map are **not official routes**, **not an accessibility guarantee**, **not a safety guarantee**, and **not a live door, access or construction system**. Times are estimates. `unknown` does not mean passable. Your interface must show every route's `warnings`; see [Errors, warnings and limits](errors).
@@ -50,7 +50,7 @@ flowchart LR
   subgraph P[Your app]
     UI[Pages and components] --> M[src/lib/map/*]
   end
-  subgraph L[umn-campus-map 0.8.0]
+  subgraph L[umn-campus-map 0.15.1]
     R[umn-campus-map/routing] --> D[(Bundled route data)]
     C[CampusMap component]
     G[umn-campus-map/gopher-way-data] --> GD[(Gopher Way layers)]
@@ -113,7 +113,7 @@ export async function planBetween(originBuildingId: string, destinationBuildingI
 | Item | Value |
 |---|---|
 | Library | `umn-campus-map@0.15.1` (Git tag `v0.15.1`) |
-| Route data | `version: 1.0.0` in `manifest.json`, `generatedAt: 2026-12-03T10:27:10.119Z` |
+| Route data | `version: 2.0.0` in `manifest.json`, `generatedAt: 2026-12-03T10:27:10.119Z` |
 | Documentation | Same version as the library, released with the website |
 
-The version button at the top of every page shows the same values. They are read at build time from this repository's `package.json` and `src/lib/data/routing/manifest.json`. The "Source" links at the bottom of each page point to the files at the `v0.8.0` tag on GitHub.
+The version button at the top of every page shows the same values. They are read at build time from this repository's `package.json` and `src/lib/data/routing/manifest.json`. The "Source" links at the bottom of each page point to the files at the current version's tag on GitHub (now `v0.15.1`).

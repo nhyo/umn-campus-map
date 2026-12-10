@@ -32,7 +32,7 @@ sources:
 | `mode` | E S | 边：`gopher-way` `hallway` `stairs` `elevator` `outdoor` `outdoor-connection` `entrance-connection` `building-connection` `floor-transition` | 边的种类（规划图层面） | 结果中用 `PlannedRouteLeg.mode`（显示层面，见 [路线结果](route-results#leg-modes)） |
 | `lengthMeters` | E S | `number` | 几何长度（米） | 汇总后显示 |
 | `estimatedSeconds` | E V S | `number`（可缺省） | **估算**时间 | 总是显示为“约 … 分钟” |
-| `bidirectional` | E | `boolean \| 'unknown'` | 是否双向 | 0.8.0 全部 `true`（数据规则） |
+| `bidirectional` | E | `boolean \| 'unknown'` | 是否双向 | 0.15.1 全部 `true`（数据规则） |
 | `direction` | E S | `'both' \| 'forward' \| 'backward' \| 'unknown'` | 可走方向；`unknown` 的边两个方向都会出现在邻接表中 | `unknown` → 警告 `direction-unknown` |
 | `connectionConfidence` | E A | `'official' \| 'inferred' \| 'unknown'` | 连接如何确定 | `inferred` → `inferred-connections`；`unknown` → `unknown-connections` |
 | `connectionMethod` | E | `string` | 推导方法的说明，如 “route point within 3 m of an official elevator point” | 调试 / 详情面板 |
@@ -60,7 +60,7 @@ sources:
 | `status` | N E V S T | `'open' \| 'closed' \| 'restricted' \| 'unknown'` | 开放状态 | `unknown` 不能显示为开放；`open` 且 `statusSource` 以 `project rule` 开头 → “假定开放” |
 | `statusSource` | E S | `string` | 状态不来自 route-status.json 时的原因 | 判断“假定开放”；`applyRouteStatuses` 后为 `route status provider` |
 | `temporarilyClosed` / `partiallyClosed` | E S | `boolean` | 临时关闭 / 部分关闭 | 关闭的边永不使用（除非 `avoidClosedSegments: false`） |
-| `accessRestriction` | S | `'none' \| 'card' \| 'hours' \| 'restricted-building' \| 'unknown'` | 门禁 / 时段限制；0.8.0 都是 `unknown` | 不能推断成“无限制” |
+| `accessRestriction` | S | `'none' \| 'card' \| 'hours' \| 'restricted-building' \| 'unknown'` | 门禁 / 时段限制；0.15.1 都是 `unknown` | 不能推断成“无限制” |
 | `structure` | S | `'tunnel' \| 'skyway' \| 'ramp' \| 'building-corridor' \| 'unknown'` | 结构类型 | 详情面板 |
 | `poweredDoor` | N A | 三态 | 自动门 | 详情面板 |
 | `updatedAt` | S T | ISO 8601 | 状态更新时间 | 状态新鲜度 |

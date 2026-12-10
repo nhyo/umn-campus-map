@@ -124,7 +124,7 @@ flowchart TD
 | `preferIndoor` | `true` | 室外边成本 × 1.5 |
 | `avoidFloorChanges` | `false` | 每次换层加 120 秒成本 |
 | `avoidClosedSegments` | `true` | 不使用关闭 / 部分关闭的线段；`false` 时允许，但关闭 +900、限制 +300 秒成本 |
-| `allowUnknownConnections` | `false` | 允许 `connectionConfidence: 'unknown'` 的占位连接（0.8.0 数据中没有这种边） |
+| `allowUnknownConnections` | `false` | 允许 `connectionConfidence: 'unknown'` 的占位连接（0.15.1 数据中没有这种边） |
 | `preferShortestDistance` | `false` | 按距离而不是时间计算成本 |
 | `preferShortestTime` | `true` | 按估算时间计算成本 |
 
@@ -146,7 +146,7 @@ console.log(prefs.preferShortestTime, prefs.maxOutdoorDistanceMeters); // false 
 ```
 
 > [!DANGER]
-> **`requireAccessible: true` 并不保证无障碍。** 默认的 `allowUnknownAccessibility: true` 让 `unknown` 的边照常使用（0.8.0 中 884 条边的无障碍状态是 `unknown`，只有 774 条是 `true`）。结果中会有 `unknown-accessibility` 警告，UI 必须把它显示出来。只想使用“已知无障碍”的边时，同时设置 `allowUnknownAccessibility: false`。在 0.8.0 数据中，这样做对很多起终点会得到 `no-route`，`reasons` 会提示“允许无障碍未知的边后有路线”。
+> **`requireAccessible: true` 并不保证无障碍。** 默认的 `allowUnknownAccessibility: true` 让 `unknown` 的边照常使用（0.15.1 中 884 条边的无障碍状态是 `unknown`，只有 774 条是 `true`）。结果中会有 `unknown-accessibility` 警告，UI 必须把它显示出来。只想使用“已知无障碍”的边时，同时设置 `allowUnknownAccessibility: false`。在 0.15.1 数据中，这样做对很多起终点会得到 `no-route`，`reasons` 会提示“允许无障碍未知的边后有路线”。
 
 ### 成本规则 {#costs}
 
@@ -166,7 +166,7 @@ console.log(prefs.preferShortestTime, prefs.maxOutdoorDistanceMeters); // false 
 ## 室外连接和最大室外距离 {#outdoor-connector}
 
 - 阶段 2 只在**本地室外路网**（打包的 OpenStreetMap 步行道路）上找室外连接，不需要网络请求或 API Key。
-- 每段室外连接都受 `maxOutdoorDistanceMeters` 限制。The Barn → Centennial Hall 在默认 350 m 时有两段室外连接：171 m 和 291 m（`summary.longestOutdoorMeters` 为 290.9），总长 988 m。用 0.8.0 数据实测不同上限：
+- 每段室外连接都受 `maxOutdoorDistanceMeters` 限制。The Barn → Centennial Hall 在默认 350 m 时有两段室外连接：171 m 和 291 m（`summary.longestOutdoorMeters` 为 290.9），总长 988 m。用 0.15.1 数据实测不同上限：
 
 | `maxOutdoorDistanceMeters` | 结果 |
 |---|---|

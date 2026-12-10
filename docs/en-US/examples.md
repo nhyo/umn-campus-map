@@ -8,7 +8,7 @@ sources:
 
 # Complete examples
 
-Unless stated otherwise, the examples use only the bundled data and need no API key. `getRouteGraph()` in the examples comes from this site's `src/site/map/route-data.ts` (a cached `loadRouteGraph()`, see [Data loading](data-loading#cache)); without that module, use your own cached `loadRouteGraph()`. The figures were measured with the 0.8.0 bundled data.
+Unless stated otherwise, the examples use only the bundled data and need no API key. `getRouteGraph()` in the examples comes from this site's `src/site/map/route-data.ts` (a cached `loadRouteGraph()`, see [Data loading](data-loading#cache)); without that module, use your own cached `loadRouteGraph()`. The figures were measured with the 0.15.1 bundled data.
 
 ## 1. The smallest plan {#minimal}
 

@@ -34,7 +34,7 @@ sources:
 | `reasonDetails` | `RouteFailureReason[]?` | The same reasons as data; see [Steps as data](#directions) |
 | `error` | `{ code, message, params? }?` | On failure: error code, message (English) and the values in the message |
 
-The Barn → Centennial Hall (measured with 0.8.0): `distanceMeters` 988, `estimatedSeconds` 995.7, 13 legs, 47 edges, and `floors` `01-188:0B → 01-182:0B → 01-182:01 → name:Graduate Hotel:02 → 01-158:03 → 01-103:02`.
+The Barn → Centennial Hall (measured with 0.15.1): `distanceMeters` 988, `estimatedSeconds` 995.7, 13 legs, 47 edges, and `floors` `01-188:0B → 01-182:0B → 01-182:01 → name:Graduate Hotel:02 → 01-158:03 → 01-103:02`.
 
 ## Legs: PlannedRouteLeg {#legs}
 
@@ -117,7 +117,7 @@ CampusMap writes these texts with `labels.directions`, `labels.failureReasons` a
 
 ## Transitions: RouteTransition {#transitions}
 
-| `type` | Meaning | 0.8.0 example |
+| `type` | Meaning | 0.15.1 example |
 |---|---|---|
 | `enter-building` | Entering a building through an entrance | Into University Avenue Ramp (`01-188`), floor `0B` |
 | `exit-building` | Leaving a building through an entrance | Out of `01-103` |

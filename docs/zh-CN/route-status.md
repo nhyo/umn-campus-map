@@ -11,7 +11,7 @@ sources:
 ## 打包的状态不是实时状态 {#snapshot}
 
 > [!WARNING]
-> 0.8.0 的 `route-status.json` 有 1 175 条状态，**全部是 `open`**，来源都是数据规则 `project rule: every connection is open in both directions (no live status is used)`。UMN 没有公开的 Gopher Way 实时开放 / 关闭数据。所以每条路线都有 `assumed-open` 警告，界面不能把路线显示成“已确认开放”。
+> 0.15.1 的 `route-status.json` 有 1 175 条状态，**全部是 `open`**，来源都是数据规则 `project rule: every connection is open in both directions (no live status is used)`。UMN 没有公开的 Gopher Way 实时开放 / 关闭数据。所以每条路线都有 `assumed-open` 警告，界面不能把路线显示成“已确认开放”。
 
 一条状态记录：
 
@@ -42,7 +42,7 @@ console.log(getRouteStatusFreshness(graph, new Date('2027-01-01T00:00:00Z')).sta
 ```
 
 - `getRouteStatus(graph, targetId)`：返回该目标的状态或 `undefined`。
-- `getRouteStatusFreshness(graph, now = new Date())`：`updatedAt` 是 `manifest.sourceRetrievedAt`（或 `generatedAt`）与所有状态 `updatedAt` 中最晚的时间；`stale` 只比较 **manifest 的获取时间**与 `staleAfterSeconds`（0.8.0 为 604 800 秒 = 7 天）。
+- `getRouteStatusFreshness(graph, now = new Date())`：`updatedAt` 是 `manifest.sourceRetrievedAt`（或 `generatedAt`）与所有状态 `updatedAt` 中最晚的时间；`stale` 只比较 **manifest 的获取时间**与 `staleAfterSeconds`（0.15.1 为 604 800 秒 = 7 天）。
 
 > [!NOTE]
 > `stale` 不看远程状态的 `updatedAt`。也就是说，应用了新的远程状态后，只要打包数据超过 7 天，`stale` 仍然是 `true`，`planHybridRoute` 仍会加一条 `stale-status`（`info`）警告。如果接入了可靠的实时状态，可以根据自己的刷新时间判断是否显示这条警告。

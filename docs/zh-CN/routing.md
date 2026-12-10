@@ -60,7 +60,7 @@ if (edge) {
 | `allowInferredConnections` | `true` | 允许 `inferred` 连接（室外边不受此限制） |
 | `allowUnknownConnections` | `false` | 允许 `unknown` 占位连接 |
 | `allowRestricted` | `false` | 允许 `restricted` 边 |
-| `allowCardRequired` | `true` | 允许需要 U Card 的边（0.8.0 没有已知需要卡的边） |
+| `allowCardRequired` | `true` | 允许需要 U Card 的边（0.15.1 没有已知需要卡的边） |
 | `allowElevators` | `true` | 允许电梯 |
 | `allowStairs` | `true` | 允许楼梯（`accessibleOnly` 时忽略） |
 

@@ -91,13 +91,13 @@ The 250 m threshold of `long-outdoor` is this site's choice (`LONG_OUTDOOR_METER
 
 ### Data {#data-limits}
 
-| Limit | In 0.8.0 |
+| Limit | In 0.15.1 |
 |---|---|
 | Live statuses | None. All 1,175 statuses are `open` by data rule |
 | Accessibility | Edge `accessible`: `true` 774, `false` 79, `unknown` 884; segments: `unknown` 142, `false` 6, `true` 0 |
 | Door access | Edge `requiresCard`: `unknown` 754, `false` 983 (`false` on entrances comes from a data rule) |
 | Connection confidence | Edges: `official` 211, `inferred` 1,526, `unknown` 0 (outdoor edges not counted) |
-| Placeholder nodes | 8 `transition:*` nodes and 20 inferred edges with `needsManualReview: true`, **used by default** (transition type `unknown`) |
+| Placeholder nodes | 8 `transition:*` nodes and 16 inferred edges with `needsManualReview: true`, plus 2 `transition:gap:*` nodes and 4 inferred edges; **used by default** (transition type `unknown`) |
 | Assumed entrances | 121 `synthetic` entrances (the point nearest a path when a building has no mapped entrance) |
 | Access point floors | `floor` in `access-points.geojson` is always `'unknown'` |
 | Floor codes | Local to each building; the same code in two buildings does not mean the same height |
@@ -124,7 +124,7 @@ The 250 m threshold of `long-outdoor` is this site's choice (`LONG_OUTDOOR_METER
 |---|---|---|
 | Comment on `GopherWaySources` in `types.ts` | The data is not bundled | Bundled since 0.3.0 (`umn-campus-map/gopher-way-data`) |
 | The `RouteDataManifest` type | No `projectRules` field | `manifest.json` has `projectRules` (undeclared in the type) |
-| `EndpointError` | — | `name` is `'Error'`; `EndpointErrorCode` is not exported from the entry point |
+| `EndpointError` | — | `name` is `'Error'` |
 | The `floor-not-in-network` message | — | The floor list may end with an empty item (`02, 04, `) |
 | Error categories | `origin-not-found` and the like, as commonly written | Only exist in `planRoute`; see above |
 | Default of `allowUnknownAccessibility` | "unknown does not mean passable" | Planning treats `unknown` as passable by default (data rule) and flags it with a warning. Displays must still show `unknown` as "unknown" |

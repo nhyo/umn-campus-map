@@ -160,7 +160,7 @@ const labels: CampusMapLabelOverrides = {
 
 `bundledGopherWaySources` 是包内四个文件的 URL：
 
-| 键 | 文件 | 0.8.0 要素数 |
+| 键 | 文件 | 0.15.1 要素数 |
 |---|---|---|
 | `buildings` | `buildings.geojson` | 89（Polygon） |
 | `hallways` | `hallways.geojson` | 845 |
