@@ -14,6 +14,9 @@
 	import type { PlannedRoute } from '#lib/routing.js';
 	import { getBuildingInfo } from '#lib/building-info.js';
 	import { gopherWaySources } from '../site/config.js';
+	import { createMapPicker } from '#site/map/map-picker.js';
+
+	const picker = createMapPicker();
 
 	let index = $state.raw<CampusMapIndex | null>(null);
 	let status = $state<GopherWayStatus>(gopherWaySources ? 'loading' : 'unconfigured');
@@ -237,6 +240,7 @@
 			onIndexReady={(value) => (index = value)}
 			onStatusChange={(value) => (status = value)}
 			{plannedRoute}
+			onMapReady={picker.attach}
 		/>
 	</div>
 
@@ -282,7 +286,7 @@
 		{#if sheetExpanded || wide}
 			<div class="sheet-body">
 				{#if showDirections}
-					<DirectionsPanel bind:route={plannedRoute} onClose={() => (showDirections = false)} />
+					<DirectionsPanel bind:route={plannedRoute} {picker} onClose={() => (showDirections = false)} />
 				{:else if selectedBuilding && !showAbout}
 					<DetailsPanel
 						building={selectedBuilding}

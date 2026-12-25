@@ -1,23 +1,34 @@
 <script lang="ts">
-	import { ArrowDownUp, LoaderCircle, X } from '@lucide/svelte';
+	import { ArrowDownUp, LoaderCircle, MapPin, X } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import {
 		getRouteInstructions,
 		planHybridRoute,
+		type HybridRouteEndpoint,
 		type PlannedRoute,
 		type RouteGraph,
 		type RoutingBuilding
 	} from '#lib/routing.js';
 	import { getRouteGraph } from '#site/map/route-data.js';
 	import { ROUTE_MODE_COLORS, ROUTE_MODE_LABELS } from '#lib';
-	import { formatLength } from './config.js';
+	import type { FeatureCollection } from 'geojson';
+	import { buildingsAt, type MapPicker, type MapPoint } from '#site/map/map-picker.js';
+	import { checkEndpoint } from '#site/map/route-endpoints.js';
+	import { formatLength, gopherWaySources } from './config.js';
+
+	type Side = 'origin' | 'destination';
+	/** Select value of an endpoint that is a point on the map, not a building. */
+	const ON_MAP = '@map';
 
 	let {
 		route = $bindable(null),
+		picker,
 		onClose
 	}: {
 		/** The planned route, shown on the map by the page. */
 		route?: PlannedRoute | null;
+		/** Picks places on the page's map. */
+		picker: MapPicker;
 		onClose?: () => void;
 	} = $props();
 
@@ -33,6 +44,16 @@
 	let avoidStairs = $state(false);
 	let allowFullExternalFallback = $state(false);
 	let maxOutdoor = $state(350);
+
+	// Choosing the start and destination by clicking the map.
+	let picking = $state<Side | null>(null);
+	let pickError = $state<{ side: Side; text: string } | null>(null);
+	let destinationChosen = $state(false);
+	let footprints = $state.raw<FeatureCollection | null>(null);
+	/** Clicked places without a building under them: the endpoint is the point itself. */
+	let points = $state<Record<Side, MapPoint | null>>({ origin: null, destination: null });
+	/** Clicked places, building or not, for the A / B pins. */
+	let pins = $state<Record<Side, MapPoint | null>>({ origin: null, destination: null });
 
 	const buildings = $derived(
 		(graph?.buildings ?? [])
@@ -56,14 +77,99 @@
 	onMount(() => {
 		// The routing data (about 2 MB) is only fetched once the panel is opened.
 		getRouteGraph()
-			.then((value) => (graph = value))
+			.then((value) => {
+				graph = value;
+				// The defaults are UMN buildings; another campus's data does not have them.
+				const known = new Set(value.buildings?.map((b) => b.id));
+				if (!known.has(fromId)) fromId = '';
+				if (!known.has(toId)) toId = '';
+			})
 			.catch((error: unknown) => {
 				console.error('Unable to load the routing data.', error);
 				loadError = 'The routing data could not be loaded.';
 			});
+		// Without footprints a click still gives a point.
+		if (gopherWaySources) {
+			fetch(gopherWaySources.buildings)
+				.then((response) => (response.ok ? response.json() : null))
+				.then((value) => (footprints = value))
+				.catch((error: unknown) => console.warn('No building footprints for map clicks.', error));
+		}
 	});
 
+	$effect(() => {
+		picker.listen(picking ? pick : null);
+		return () => picker.listen(null);
+	});
+
+	// The planned route draws its own A and B.
+	$effect(() => {
+		picker.showPins(route?.status === 'success' ? {} : { ...pins });
+		return () => picker.showPins({});
+	});
+
+	function togglePick(side: Side) {
+		picking = picking === side ? null : side;
+		pickError = null;
+	}
+
+	/** A building was chosen from the list. */
+	function changed(side: Side) {
+		if (side === 'origin') fromFloor = '';
+		else {
+			toFloor = '';
+			destinationChosen = true;
+		}
+		pins[side] = (side === 'origin' ? fromId : toId) === ON_MAP ? points[side] : null;
+		pickError = null;
+	}
+
+	/** The map was clicked: the building there, or else the point itself. */
+	function pick(point: MapPoint) {
+		if (!graph || !picking) return;
+		const side = picking;
+		const g = graph;
+		const buildingId = buildingsAt(footprints, point).find(
+			(id) => buildings.some((b) => b.id === id) && checkEndpoint(g, { buildingId: id }).ok
+		);
+		if (!buildingId) {
+			const check = checkEndpoint(g, point);
+			if (!check.ok) {
+				pickError = { side, text: 'No walkway or entrance near that point. Click closer to a path or building.' };
+				return;
+			}
+			points[side] = point;
+		}
+		if (side === 'origin') {
+			fromId = buildingId ?? ON_MAP;
+			fromFloor = '';
+		} else {
+			toId = buildingId ?? ON_MAP;
+			toFloor = '';
+			destinationChosen = true;
+		}
+		pins[side] = point;
+		pickError = null;
+		route = null;
+		// Start first, then straight on to the destination unless there is one already.
+		picking = side === 'origin' && !destinationChosen ? 'destination' : null;
+	}
+
+	function endpoint(side: Side): HybridRouteEndpoint {
+		const id = side === 'origin' ? fromId : toId;
+		const floor = side === 'origin' ? fromFloor : toFloor;
+		const point = points[side];
+		if (id === ON_MAP && point) return { ...point, label: 'the point on the map' };
+		return { buildingId: id, floor: floor || undefined };
+	}
+
+	const samePlace = $derived(fromId === toId && fromId !== ON_MAP && fromFloor === toFloor);
+
 	function swap() {
+		points = { origin: points.destination, destination: points.origin };
+		pins = { origin: pins.destination, destination: pins.origin };
+		destinationChosen = true;
+		pickError = null;
 		[fromId, toId] = [toId, fromId];
 		[fromFloor, toFloor] = [toFloor, fromFloor];
 	}
@@ -71,12 +177,13 @@
 	async function plan(event: SubmitEvent) {
 		event.preventDefault();
 		if (!graph) return;
+		picking = null;
 		planning = true;
 		try {
 			route = await planHybridRoute({
 				graph,
-				origin: { buildingId: fromId, floor: fromFloor || undefined },
-				destination: { buildingId: toId, floor: toFloor || undefined },
+				origin: endpoint('origin'),
+				destination: endpoint('destination'),
 				preferences: {
 					requireAccessible,
 					avoidStairs,
@@ -98,6 +205,8 @@
 	};
 </script>
 
+<svelte:window onkeydown={(event) => event.key === 'Escape' && (picking = null)} />
+
 <div class="directions">
 	<div class="head">
 		<h2>Directions</h2>
@@ -116,12 +225,24 @@
 		<form onsubmit={plan}>
 			<label>
 				<span>From</span>
-				<select bind:value={fromId} onchange={() => (fromFloor = '')}>
+				<select bind:value={fromId} onchange={() => changed('origin')}>
+					<option value="" disabled>Choose a building</option>
+					{#if points.origin}<option value={ON_MAP}>Point on the map</option>{/if}
 					{#each buildings as building (building.id)}
 						<option value={building.id}>{building.name}{building.gopherWay ? '' : ' (no Gopher Way)'}</option>
 					{/each}
 				</select>
 			</label>
+			<button
+				type="button"
+				class="pick"
+				aria-pressed={picking === 'origin'}
+				onclick={() => togglePick('origin')}
+			>
+				<MapPin size={15} aria-hidden="true" />
+				{picking === 'origin' ? 'Click the map… (Esc to cancel)' : 'Choose start on the map'}
+			</button>
+			{#if pickError?.side === 'origin'}<p class="error" role="alert">{pickError.text}</p>{/if}
 			{#if fromFloors.length > 1}
 				<label class="floor">
 					<span>Floor</span>
@@ -136,12 +257,24 @@
 			</button>
 			<label>
 				<span>To</span>
-				<select bind:value={toId} onchange={() => (toFloor = '')}>
+				<select bind:value={toId} onchange={() => changed('destination')}>
+					<option value="" disabled>Choose a building</option>
+					{#if points.destination}<option value={ON_MAP}>Point on the map</option>{/if}
 					{#each buildings as building (building.id)}
 						<option value={building.id}>{building.name}{building.gopherWay ? '' : ' (no Gopher Way)'}</option>
 					{/each}
 				</select>
 			</label>
+			<button
+				type="button"
+				class="pick"
+				aria-pressed={picking === 'destination'}
+				onclick={() => togglePick('destination')}
+			>
+				<MapPin size={15} aria-hidden="true" />
+				{picking === 'destination' ? 'Click the map… (Esc to cancel)' : 'Choose destination on the map'}
+			</button>
+			{#if pickError?.side === 'destination'}<p class="error" role="alert">{pickError.text}</p>{/if}
 			{#if toFloors.length > 1}
 				<label class="floor">
 					<span>Floor</span>
@@ -166,7 +299,7 @@
 				</label>
 			</fieldset>
 
-			<button type="submit" class="primary" disabled={planning || fromId === toId && fromFloor === toFloor}>
+			<button type="submit" class="primary" disabled={planning || !fromId || !toId || samePlace}>
 				{planning ? 'Planning…' : 'Find route'}
 			</button>
 		</form>
@@ -257,6 +390,25 @@
 		border: 1px solid #d8d2d3;
 		border-radius: 0.5rem;
 		font: inherit;
+	}
+
+	.pick {
+		display: inline-flex;
+		align-items: center;
+		justify-self: start;
+		gap: 0.3rem;
+		padding: 0.25rem 0.65rem;
+		border: 1px solid #d8d2d3;
+		border-radius: 999px;
+		color: #7a0019;
+		background: #fff;
+		font-size: 0.8rem;
+		font-weight: 650;
+	}
+
+	.pick[aria-pressed='true'] {
+		border-color: #ffcc33;
+		background: #ffcc33;
 	}
 
 	.floor {
@@ -411,6 +563,7 @@
 	}
 
 	.error {
+		margin: 0;
 		color: #7a0019;
 	}
 </style>
