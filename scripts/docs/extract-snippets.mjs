@@ -48,8 +48,8 @@ writeFileSync(
 	) + '\n'
 );
 
-// Side-effect CSS imports (CampusMap imports leaflet/dist/leaflet.css), which Vite handles.
-writeFileSync(join(OUT, 'ambient.d.ts'), "declare module '*.css';\n");
+// What Vite handles: CSS imports (CampusMap imports leaflet/dist/leaflet.css) and import.meta.env.
+writeFileSync(join(OUT, 'ambient.d.ts'), '/// <reference types="vite/client" />\n');
 
 let count = 0;
 let skipped = 0;
