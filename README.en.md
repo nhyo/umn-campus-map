@@ -69,7 +69,7 @@ This replaces both `data/display/` and `data/routing/`. The route loader first r
 The package ships as a GitHub Release asset; it is not published to the npm registry:
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.1/umn-campus-map-0.15.1.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.2/umn-campus-map-0.15.2.tgz
 ```
 
 It needs `svelte@^5`.

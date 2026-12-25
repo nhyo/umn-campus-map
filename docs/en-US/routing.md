@@ -60,7 +60,7 @@ if (edge) {
 | `allowInferredConnections` | `true` | Allow `inferred` connections (outdoor edges are not affected) |
 | `allowUnknownConnections` | `false` | Allow `unknown` placeholder connections |
 | `allowRestricted` | `false` | Allow `restricted` edges |
-| `allowCardRequired` | `true` | Allow edges that need a U Card (0.15.1 has no edges known to need one) |
+| `allowCardRequired` | `true` | Allow edges that need a U Card (0.15.2 has no edges known to need one) |
 | `allowElevators` | `true` | Allow elevators |
 | `allowStairs` | `true` | Allow stairs (ignored with `accessibleOnly`) |
 
@@ -104,7 +104,7 @@ console.log(hit?.node.id, hit?.distanceMeters);
 
 ## planRoute {#plan-route}
 
-`planRoute` is the single-pass shortest path planner of earlier versions (still exported in 0.15.1). It has **no** staged Gopher Way-first logic and no outdoor distance limit.
+`planRoute` is the single-pass shortest path planner of earlier versions (still exported in 0.15.2). It has **no** staged Gopher Way-first logic and no outdoor distance limit.
 
 ```ts
 import { loadRouteGraph, planRoute } from 'umn-campus-map/routing';
