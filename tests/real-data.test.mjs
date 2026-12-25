@@ -135,6 +135,22 @@ describe('compatibility', () => {
 		assert.equal(route.found, true);
 	});
 
+	it('keeps entrance links when the outdoor ways are in the nodes and edges files', () => {
+		// As campus-map-builder writes them for a GeoJSON source: no outdoor network file.
+		const { outdoorNetwork, ...rest } = raw;
+		void outdoorNetwork;
+		const feature = ({ geometry, ...properties }) => ({ type: 'Feature', geometry, properties });
+		const outdoorNodes = graph.nodes
+			.filter((n) => n.type === 'outdoor')
+			.map(({ lat, lng, ...node }) => feature({ ...node, geometry: { type: 'Point', coordinates: [lng, lat] } }));
+		const outdoorEdges = graph.edges.filter((e) => e.mode === 'outdoor').map(feature);
+		const add = (file, extra) => ({ ...file, features: [...file.features, ...extra] });
+		const inline = parseRouteData({ ...rest, nodes: add(raw.nodes, outdoorNodes), edges: add(raw.edges, outdoorEdges) });
+		const links = (data) => data.edges.filter((e) => e.mode === 'outdoor-connection').map((e) => e.id).sort();
+		assert.ok(links(graph).length > 0);
+		assert.deepEqual(links(inline), links(graph));
+	});
+
 	it('works without the outdoor network and building list', async () => {
 		const { outdoorNetwork, buildings, ...indoorOnly } = raw;
 		void outdoorNetwork;

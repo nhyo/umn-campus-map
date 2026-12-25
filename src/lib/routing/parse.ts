@@ -130,8 +130,13 @@ export function parseRouteData(input: RawRouteData): RouteData {
 		nodes.push(...outdoor.nodes);
 		edges.push(...outdoor.edges);
 	}
-	// Without the outdoor network, entrance links to outdoor ways would point nowhere.
-	const kept = raw.outdoorNetwork === undefined ? edges.filter((edge) => edge.mode !== 'outdoor-connection') : edges;
+	// Without the outdoor network file, entrance links to its ways would point nowhere. Outdoor
+	// ways can also be in the nodes and edges files themselves: links to those stay.
+	const nodeIds = new Set(nodes.map((node) => node.id));
+	const kept =
+		raw.outdoorNetwork === undefined
+			? edges.filter((edge) => edge.mode !== 'outdoor-connection' || (nodeIds.has(edge.from) && nodeIds.has(edge.to)))
+			: edges;
 
 	return {
 		manifest: raw.manifest as RouteDataManifest,
