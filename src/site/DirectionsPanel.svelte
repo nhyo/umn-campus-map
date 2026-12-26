@@ -1,3 +1,27 @@
+<script module lang="ts">
+	import type { MapPoint } from '#site/map/map-picker.js';
+
+	type Side = 'origin' | 'destination';
+
+	// The form outlives the panel: the page removes the panel when it is closed (or the
+	// sheet is folded) but keeps showing the planned route, and the two must agree.
+	let fromId = $state('01-050');
+	let toId = $state('01-068');
+	let fromFloor = $state('');
+	let toFloor = $state('');
+	let requireAccessible = $state(false);
+	let avoidStairs = $state(false);
+	let allowFullExternalFallback = $state(false);
+	let maxOutdoor = $state(350);
+	let destinationChosen = $state(false);
+	/** Clicked places without a building under them: the endpoint is the point itself. */
+	let points = $state<Record<Side, MapPoint | null>>({ origin: null, destination: null });
+	/** Clicked places, building or not, for the A / B pins. */
+	let pins = $state<Record<Side, MapPoint | null>>({ origin: null, destination: null });
+	/** Counts changes, so a plan that was overtaken by one is dropped. */
+	let revision = 0;
+</script>
+
 <script lang="ts">
 	import { ArrowDownUp, LoaderCircle, MapPin, X } from '@lucide/svelte';
 	import { onMount } from 'svelte';
@@ -12,11 +36,10 @@
 	import { getRouteGraph } from '#site/map/route-data.js';
 	import { ROUTE_MODE_COLORS, ROUTE_MODE_LABELS } from '#lib';
 	import type { FeatureCollection } from 'geojson';
-	import { buildingsAt, type MapPicker, type MapPoint } from '#site/map/map-picker.js';
+	import { buildingsAt, type MapPicker } from '#site/map/map-picker.js';
 	import { checkEndpoint } from '#site/map/route-endpoints.js';
 	import { formatLength, gopherWaySources } from './config.js';
 
-	type Side = 'origin' | 'destination';
 	/** Select value of an endpoint that is a point on the map, not a building. */
 	const ON_MAP = '@map';
 
@@ -36,24 +59,10 @@
 	let loadError = $state<string | null>(null);
 	let planning = $state(false);
 
-	let fromId = $state('01-050');
-	let toId = $state('01-068');
-	let fromFloor = $state('');
-	let toFloor = $state('');
-	let requireAccessible = $state(false);
-	let avoidStairs = $state(false);
-	let allowFullExternalFallback = $state(false);
-	let maxOutdoor = $state(350);
-
 	// Choosing the start and destination by clicking the map.
 	let picking = $state<Side | null>(null);
 	let pickError = $state<{ side: Side; text: string } | null>(null);
-	let destinationChosen = $state(false);
 	let footprints = $state.raw<FeatureCollection | null>(null);
-	/** Clicked places without a building under them: the endpoint is the point itself. */
-	let points = $state<Record<Side, MapPoint | null>>({ origin: null, destination: null });
-	/** Clicked places, building or not, for the A / B pins. */
-	let pins = $state<Record<Side, MapPoint | null>>({ origin: null, destination: null });
 
 	const buildings = $derived(
 		(graph?.buildings ?? [])
@@ -113,6 +122,13 @@
 		pickError = null;
 	}
 
+	/** The planned route answers the form as it was: any change to the form takes it away. */
+	function clearRoute() {
+		revision += 1;
+		planning = false;
+		route = null;
+	}
+
 	/** A building was chosen from the list. */
 	function changed(side: Side) {
 		if (side === 'origin') fromFloor = '';
@@ -150,7 +166,7 @@
 		}
 		pins[side] = point;
 		pickError = null;
-		route = null;
+		clearRoute();
 		// Start first, then straight on to the destination unless there is one already.
 		picking = side === 'origin' && !destinationChosen ? 'destination' : null;
 	}
@@ -170,17 +186,20 @@
 		pins = { origin: pins.destination, destination: pins.origin };
 		destinationChosen = true;
 		pickError = null;
+		clearRoute();
 		[fromId, toId] = [toId, fromId];
 		[fromFloor, toFloor] = [toFloor, fromFloor];
 	}
 
-	async function plan(event: SubmitEvent) {
-		event.preventDefault();
+	/** `walkOutdoors`: the user asked for an outdoor route this once, after there was no other. */
+	async function plan(walkOutdoors = false) {
 		if (!graph) return;
 		picking = null;
+		clearRoute();
+		const current = revision;
 		planning = true;
 		try {
-			route = await planHybridRoute({
+			const planned = await planHybridRoute({
 				graph,
 				origin: endpoint('origin'),
 				destination: endpoint('destination'),
@@ -189,12 +208,24 @@
 					avoidStairs,
 					maxOutdoorDistanceMeters: maxOutdoor
 				},
-				allowFullExternalFallback
+				allowFullExternalFallback: allowFullExternalFallback || walkOutdoors
 			});
+			if (current === revision) route = planned;
 		} finally {
-			planning = false;
+			if (current === revision) planning = false;
 		}
 	}
+
+	/** No route, but only because walking outdoors all the way was not allowed. */
+	const canWalkOutdoors = $derived(
+		route?.status === 'no-route' && !!route.reasonDetails?.some((reason) => reason.kind === 'full-fallback-not-allowed')
+	);
+	const failureLines = $derived.by(() => {
+		if (!route || route.status === 'success') return [];
+		const details = route.reasonDetails;
+		const reasons = (route.reasons ?? []).filter((_, i) => details?.[i]?.kind !== 'full-fallback-not-allowed');
+		return canWalkOutdoors ? reasons : [...getRouteInstructions(route), ...reasons];
+	});
 
 	const strategyLabel: Record<string, string> = {
 		'gopher-way-only': 'Gopher Way only',
@@ -222,7 +253,13 @@
 	{:else if !graph}
 		<p class="muted"><LoaderCircle size={16} class="spin" aria-hidden="true" /> Loading routing data…</p>
 	{:else}
-		<form onsubmit={plan}>
+		<form
+			onsubmit={(event) => {
+				event.preventDefault();
+				plan();
+			}}
+			onchange={clearRoute}
+		>
 			<label>
 				<span>From</span>
 				<select bind:value={fromId} onchange={() => changed('origin')}>
@@ -336,14 +373,19 @@
 						</ul>
 					{/if}
 				{:else}
-					<p class="strategy">No route</p>
-					<ul class="warnings">
-						{#each getRouteInstructions(route).concat(route.reasons ?? []) as line, i (i)}
-							<li class="warning">{line}</li>
-						{/each}
-					</ul>
+					<p class="strategy">{canWalkOutdoors ? 'No Gopher Way route between these places' : 'No route'}</p>
+					{#if canWalkOutdoors}
+						<button type="button" class="primary" onclick={() => plan(true)}>Walk outdoors instead</button>
+					{/if}
+					{#if failureLines.length}
+						<ul class="warnings">
+							{#each failureLines as line, i (i)}
+								<li class="warning">{line}</li>
+							{/each}
+						</ul>
+					{/if}
 				{/if}
-				<button type="button" class="link" onclick={() => (route = null)}>Clear route</button>
+				<button type="button" class="link" onclick={clearRoute}>Clear route</button>
 			</section>
 		{/if}
 	{/if}
