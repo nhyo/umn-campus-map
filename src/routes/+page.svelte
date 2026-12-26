@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { BookOpen, ChevronDown, ChevronUp, Info, Route, Search } from '@lucide/svelte';
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import {
 		CampusMap,
@@ -15,6 +16,7 @@
 	import { getBuildingInfo } from '#lib/building-info.js';
 	import { gopherWaySources } from '../site/config.js';
 	import { createMapPicker } from '#site/map/map-picker.js';
+	import { parseRouteLink } from '#site/map/route-link.js';
 
 	const picker = createMapPicker();
 
@@ -110,6 +112,15 @@
 		}
 	}
 
+	/** A link to a route opens the directions, which read and plan it. */
+	function openRouteLink() {
+		if (!parseRouteLink(location.hash)) return;
+		showDirections = true;
+		showAbout = false;
+		sheetExpanded = true;
+	}
+	onMount(openRouteLink);
+
 	// Map clicks open the sheet so the selection's details are visible.
 	$effect(() => {
 		if (selectedBuildingId && !showDirections) {
@@ -119,7 +130,7 @@
 	});
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
+<svelte:window bind:innerWidth={viewportWidth} onhashchange={openRouteLink} />
 
 <svelte:head>
 	<title>UMN Campus Explorer | Gopher Way map</title>

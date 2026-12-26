@@ -42,6 +42,7 @@ src/lib/map/
   route-storage.ts       收藏、已保存路线、历史、偏好（保存请求而不是路线几何）
   route-format.ts        距离/时间格式、策略/路线段/阶段标签、警告建议、中文路线说明
   map-picker.ts          在地图上点选位置，找出点到的建筑（不属于库，经 `onMapReady` 接入）
+  route-link.ts          路线链接：表单内容 ↔ 网址 `#` 后面的部分（不发给服务器）
 src/lib/components/
   BuildingSearch.svelte  搜索框：本地精确/模糊搜索 + 可选远程搜索
   RoutePlanner.svelte    起点、终点、楼层、偏好、完整 fallback 开关

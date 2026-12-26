@@ -42,6 +42,7 @@ src/lib/map/
   route-storage.ts       Favourites, saved routes, history, preferences (stores requests, not route geometry)
   route-format.ts        Distance/time formats, strategy/leg/stage labels, warning advice, localized instructions
   map-picker.ts          Picking places on the map and the building under a click (not in the library; attached through `onMapReady`)
+  route-link.ts          Route links: the form's values ↔ the part of the address after `#` (not sent to the server)
 src/lib/components/
   BuildingSearch.svelte  Search box: local exact/fuzzy search + optional remote search
   RoutePlanner.svelte    Origin, destination, floors, preferences, full fallback switch

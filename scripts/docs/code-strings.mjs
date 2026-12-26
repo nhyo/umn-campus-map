@@ -24,6 +24,7 @@ export const CODE_STRINGS = [
 	['收藏、已保存路线、历史、偏好（保存请求而不是路线几何）', 'Favourites, saved routes, history, preferences (stores requests, not route geometry)'],
 	['距离/时间格式、策略/路线段/阶段标签、警告建议、中文路线说明', 'Distance/time formats, strategy/leg/stage labels, warning advice, localized instructions'],
 	['在地图上点选位置，找出点到的建筑（不属于库，经 `onMapReady` 接入）', 'Picking places on the map and the building under a click (not in the library; attached through `onMapReady`)'],
+	['路线链接：表单内容 ↔ 网址 `#` 后面的部分（不发给服务器）', 'Route links: the form\'s values ↔ the part of the address after `#` (not sent to the server)'],
 	['搜索框：本地精确/模糊搜索 + 可选远程搜索', 'Search box: local exact/fuzzy search + optional remote search'],
 	['起点、终点、楼层、偏好、完整 fallback 开关', 'Origin, destination, floors, preferences, full fallback switch'],
 	['策略、距离、时间、阶段、路线段、转换、警告、无路线原因', 'Strategy, distance, time, stages, legs, transitions, warnings, no-route reasons'],

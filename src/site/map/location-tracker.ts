@@ -79,6 +79,31 @@ export function createRouteFollower(options: Omit<LocationTrackerOptions, 'onErr
 	};
 }
 
+/**
+ * One fix, for "start from where I am". Browsers ask the user first, and only allow it
+ * on https or localhost. Rejects with a sentence for the user.
+ */
+export function getCurrentLocation(): Promise<{ lat: number; lng: number; accuracyMeters: number }> {
+	return new Promise((resolve, reject) => {
+		if (!navigator.geolocation) {
+			reject(new Error('This browser cannot tell where you are. Choose the start on the map.'));
+			return;
+		}
+		navigator.geolocation.getCurrentPosition(
+			({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude, accuracyMeters: coords.accuracy }),
+			(error) =>
+				reject(
+					new Error(
+						error.code === error.PERMISSION_DENIED
+							? 'Location access is blocked. Allow it for this site, or choose the start on the map.'
+							: 'Your location could not be found. Try again, or choose the start on the map.'
+					)
+				),
+			{ enableHighAccuracy: true, maximumAge: 30_000, timeout: 15_000 }
+		);
+	});
+}
+
 /** Starts navigator.geolocation.watchPosition(); returns a stop function. */
 export function startLocationTracking(options: LocationTrackerOptions): () => void {
 	if (typeof navigator === 'undefined' || !navigator.geolocation) {
