@@ -443,7 +443,8 @@ async function planPart(
 
 	// Stage 4: the whole route from an outdoor provider, only when allowed.
 	if (prefs.allowFullExternalFallback) {
-		const chain = [...providerList(providers), createLocalOutdoorRoutingProvider(ctx.graph)];
+		// The local network keeps to the preferences, such as step-free only.
+		const chain = [...providerList(providers), createLocalOutdoorRoutingProvider(ctx.graph, { preferences: prefs })];
 		const destinationPoint = handoverPoint(ctx.graph, to, { lat: from.lat, lng: from.lng });
 		const originPoint = handoverPoint(ctx.graph, from, destinationPoint);
 		for (const provider of chain) {

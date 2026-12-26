@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
-import { at, fixtureGraph, mockProvider } from './fixtures.mjs';
+import { at, fixtureData, fixtureGraph, mockProvider } from './fixtures.mjs';
 import {
 	applyRouteStatuses,
+	buildRouteGraph,
 	createFallbackBuildingSearchProvider,
 	createFallbackOutdoorRoutingProvider,
 	createLocalBuildingSearchProvider,
@@ -224,6 +225,35 @@ describe('full external fallback', () => {
 		assert.deepEqual(route.providerIds, ['local-osm']);
 		assert.ok(route.legs[0].edgeIds.length > 0);
 		assert.ok(route.warnings.some((w) => w.code === 'provider-error'));
+	});
+
+	it('does not start on a path that is cut off from the network', async () => {
+		// A courtyard path, closer to the entrance of A than the street is.
+		const data = fixtureData();
+		const street = data.edges.find((e) => e.id === 'edge:osm:1');
+		const node = data.nodes.find((n) => n.id === 'osm:0');
+		data.nodes.push({ ...node, id: 'osm:court1', ...at(0, 3) }, { ...node, id: 'osm:court2', ...at(5, 3) });
+		data.edges.push({ ...street, id: 'edge:osm:court', from: 'osm:court1', to: 'osm:court2' });
+		const graph = buildRouteGraph(data);
+		for (const [from, to] of [['A', 'B'], ['B', 'A']]) {
+			const route = await planHybridRoute({
+				graph,
+				origin: { buildingId: from },
+				destination: { buildingId: to },
+				preferences: { maxOutdoorDistanceMeters: 50, allowFullExternalFallback: true }
+			});
+			assert.equal(route.status, 'success');
+			assert.equal(route.legs[0].edgeIds.length, 5);
+			valid(graph, route);
+		}
+	});
+
+	it('keeps to the preferences of the request', async () => {
+		const graph = fixtureGraph({ 'edge:osm:3': { accessible: false } });
+		const request = { graph, origin: { buildingId: 'A' }, destination: { buildingId: 'B' }, allowFullExternalFallback: true };
+		const limit = { maxOutdoorDistanceMeters: 50 };
+		assert.equal((await planHybridRoute({ ...request, preferences: limit })).status, 'success');
+		assert.notEqual((await planHybridRoute({ ...request, preferences: { ...limit, requireAccessible: true } })).status, 'success');
 	});
 });
 

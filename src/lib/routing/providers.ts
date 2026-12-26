@@ -1,9 +1,9 @@
 // Outdoor routing providers: the bundled OpenStreetMap network, any REST service
 // (through mappers supplied by the host app), and a fallback chain.
 import type { LineString, MultiLineString } from 'geojson';
-import { createContext, outdoorOnlySearch } from './engine.js';
+import { createContext, evaluateEdge, outdoorOnlySearch, type PlanContext } from './engine.js';
 import { distanceMeters, linesOf } from './geo.js';
-import type { RouteGraph } from './graph.js';
+import { isOutdoorEdge, type RouteGraph } from './graph.js';
 import {
 	DEFAULT_HYBRID_ROUTE_PREFERENCES,
 	type HybridRoutePreferences,
@@ -30,13 +30,69 @@ export function checkProviderLeg(leg: PlannedRouteLeg, providerId: string): void
 	if (!leg.providerId) throw new Error(`${providerId}: leg without providerId`);
 }
 
-function nearestOutdoorNode(graph: RouteGraph, point: { lat: number; lng: number }, max: number) {
-	let best: { node: RouteNode; d: number } | null = null;
+interface Snap {
+	node: RouteNode;
+	d: number;
+}
+
+/** Outdoor nodes within `max` metres of a point, nearest first. */
+function outdoorNodesNear(graph: RouteGraph, point: { lat: number; lng: number }, max: number): Snap[] {
 	const p = [point.lng, point.lat];
+	const near: Snap[] = [];
 	for (const node of graph.nodes) {
 		if (node.type !== 'outdoor') continue;
 		const d = distanceMeters([node.lng, node.lat], p);
-		if (d <= max && (!best || d < best.d)) best = { node, d };
+		if (d <= max) near.push({ node, d });
+	}
+	return near.sort((a, b) => a.d - b.d);
+}
+
+/** Labels every outdoor node with the connected part of the usable outdoor ways it is in. */
+function outdoorParts(ctx: PlanContext): Map<string, string> {
+	const { graph } = ctx;
+	const neighbours = new Map<string, string[]>();
+	const link = (from: string, to: string) => {
+		const list = neighbours.get(from);
+		if (list) list.push(to);
+		else neighbours.set(from, [to]);
+	};
+	for (const edge of graph.edges) {
+		if (!isOutdoorEdge(edge) || !evaluateEdge(ctx, edge).usable) continue;
+		if (graph.nodeById.get(edge.from)?.type !== 'outdoor' || graph.nodeById.get(edge.to)?.type !== 'outdoor') continue;
+		link(edge.from, edge.to);
+		link(edge.to, edge.from);
+	}
+	const parts = new Map<string, string>();
+	for (const start of neighbours.keys()) {
+		if (parts.has(start)) continue;
+		parts.set(start, start);
+		const stack = [start];
+		while (stack.length) {
+			for (const next of neighbours.get(stack.pop() as string) ?? []) {
+				if (parts.has(next)) continue;
+				parts.set(next, start);
+				stack.push(next);
+			}
+		}
+	}
+	return parts;
+}
+
+/** The closest pair of outdoor nodes that are in the same connected part of the network. */
+function snapToSamePart(parts: Map<string, string>, origins: Snap[], destinations: Snap[]): [Snap, Snap] | null {
+	const nearestPerPart = (snaps: Snap[]) => {
+		const nearest = new Map<string, Snap>();
+		for (const snap of snaps) {
+			const part = parts.get(snap.node.id);
+			if (part && !nearest.has(part)) nearest.set(part, snap);
+		}
+		return nearest;
+	};
+	const ends = nearestPerPart(destinations);
+	let best: [Snap, Snap] | null = null;
+	for (const [part, a] of nearestPerPart(origins)) {
+		const b = ends.get(part);
+		if (b && (!best || a.d + b.d < best[0].d + best[1].d)) best = [a, b];
 	}
 	return best;
 }
@@ -44,7 +100,8 @@ function nearestOutdoorNode(graph: RouteGraph, point: { lat: number; lng: number
 /**
  * Walking routes on the bundled OpenStreetMap network (no key, no network access).
  * Points are joined to the nearest outdoor way node within `maxSnapMeters` (default 60 m);
- * that short gap is reported, not drawn.
+ * that short gap is reported, not drawn. When the nearest nodes are not connected (a
+ * courtyard path, a mapped fragment), the nearest pair that is connected is used.
  */
 export function createLocalOutdoorRoutingProvider(
 	graph: RouteGraph,
@@ -53,15 +110,26 @@ export function createLocalOutdoorRoutingProvider(
 	const max = options.maxSnapMeters ?? 60;
 	const prefs = { ...DEFAULT_HYBRID_ROUTE_PREFERENCES, ...options.preferences, preferIndoor: false };
 	const namer = defaultBuildingNamer(graph);
+	let parts: Map<string, string> | null = null;
 	return {
 		id: LOCAL_OSM_PROVIDER,
 		async plan(request: OutdoorRoutingRequest) {
 			if (request.profile && request.profile !== 'walking') throw new Error(`${LOCAL_OSM_PROVIDER}: only walking is supported`);
-			const a = nearestOutdoorNode(graph, request.origin, max);
-			const b = nearestOutdoorNode(graph, request.destination, max);
+			const origins = outdoorNodesNear(graph, request.origin, max);
+			const destinations = outdoorNodesNear(graph, request.destination, max);
+			let a = origins[0];
+			let b = destinations[0];
 			if (!a || !b) throw new Error(`${LOCAL_OSM_PROVIDER}: no outdoor way within ${max} m of the ${a ? 'destination' : 'origin'}`);
 			const ctx = createContext(graph, prefs);
-			const result = a.node.id === b.node.id ? { reached: a.node.id, steps: [] } : outdoorOnlySearch(ctx, a.node.id, b.node.id);
+			const walk = () => (a.node.id === b.node.id ? { reached: a.node.id, steps: [] } : outdoorOnlySearch(ctx, a.node.id, b.node.id));
+			let result = walk();
+			if (!result.reached) {
+				const pair = snapToSamePart((parts ??= outdoorParts(ctx)), origins, destinations);
+				if (pair) {
+					[a, b] = pair;
+					result = walk();
+				}
+			}
 			if (!result.reached) throw new Error(`${LOCAL_OSM_PROVIDER}: the outdoor network does not connect the two points`);
 			const legs = buildLegs(graph, result.steps, { outdoorMode: 'outdoor-walk', namer });
 			const from = { lat: request.origin.lat, lng: request.origin.lng };

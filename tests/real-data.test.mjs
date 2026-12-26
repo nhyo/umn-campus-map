@@ -79,6 +79,21 @@ describe('bundled data', () => {
 		assert.ok(fallback.warnings.some((w) => w.code === 'no-gopher-way'));
 		assertValid(fallback);
 	});
+
+	it('plans an outdoor route for buildings next to a path that leads nowhere', async () => {
+		// Northrop, Rapson Hall and Mechanical Engineering -> Centennial Hall.
+		for (const buildingId of ['01-053', '01-112', '01-265']) {
+			const route = await planHybridRoute({
+				graph,
+				origin: { buildingId },
+				destination: { buildingId: '01-068' },
+				preferences: { allowOutdoorFallback: false },
+				allowFullExternalFallback: true
+			});
+			assert.equal(route.status, 'success', buildingId);
+			assertValid(route);
+		}
+	});
 });
 
 describe('project rules', () => {

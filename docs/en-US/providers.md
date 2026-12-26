@@ -45,9 +45,9 @@ The call goes (`remote.ts`): `requestMapper` → `fetch` → on a non-2xx status
 `createLocalOutdoorRoutingProvider(graph, { maxSnapMeters?, preferences? })` plans on the bundled OpenStreetMap walking network.
 
 - Only `profile: 'walking'` (or none) is supported; anything else throws `local-osm: only walking is supported`.
-- The origin and destination snap to the nearest outdoor node within `maxSnapMeters` (default **60 m**); if none is found it throws `local-osm: no outdoor way within 60 m of the origin`.
+- The origin and destination snap to the nearest outdoor node within `maxSnapMeters` (default **60 m**), or, when the two nearest nodes are not connected (a courtyard path, for example), to the nearest connected pair in that range; if none is found it throws `local-osm: no outdoor way within 60 m of the origin`.
 - From 1 m of snapping, the leg carries a `snap-distance` warning.
-- Stage 4 of `planHybridRoute` always adds a local OSM provider; you do not need to.
+- Stage 4 of `planHybridRoute` always adds a local OSM provider; you do not need to. It follows the preferences of the request (`requireAccessible`, `avoidStairs`, …).
 
 ### A remote routing service {#remote-outdoor}
 

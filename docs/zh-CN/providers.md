@@ -45,9 +45,9 @@ sources:
 `createLocalOutdoorRoutingProvider(graph, { maxSnapMeters?, preferences? })` 在打包的 OpenStreetMap 步行路网上规划。
 
 - 只支持 `profile: 'walking'`（或不传），其他抛错 `local-osm: only walking is supported`。
-- 起终点吸附到 `maxSnapMeters`（默认 **60 m**）内最近的室外节点；吸附不到时抛错 `local-osm: no outdoor way within 60 m of the origin`。
+- 起终点吸附到 `maxSnapMeters`（默认 **60 m**）内最近的室外节点；如果两个最近的节点互不连通（例如内院小路），改用范围内距离最近且连通的一对；吸附不到时抛错 `local-osm: no outdoor way within 60 m of the origin`。
 - 吸附距离 ≥ 1 m 时，路线段带 `snap-distance` 警告。
-- `planHybridRoute` 的阶段 4 总会自动追加一个本地 OSM Provider，不需要自己加。
+- `planHybridRoute` 的阶段 4 总会自动追加一个本地 OSM Provider，不需要自己加；它遵守本次请求的偏好（例如 `requireAccessible`、`avoidStairs`）。
 
 ### 远程路线服务 {#remote-outdoor}
 
