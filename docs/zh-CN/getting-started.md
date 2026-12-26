@@ -1,6 +1,6 @@
 ---
 title: 快速开始
-description: 安装 umn-campus-map 0.15.3、导入入口、依赖要求和第一条 Gopher Way 优先路线。
+description: 安装 umn-campus-map 0.15.4、导入入口、依赖要求和第一条 Gopher Way 优先路线。
 sources:
   - package.json
   - src/lib/index.ts
@@ -13,10 +13,10 @@ sources:
 
 ## 安装 {#install}
 
-umn-campus-map **没有发布到 npm registry**。0.15.3 以 GitHub Release 附件的形式发布（`umn-campus-map-0.15.3.tgz`，约 1.8 MB），里面是构建好的 `dist/`：
+umn-campus-map **没有发布到 npm registry**。0.15.4 以 GitHub Release 附件的形式发布（`umn-campus-map-0.15.4.tgz`，约 1.8 MB），里面是构建好的 `dist/`：
 
 ```powershell
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.3/umn-campus-map-0.15.3.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.4/umn-campus-map-0.15.4.tgz
 ```
 
 安装后 `package.json` 中会出现：
@@ -24,13 +24,13 @@ npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.3/umn
 ```json
 {
 	"dependencies": {
-		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.15.3/umn-campus-map-0.15.3.tgz"
+		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.15.4/umn-campus-map-0.15.4.tgz"
 	}
 }
 ```
 
 > [!WARNING]
-> 不要用 `npm install github:nhyo/umn-campus-map#v0.15.3`。仓库的 `.gitignore` 忽略了 `dist/`，而 `prepare` 脚本只运行 `svelte-kit sync`，从 Git 安装得到的包没有可导入的 `dist/`。
+> 不要用 `npm install github:nhyo/umn-campus-map#v0.15.4`。仓库的 `.gitignore` 忽略了 `dist/`，而 `prepare` 脚本只运行 `svelte-kit sync`，从 Git 安装得到的包没有可导入的 `dist/`。
 
 ## 依赖要求 {#requirements}
 
@@ -87,7 +87,7 @@ const route = await planHybridRoute({
 
 if (route.status === 'success') {
 	console.log(route.routeStrategy); // 'gopher-way-with-outdoor-connector'
-	console.log(Math.round(route.distanceMeters), 'm'); // 988 m（0.15.3 打包数据）
+	console.log(Math.round(route.distanceMeters), 'm'); // 988 m（0.15.4 打包数据）
 	console.log(`${Math.round(route.summary.gopherWayShare * 100)}% Gopher Way`); // 32%
 	for (const line of getRouteInstructions(route)) console.log(line);
 } else {
@@ -95,7 +95,7 @@ if (route.status === 'success') {
 }
 ```
 
-用 0.15.3 打包数据运行的实际结果：
+用 0.15.4 打包数据运行的实际结果：
 
 ```text
 Status:   success

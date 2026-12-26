@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install umn-campus-map 0.15.3, the import entry points, what it depends on, and a first Gopher Way-first route.
+description: Install umn-campus-map 0.15.4, the import entry points, what it depends on, and a first Gopher Way-first route.
 sources:
   - package.json
   - src/lib/index.ts
@@ -13,10 +13,10 @@ sources:
 
 ## Install {#install}
 
-umn-campus-map is **not published to the npm registry**. Version 0.15.3 ships as a GitHub Release asset (`umn-campus-map-0.15.3.tgz`, about 1.8 MB) that contains the built `dist/`:
+umn-campus-map is **not published to the npm registry**. Version 0.15.4 ships as a GitHub Release asset (`umn-campus-map-0.15.4.tgz`, about 1.8 MB) that contains the built `dist/`:
 
 ```powershell
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.3/umn-campus-map-0.15.3.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.4/umn-campus-map-0.15.4.tgz
 ```
 
 Your `package.json` then contains:
@@ -24,13 +24,13 @@ Your `package.json` then contains:
 ```json
 {
 	"dependencies": {
-		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.15.3/umn-campus-map-0.15.3.tgz"
+		"umn-campus-map": "https://github.com/nhyo/umn-campus-map/releases/download/v0.15.4/umn-campus-map-0.15.4.tgz"
 	}
 }
 ```
 
 > [!WARNING]
-> Do not install with `npm install github:nhyo/umn-campus-map#v0.15.3`. The repository's `.gitignore` excludes `dist/`, and the `prepare` script only runs `svelte-kit sync`, so a package installed from Git has no `dist/` to import.
+> Do not install with `npm install github:nhyo/umn-campus-map#v0.15.4`. The repository's `.gitignore` excludes `dist/`, and the `prepare` script only runs `svelte-kit sync`, so a package installed from Git has no `dist/` to import.
 
 ## Requirements {#requirements}
 
@@ -87,7 +87,7 @@ const route = await planHybridRoute({
 
 if (route.status === 'success') {
 	console.log(route.routeStrategy); // 'gopher-way-with-outdoor-connector'
-	console.log(Math.round(route.distanceMeters), 'm'); // 988 m (0.15.3 bundled data)
+	console.log(Math.round(route.distanceMeters), 'm'); // 988 m (0.15.4 bundled data)
 	console.log(`${Math.round(route.summary.gopherWayShare * 100)}% Gopher Way`); // 32%
 	for (const line of getRouteInstructions(route)) console.log(line);
 } else {
@@ -95,7 +95,7 @@ if (route.status === 'success') {
 }
 ```
 
-The actual result with the 0.15.3 bundled data:
+The actual result with the 0.15.4 bundled data:
 
 ```text
 Status:   success

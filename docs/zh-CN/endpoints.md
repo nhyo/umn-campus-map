@@ -82,7 +82,7 @@ export function gopherWayFloors(graph: RouteGraph, buildingId: string): string[]
 
 `resolveRouteEndpoint` 不能解析时抛出 `EndpointError`，它有只读的 `code` 和 `message`。
 
-| `code` | 触发条件 | 0.15.3 实际消息示例 | UI 提示 |
+| `code` | 触发条件 | 0.15.4 实际消息示例 | UI 提示 |
 |---|---|---|---|
 | `unknown-node` | 节点不存在或没有任何边 | `No connected route node node:bad.` | 重新选择位置 |
 | `unknown-access-point` | 访问点 ID 不存在 | `No access point x.` | 重新选择入口 |

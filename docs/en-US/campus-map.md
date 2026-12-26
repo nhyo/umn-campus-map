@@ -160,7 +160,7 @@ const labels: CampusMapLabelOverrides = {
 
 `bundledGopherWaySources` holds the URLs of the four files in the package:
 
-| Key | File | Features in 0.15.3 |
+| Key | File | Features in 0.15.4 |
 |---|---|---|
 | `buildings` | `buildings.geojson` | 89 (Polygon) |
 | `hallways` | `hallways.geojson` | 845 |

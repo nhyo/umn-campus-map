@@ -70,7 +70,7 @@ VITE_CAMPUS_MAP_DATA_URL=/data
 本包以 GitHub Release 附件的形式分发，没有发布到 npm 仓库：
 
 ```sh
-npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.3/umn-campus-map-0.15.3.tgz
+npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.4/umn-campus-map-0.15.4.tgz
 ```
 
 需要 `svelte@^5`。

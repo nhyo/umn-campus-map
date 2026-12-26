@@ -11,7 +11,7 @@ sources:
 
 # API 参考
 
-本页列出 `umn-campus-map@0.15.3` 的全部公开运行时导出（类型导出见各主题页）。路线 API 另有一个不含自带数据的入口，见[两个入口](#entries)。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
+本页列出 `umn-campus-map@0.15.4` 的全部公开运行时导出（类型导出见各主题页）。路线 API 另有一个不含自带数据的入口，见[两个入口](#entries)。每个 API 都有九项：用途、导入、参数、返回值、最小示例、可能失败的情况、什么时候调用、是否建议封装、错误或警告。
 
 ## 索引 {#index}
 
@@ -195,7 +195,7 @@ console.log(decodePolyline('_p~iF~ps|U_ulLnnqC', 5)); // [[-120.2, 38.5], [-120.
 | 失败情况 | 不抛错，问题在 `errors` 中 |
 | 什么时候调用 | CI、自托管数据上传前 |
 | 是否封装 | 否 |
-| 错误 / 警告 | 0.15.3：8 个 `needs-manual-review` 警告；没传 `bounds` 时，越界的 `coordinates` 错误信息末尾提示可以传 `bounds` |
+| 错误 / 警告 | 0.15.4：8 个 `needs-manual-review` 警告；没传 `bounds` 时，越界的 `coordinates` 错误信息末尾提示可以传 `bounds` |
 
 ```ts
 import { loadRouteData, validateRouteData } from 'umn-campus-map/routing';
