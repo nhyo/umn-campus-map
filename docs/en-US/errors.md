@@ -91,7 +91,7 @@ The 250 m threshold of `long-outdoor` is this site's choice (`LONG_OUTDOOR_METER
 
 ### Data {#data-limits}
 
-| Limit | In 0.15.2 |
+| Limit | In 0.15.3 |
 |---|---|
 | Live statuses | None. All 1,175 statuses are `open` by data rule |
 | Accessibility | Edge `accessible`: `true` 774, `false` 79, `unknown` 884; segments: `unknown` 142, `false` 6, `true` 0 |

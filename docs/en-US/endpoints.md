@@ -82,7 +82,7 @@ To display a floor, use `floorLabel(code)` from the root entry `umn-campus-map`:
 
 When `resolveRouteEndpoint` cannot resolve an endpoint it throws an `EndpointError`, which has read-only `code` and `message`.
 
-| `code` | When | Actual 0.15.2 message | UI hint |
+| `code` | When | Actual 0.15.3 message | UI hint |
 |---|---|---|---|
 | `unknown-node` | The node does not exist or has no edges | `No connected route node node:bad.` | Pick the location again |
 | `unknown-access-point` | The access point ID does not exist | `No access point x.` | Pick the entrance again |

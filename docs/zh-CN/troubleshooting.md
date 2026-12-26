@@ -13,7 +13,7 @@ sources:
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `Cannot find module 'umn-campus-map/routing'` 或找不到 `dist` | 用 `github:nhyo/umn-campus-map` 安装，包里没有构建产物 | 改用 Release 附件：`npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.2/umn-campus-map-0.15.2.tgz` |
+| `Cannot find module 'umn-campus-map/routing'` 或找不到 `dist` | 用 `github:nhyo/umn-campus-map` 安装，包里没有构建产物 | 改用 Release 附件：`npm install https://github.com/nhyo/umn-campus-map/releases/download/v0.15.3/umn-campus-map-0.15.3.tgz` |
 | `npm install umn-campus-map` 报 404 | 包没有发布到 npm registry | 同上 |
 | TypeScript 找不到 `geojson` 类型 | 没有安装 `@types/geojson` | `npm install -D @types/geojson` |
 | SvelteKit 中 `$lib` 无法解析（Kit 3） | Kit 3 用 `package.json` 的 `imports` | 使用 `#lib/*` 子路径导入（本网站仓库的写法见 [文档站点](docs-site#imports)） |
@@ -37,7 +37,7 @@ sources:
 | `floor-not-in-network` | 选了该建筑没有 Gopher Way 节点的楼层 | 只提供 Gopher Way 楼层（[端点解析](endpoints#floors)） |
 | 明明有 Gopher Way 却走了室外 | 某个 Gopher Way 段在当前偏好下不可用（关闭、无障碍、避开电梯）；或者纯 Gopher Way 路线不存在，最短组合包含室外连接 | 看 `stages`：`gopher-way-only` 为 `no-path` 说明纯 Gopher Way 不连通；用 `planGopherWayRoute` 和 `checkEdge` 定位 |
 | `no-route`，`reasons` 只有 `A full outdoor route is not allowed` | 两地之间没有 Gopher Way，也没有短距离连接（如 St. Paul ↔ Minneapolis） | 告诉用户，并提供“允许完整室外路线”选项 |
-| 严格无障碍总是 `no-route` | 0.15.2 中很多边的无障碍状态是 `unknown` | 说明数据限制；提供宽松模式（并显示 `unknown-accessibility` 警告） |
+| 严格无障碍总是 `no-route` | 0.15.3 中很多边的无障碍状态是 `unknown` | 说明数据限制；提供宽松模式（并显示 `unknown-accessibility` 警告） |
 | 路线比预期长 | `preferIndoor` 让室外成本 × 1.5；`maxOutdoorDistanceMeters` 太小；`avoidFloorChanges` | 调整偏好；对比 `preferShortestDistance: true` 的结果 |
 | `validatePlannedRoute` 报 `connector of … exceeds …` | 校验时的 `maxOutdoorDistanceMeters` 与规划时不同 | 用 `resolvePreferences` 取规划时的值 |
 | 中文搜索没有结果 | 本地搜索只匹配 ASCII 字母数字 | 先把中文名映射到建筑 ID，或实现自己的搜索 Provider |

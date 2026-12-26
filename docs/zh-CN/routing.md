@@ -60,7 +60,7 @@ if (edge) {
 | `allowInferredConnections` | `true` | 允许 `inferred` 连接（室外边不受此限制） |
 | `allowUnknownConnections` | `false` | 允许 `unknown` 占位连接 |
 | `allowRestricted` | `false` | 允许 `restricted` 边 |
-| `allowCardRequired` | `true` | 允许需要 U Card 的边（0.15.2 没有已知需要卡的边） |
+| `allowCardRequired` | `true` | 允许需要 U Card 的边（0.15.3 没有已知需要卡的边） |
 | `allowElevators` | `true` | 允许电梯 |
 | `allowStairs` | `true` | 允许楼梯（`accessibleOnly` 时忽略） |
 
@@ -104,7 +104,7 @@ console.log(hit?.node.id, hit?.distanceMeters);
 
 ## planRoute {#plan-route}
 
-`planRoute` 是早期版本的单次最短路径规划器（0.15.2 中仍然导出）。它**没有** Gopher Way 优先的分阶段逻辑，也没有室外距离上限。
+`planRoute` 是早期版本的单次最短路径规划器（0.15.3 中仍然导出）。它**没有** Gopher Way 优先的分阶段逻辑，也没有室外距离上限。
 
 ```ts
 import { loadRouteGraph, planRoute } from 'umn-campus-map/routing';

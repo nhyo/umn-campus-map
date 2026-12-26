@@ -91,7 +91,7 @@ export async function planForUi(graph: RouteGraph, origin: HybridRouteEndpoint, 
 
 ### 数据 {#data-limits}
 
-| 限制 | 0.15.2 实际情况 |
+| 限制 | 0.15.3 实际情况 |
 |---|---|
 | 实时状态 | 没有。1 175 条状态全部按数据规则为 `open` |
 | 无障碍 | 边的 `accessible`：`true` 774、`false` 79、`unknown` 884；线段：`unknown` 142、`false` 6、`true` 0 |

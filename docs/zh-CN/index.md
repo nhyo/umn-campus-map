@@ -1,6 +1,6 @@
 ---
 title: 概述
-description: umn-campus-map 0.15.2 的技术文档：Gopher Way 优先的校园步行路线、数据、API、限制和最小集成方案。
+description: umn-campus-map 0.15.3 的技术文档：Gopher Way 优先的校园步行路线、数据、API、限制和最小集成方案。
 sources:
   - README.md
   - DATA_SOURCES.md
@@ -9,7 +9,7 @@ sources:
 
 # UMN-Campus-Map-Project-Integration-Technical-Documentation
 
-[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.15.2** 是一个校园地图数据与步行路线库：打包了 UMN Twin Cities 的建筑、Gopher Way 和室外步行路网数据，提供搜索、路线规划、位置匹配和一个地图组件。本文档说明要引入哪些数据、调用哪些函数、怎样处理返回值，以及哪些事情要由使用它的应用自己负责。所有 API、字段和默认值都对照 `v0.15.2` 的源码和打包数据核对过。
+[umn-campus-map](https://github.com/nhyo/umn-campus-map) **0.15.3** 是一个校园地图数据与步行路线库：打包了 UMN Twin Cities 的建筑、Gopher Way 和室外步行路网数据，提供搜索、路线规划、位置匹配和一个地图组件。本文档说明要引入哪些数据、调用哪些函数、怎样处理返回值，以及哪些事情要由使用它的应用自己负责。所有 API、字段和默认值都对照 `v0.15.3` 的源码和打包数据核对过。
 
 > [!WARNING]
 > umn-campus-map 规划出的路线**不是官方路线**，**不是无障碍保证**，**不是安全保证**，也**不是实时门禁或施工系统**。时间是估算值。`unknown` 不等于可通行。界面必须把每条路线的 `warnings` 显示出来，详见 [错误、警告和限制](errors)。
@@ -50,7 +50,7 @@ flowchart LR
   subgraph P[你的应用]
     UI[页面与组件] --> M[src/lib/map/*]
   end
-  subgraph L[umn-campus-map 0.15.2]
+  subgraph L[umn-campus-map 0.15.3]
     R[umn-campus-map/routing] --> D[(打包路线数据)]
     C[CampusMap 组件]
     G[umn-campus-map/gopher-way-data] --> GD[(Gopher Way 图层)]
@@ -112,8 +112,8 @@ export async function planBetween(originBuildingId: string, destinationBuildingI
 
 | 内容 | 值 |
 |---|---|
-| 地图库 | `umn-campus-map@0.15.2`（Git 标签 `v0.15.2`） |
+| 地图库 | `umn-campus-map@0.15.3`（Git 标签 `v0.15.3`） |
 | 路线数据 | `manifest.json` 的 `version: 2.0.0`，`generatedAt: 2026-12-03T10:27:10.119Z` |
 | 文档 | 与地图库同一版本，随网站一起发布 |
 
-页面顶部的版本按钮显示同样的信息，数值在构建时从本仓库的 `package.json` 和 `src/lib/data/routing/manifest.json` 读取。每个页面底部的“对应源码”链接指向 GitHub 上当前版本标签（现在是 `v0.15.2`）的文件。
+页面顶部的版本按钮显示同样的信息，数值在构建时从本仓库的 `package.json` 和 `src/lib/data/routing/manifest.json` 读取。每个页面底部的“对应源码”链接指向 GitHub 上当前版本标签（现在是 `v0.15.3`）的文件。
